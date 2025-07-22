@@ -1,0 +1,1 @@
+# mentalica-monorepo
