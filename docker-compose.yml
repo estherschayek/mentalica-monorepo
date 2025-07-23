@@ -1,0 +1,114 @@
+version: "3.9"
+
+services:
+
+# DB
+  mongo:
+    image: mongo:6
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+# SERVER
+  server-video:
+    build: ./server/video
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongo
+
+  server-trainer:
+    build: ./server/trainer
+    ports:
+      - "3004:3000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/trainer
+    depends_on:
+      - mongo
+
+  server-chatbot:
+    build: ./server/chatbot
+    ports:
+      - "3002:3000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/chatbot
+    depends_on:
+      - mongo
+
+  server-marketing:
+    build: ./server/marketing
+    ports:
+      - "3003:3000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/chatbot
+    depends_on:
+      - mongo
+
+  server-ai-agent-gen:
+    build: ./server/ai-agent/ai-agent-gen
+    ports:
+      - "3001:3000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/chatbot
+    depends_on:
+      - mongo
+
+  server-adaptive-ai-facilitator:
+    build: ./server/ai-agent/adaptive-ai-facilitator
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/chatbot
+    depends_on:
+      - mongo
+    
+#  CLIENT
+
+  client-video:
+    build: ./client/video
+    ports:
+      - "5001:5000"
+    depends_on:
+      - server-video
+
+  client-trainer:
+    build: ./client/trainer
+    ports:
+      - "5002:5000"
+    depends_on:
+      - server-trainer
+
+  client-chatbot:
+    build: ./client/chatbot
+    ports:
+      - "5004:5000"
+    depends_on:
+      - server-chatbot
+
+  client-marketing:
+    build: ./client/marketing
+    ports:
+      - "5003:5000"
+    depends_on:
+      - server-marketing
+
+  client-ai-agent-gen:
+    build: ./client/ai-agent/ai-agent-gen
+    ports:
+      - "5005:5000"
+    depends_on:
+      - server-ai-agent-gen
+
+  client-adaptive-ai:
+    build: ./client/ai-agent/adaptive-ai
+    ports:
+      - "5006:5000"
+    depends_on:
+      - server-adaptive-ai-facilitator
+
+  
+
+volumes:
+  mongo-data:
