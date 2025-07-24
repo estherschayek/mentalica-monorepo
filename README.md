@@ -88,7 +88,7 @@ mentalica-monorepo/
 </div>
 ---
 
-<div dir="rtl">
+<div dir="ltr">
 
 ## 📚 עקרונות קוד ותחזוקה
 
