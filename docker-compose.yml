@@ -16,6 +16,9 @@ services:
     build: ./server/video
     ports:
       - "8000:8000"
+    env_file:
+      - .env
+      - ./server/.env
     depends_on:
       - mongo
 
@@ -23,8 +26,11 @@ services:
     build: ./server/trainer
     ports:
       - "3004:3000"
+    env_file:
+      - .env
+      - ./server/.env
     environment:
-      - MONGO_URI=mongodb://mongo:27017/trainer
+      - MONGO_URI=process.env.MONGODB_URI
     depends_on:
       - mongo
 
@@ -32,8 +38,11 @@ services:
     build: ./server/chatbot
     ports:
       - "3002:3000"
+    env_file:
+      - .env
+      - ./server/.env
     environment:
-      - MONGO_URI=mongodb://mongo:27017/chatbot
+      - MONGO_URI=process.env.MONGODB_URI
     depends_on:
       - mongo
 
@@ -41,8 +50,11 @@ services:
     build: ./server/marketing
     ports:
       - "3003:3000"
+    env_file:
+      - .env
+      - ./server/.env
     environment:
-      - MONGO_URI=mongodb://mongo:27017/chatbot
+      - MONGO_URI=process.env.MONGODB_URI
     depends_on:
       - mongo
 
@@ -50,17 +62,23 @@ services:
     build: ./server/ai-agent/ai-agent-gen
     ports:
       - "3001:3000"
+    env_file:
+      - .env
+      - ./server/.env
     environment:
-      - MONGO_URI=mongodb://mongo:27017/chatbot
+      - MONGO_URI=process.env.MONGODB_URI
     depends_on:
       - mongo
 
-  server-adaptive-ai-facilitator:
-    build: ./server/ai-agent/adaptive-ai-facilitator
+  server-adaptive-ai:
+    build: ./server/ai-agent/adaptive-ai
     ports:
       - "3000:3000"
+    env_file:
+      - .env
+      - ./server/.env
     environment:
-      - MONGO_URI=mongodb://mongo:27017/chatbot
+      - MONGO_URI=process.env.MONGODB_URI
     depends_on:
       - mongo
     
@@ -70,6 +88,9 @@ services:
     build: ./client/video
     ports:
       - "5001:5000"
+    env_file:
+      - .env
+      - ./client/.env
     depends_on:
       - server-video
 
@@ -77,6 +98,9 @@ services:
     build: ./client/trainer
     ports:
       - "5002:5000"
+    env_file:
+      - .env
+      - ./client/.env
     depends_on:
       - server-trainer
 
@@ -84,6 +108,9 @@ services:
     build: ./client/chatbot
     ports:
       - "5004:5000"
+    env_file:
+      - .env
+      - ./client/.env
     depends_on:
       - server-chatbot
 
@@ -91,6 +118,9 @@ services:
     build: ./client/marketing
     ports:
       - "5003:5000"
+    env_file:
+      - .env
+      - ./client/.env
     depends_on:
       - server-marketing
 
@@ -98,6 +128,9 @@ services:
     build: ./client/ai-agent/ai-agent-gen
     ports:
       - "5005:5000"
+    env_file:
+      - .env
+      - ./client/.env
     depends_on:
       - server-ai-agent-gen
 
@@ -105,8 +138,11 @@ services:
     build: ./client/ai-agent/adaptive-ai
     ports:
       - "5006:5000"
+    env_file:
+      - .env
+      - ./client/.env
     depends_on:
-      - server-adaptive-ai-facilitator
+      - server-adaptive-ai
 
   
 

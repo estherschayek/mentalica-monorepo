@@ -1,0 +1,19 @@
+name: 👮 Prevent pushing to other's branches
+
+on: [push]
+
+jobs:
+  check-branch-owner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 👤 Check if branch belongs to user
+        run: |
+          branch_name="${GITHUB_REF##*/}"
+          actor="${{ github.actor }}"
+          echo "Branch name: $branch_name"
+          echo "Actor: $actor"
+
+          if [[ "$branch_name" != *"$actor"* ]]; then
+            echo "❌ User '$actor' is not allowed to push to '$branch_name'"
+            exit 1
+          fi
