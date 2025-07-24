@@ -1,8 +1,10 @@
-# 📦 Mentalica Monorepo
+<h1 align="center">📦 Mentalica Monorepo</h1>
 
 מונורפו זה מרכז את כלל הפרויקטים בצד לקוח, צד שרת, ורכיבים משותפים, לצורך ניהול אחיד ויעיל של קוד.
 
 ---
+
+<div dir="rtl">
 
 ## 🧪 טכנולוגיות בשימוש
 
@@ -11,10 +13,13 @@
 - **שירות Video בלבד**: נכתב ב־[Python](https://www.python.org/)
 - **בסיס נתונים**: MongoDB בענן דרך [MongoDB Atlas](https://www.mongodb.com/atlas)
 
+<div>
 ---
 
-## 📁 מבנה התיקיות ואחריות
 
+## 📁 מבנה התיקיות
+
+```plaintext
 mentalica-monorepo/
 │
 ├── client/                  # צד לקוח – כל האפליקציות והרכיבים למשתמש הקצה
@@ -50,6 +55,8 @@ mentalica-monorepo/
 ├── docker-compose.yml      # הרצה מקומית של סביבות עם Docker
 ├── package.json             # תלויות כלליות של המונורפו
 └── README.md                # תיעוד ראשי (קובץ זה)
+```
+<div dir="rtl">
 
 ### 📁 shared תיקיית
 
@@ -62,8 +69,10 @@ mentalica-monorepo/
 | שינויים    | כל שינוי ב־`shared/` חייב להיות מתואם עם הצוותים הצורכים אותו         |
 
 לפרטים נוספים עיין ב `shared/README.md`
-
+</div> 
 ---
+
+<div dir="rtl">
 
 ## 📄 הסבר על `.gitignore`
 
@@ -76,7 +85,10 @@ mentalica-monorepo/
 
 המטרה היא לשמור על ריפו נקי מקבצים מקומיים או רגישים.
 
+</div>
 ---
+
+<div dir="rtl">
 
 ## 📚 עקרונות קוד ותחזוקה
 
@@ -89,5 +101,6 @@ mentalica-monorepo/
 - כל שינוי במודולים משותפים חייב להיות מתואם עם כל הצוותים המשתמשים
 - שימוש בפורמטר אחיד (כגון Prettier, ESLint)
 
+</div>
 ---
 
