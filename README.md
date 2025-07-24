@@ -8,8 +8,8 @@
 
 ## 🧪 טכנולוגיות בשימוש
 
-- **Frontend (צד לקוח)**: בנוי ב־[React](https://reactjs.org/)
-- **Backend (צד שרת)**: בנוי ב־[Node.js](https://nodejs.org/) עם [Express](https://expressjs.com/)
+- **צד לקוח - Frontend**: בנוי ב־[React](https://reactjs.org/)
+- **צד שרת - Backend**: בנוי ב־[Node.js](https://nodejs.org/) עם [Express](https://expressjs.com/)
 - **שירות Video בלבד**: נכתב ב־[Python](https://www.python.org/)
 - **בסיס נתונים**: MongoDB בענן דרך [MongoDB Atlas](https://www.mongodb.com/atlas)
 
@@ -58,7 +58,7 @@ mentalica-monorepo/
 ```
 <div dir="rtl">
 
-### 📁 shared תיקיית
+### 📁  תיקיית shared
 
 תיקייה זו מרכזת את הקוד המשותף בין שרת ללקוח. שימוש נכון בה מונע כפילויות.
 
@@ -78,8 +78,8 @@ mentalica-monorepo/
 
 הקובץ `.gitignore` מגדיר אילו קבצים או תיקיות **לא ייכנסו** ל־Git, כגון:
 
-- `node_modules/`
-- `.env`
+- חבילות`node_modules/`
+- משתני סביבה `.env`
 - לוגים (`*.log`)
 - קבצים זמניים
 
