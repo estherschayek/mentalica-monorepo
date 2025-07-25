@@ -1,0 +1,47 @@
+import { Link, useNavigate } from 'react-router-dom';
+import useAuthStore from '../../stores/authStore';
+import Button from '../../components/Button/Button';
+import styles from './style.module.scss';
+import { useTranslation } from 'react-i18next';
+
+const Dashboard = () => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuthStore();
+
+  const handleLogout = async () => {
+    await logout(); // The new function already calls the server
+    navigate('/login');
+  };
+
+  return (
+    <div className={styles.dashboard}>
+      <div className={styles.container}>
+        <header className={styles.header}>
+          <h1 className={styles.title}>{t('welcome', { name: user?.fullName || user?.email })}</h1>
+          <p className={styles.subtitle}>{t('chooseAction')}</p>
+        </header>
+        
+        <main className={styles.navigation}>
+          <Link to="/profile" className={styles.navItem}>
+            <h3>{t('myProfile')}</h3>
+            <p>{t('myProfileDesc')}</p>
+          </Link>
+          
+          <Link to="/flow-builder" className={styles.navItem}>
+            <h3>{t('flowBuilder')}</h3>
+            <p>{t('flowBuilderDesc')}</p>
+          </Link>
+        </main>
+
+        <div className={styles.logoutSection}>
+          <Button onClick={handleLogout} variant="secondary">
+            {t('logout')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Dashboard; 

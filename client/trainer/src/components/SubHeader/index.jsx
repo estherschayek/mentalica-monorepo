@@ -1,0 +1,58 @@
+import styles from './style.module.scss';
+import nextPrevIcon from '../../assets/nextPrev.svg';
+import saveIcon from '../../assets/save.svg';
+import { useTranslation } from 'react-i18next';
+import { formatDate } from '../../utils/date';
+
+const SubHeader = ({ conversationName, lastUpdated, description, topic, subTopic, currentStep, audience, onNext, onPrev, onSave, isPending, error, success }) => {
+    const { t } = useTranslation();
+
+    //TODO: display the exact content of the conversation actions
+    const handleNext = () => {
+        onNext();
+    }
+
+    const handlePrev = () => {
+        onPrev();
+    }
+
+    //TODO: add the save functionality
+    const handleSave = () => {
+        onSave();
+    }
+
+    return (
+        <div className={styles.subHeader}>
+            <div className={styles.conversationDetailsContainer}>
+                <div className={styles.conversationName}>
+                    {conversationName}
+                </div>
+                <div className={styles.conversationDetails}>
+                    {description}, {topic}, {subTopic}, {audience}
+                </div>
+                <div className={styles.lastUpdated}>
+                    {t('lastUpdated')} {formatDate(lastUpdated)}
+                </div>
+            </div>
+            <div className={styles.navigation}>
+                <button onClick={handlePrev} className={styles.prevButton}>
+                     <img className={styles.nextIcon} src={nextPrevIcon} alt="previous" />
+                    {t('previousSection')}                   
+                </button>
+                <button onClick={handleNext} className={styles.nextButton}>
+                    <img className={styles.prevIcon} src={nextPrevIcon} alt="next" />
+                    {t('nextSection')}
+                </button>
+                {currentStep}
+                <button onClick={handleSave} className={styles.saveButton} disabled={isPending}>
+                    <img className={styles.saveIcon} src={saveIcon} alt="save" />
+                    {isPending ? t('saving') || 'שומר...' : t('save')}
+                </button>
+                {error && <div className={styles.errorMessage}>{error}</div>}
+                {success && <div className={styles.successMessage}>{success}</div>}
+            </div>
+        </div>
+    );
+}
+
+export default SubHeader;

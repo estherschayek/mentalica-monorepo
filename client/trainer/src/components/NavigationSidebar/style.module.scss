@@ -1,0 +1,228 @@
+@use '../../styles/abstracts/vars' as *;
+
+.sidebar {
+  width: 300px;
+  height: 100%;
+  border-left: 1px solid $border-color;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+  padding: $spacing-lg;
+}
+
+.header {
+  padding: $spacing-lg $spacing-md $spacing-md;
+  border-bottom: 1px solid #f3f4f6;
+  
+  h3 {
+    font-size: $font-size-base;
+    font-weight: $font-weight-semibold;
+    color: #111827;
+    margin: 0 0 $spacing-sm 0;
+    text-align: right;
+  }
+}
+
+.flowInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  
+  .flowName {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-medium;
+    color: #374151;
+    text-align: right;
+  }
+  
+  .stepCount {
+    font-size: $font-size-xxs;
+    color: #6b7280;
+    text-align: right;
+  }
+}
+
+.navigationTree {
+  flex: 1;
+  overflow-y: auto;
+  padding: $spacing-sm 0;
+  
+
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: $spacing-xxl $spacing-lg;
+  color: #6b7280;
+  text-align: center;
+  
+  .emptyIcon {
+    font-size: 48px;
+    margin-bottom: $spacing-md;
+    opacity: 0.5;
+  }
+  
+  p {
+    font-size: $font-size-xs;
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  padding: $spacing-xs;
+  transition: $transition-base;
+  position: relative;
+  
+  // Dynamic indentation based on level
+  &.level0 { padding-right: 0; }
+  &.level1 { padding-right: $spacing-md; }
+  &.level2 { padding-right: calc($spacing-md * 2); }
+  &.level3 { padding-right: calc($spacing-md * 3); }
+  &.level4 { padding-right: calc($spacing-md * 4); }
+  &.level5 { padding-right: calc($spacing-md * 5); }
+  &.level6 { padding-right: calc($spacing-md * 6); }
+  
+  &.currentPair {
+    background: #f9fafb;
+  }
+    
+  .actionText {
+    font-size: $font-size-xs;
+    font-weight: $font-weight-light;
+  }
+  
+  &.optionItem {
+    .actionText {
+      font-size: $font-size-sm;
+      font-weight: $font-weight-light;
+      color: #3b82f6;
+    }
+    
+    // Different styling for nested options
+    &.level1 { border-right: 2px solid #e5e7eb; }
+    &.level2 { border-right: 2px solid #d1d5db; }
+    &.level3 { border-right: 2px solid #9ca3af; }
+    &.level4 { border-right: 2px solid #6b7280; }
+  }
+  
+  // Nested action styling
+  &.nestedAction {
+    &.level2 {
+      border-right: 1px solid #f3f4f6;
+      background-color: rgba(249, 250, 251, 0.5);
+    }
+    &.level3 {
+      border-right: 1px solid #e5e7eb;
+      background-color: rgba(243, 244, 246, 0.5);
+    }
+    &.level4 {
+      border-right: 1px solid #d1d5db;
+      background-color: rgba(229, 231, 235, 0.5);
+    }
+  }
+}
+
+.actionContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  .actionText {
+
+    font-size: $font-size-sm;
+    font-weight: $font-weight-regular;
+  }
+}
+
+.activeIndicator {
+  display: flex;
+  align-items: center;
+  margin-left: $spacing-sm;
+  
+  span {
+    color: #0ea5e9;
+    font-size: 10px;
+  }
+}
+
+.footer {
+  padding: $spacing-md;
+  border-top: 1px solid #f3f4f6;
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  
+  .statLabel {
+    font-size: 11px;
+    color: #6b7280;
+    font-weight: $font-weight-medium;
+  }
+  
+  .statValue {
+    font-size: 11px;
+    color: #374151;
+    font-weight: $font-weight-medium;
+    max-width: 120px;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.actionIcon {
+  margin-left: $spacing-sm;
+  font-size: 16px;
+  font-weight: $font-weight-bold;
+  color: #6b7280;
+  min-width: 20px;
+}
+
+.branchItem {
+  border-right: 2px solid #e5e7eb;
+  
+  &.optionItem {
+    .actionText {
+      color: #3b82f6;
+      font-weight: $font-weight-medium;
+    }
+  }
+}
+
+.branchInfo {
+  font-size: $font-size-xxs;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+.currentOption {
+  background-color: rgba(245, 158, 11, 0.1) !important;
+  border-right: 3px solid #f59e0b !important;
+  
+  .actionText {
+    color: #92400e !important;
+    font-weight: $font-weight-semibold !important;
+  }
+}
+
+@media (max-width: $breakpoint-md) {
+    .sidebar {
+        // display: none;
+    }
+}
