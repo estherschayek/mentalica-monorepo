@@ -15,5 +15,11 @@ jobs:
 
           if [[ "$branch_name" != *"$actor"* ]]; then
             echo "❌ User '$actor' is not allowed to push to '$branch_name'"
+
+            gh issue create \
+              --title "Unauthorized push attempt by $actor" \
+              --body "❗ $actor tried to push to **$branch_name**, which they do not own." \
+              --repo ${{ github.repository }}
+            
             exit 1
           fi
