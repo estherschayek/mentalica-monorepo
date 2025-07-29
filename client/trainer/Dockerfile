@@ -1,9 +1,7 @@
-FROM node:20
+# שלב 1 – בניית האפליקציה
+FROM node:20 AS build
 
 WORKDIR /app
-
-COPY package*.json ./
-
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
 # RUN cat  /home/netfree-unix-ca.sh | sh
@@ -14,11 +12,34 @@ COPY package*.json ./
 
 # ---Disable SSL strict verification for NATIVE---
     RUN npm config set strict-ssl false
-    # ---END disabling SSL strict verification NATIVE ---
+# ---END disabling SSL strict verification NATIVE ---
+
+COPY package*.json ./
+
+# העתקת קובץ env שמכיל REACT_APP_ משתנים
+# COPY .env .env
+
+
 RUN npm install
 
+# קוד הפרויקט
 COPY . .
 
-EXPOSE 5002
+# קוד משותף
+# COPY ../commonClient ./commonClient
+# COPY ../../../shared ./shared
 
-CMD ["npm", "run", "dev"]
+# בניית Vite – מוציא ל־dist
+RUN npm run build
+
+# שלב 2 – שרת סטטי ל־production
+FROM nginx:alpine
+
+# העתקת הבנייה ל־nginx
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# (אופציונלי – לקבצי SPA)
+# COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

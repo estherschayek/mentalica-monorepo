@@ -13,7 +13,7 @@ COPY requirements.txt ./
 
 # ---Disable SSL strict verification for NATIVE---
     RUN npm config set strict-ssl false
-    # ---END disabling SSL strict verification NATIVE ---
+# ---END disabling SSL strict verification NATIVE ---
 RUN pip install -r requirements.txt
 
 COPY . .

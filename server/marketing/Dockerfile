@@ -13,11 +13,16 @@ COPY package*.json ./
 
 # ---Disable SSL strict verification for NATIVE---
     RUN npm config set strict-ssl false
-    # ---END disabling SSL strict verification NATIVE ---
-RUN npm install
+# ---END disabling SSL strict verification NATIVE ---
+     
+# הפעלת production
+ENV NODE_ENV=production
+
+# התקנה מדויקת
+RUN npm ci --omit=dev
 
 COPY . .
 
-EXPOSE 3003
+EXPOSE 3000
 
 CMD ["npm", "run", "start"]
