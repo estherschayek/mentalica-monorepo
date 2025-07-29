@@ -1,0 +1,55 @@
+// 🚀 Server entry point
+
+const express = require('express');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+require('dotenv').config();
+require('./db');
+
+const searchRoute = require('./searchConversations');
+const taskRoutes = require('./routes/taskRoutes');
+const flowRoutes = require('./routes/flowRoutes');
+const uploadRoutes = require('./routes/uploadRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+
+const app = express();
+
+// Advanced CORS settings
+const corsOptions = {
+  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : ['http://localhost:5173', 'http://localhost:3000'],
+  credentials: true,
+  optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
+app.use(cookieParser()); // Add cookie parser
+app.use(express.json({ limit: '10mb' })); // Increase JSON size limit for large flows
+
+// Main routing
+app.use('/api/tasks', taskRoutes);
+app.use('/api/flows', flowRoutes);
+
+// Health check route
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'OK', message: 'Server is running' });
+});
+
+app.use('/api/upload', uploadRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/uploads', express.static('uploads')); // Serve image files
+const mongoose = require('mongoose');
+const authRoutes = require('./routes/authRoutes');
+
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => console.log('MongoDB connected'))
+  .catch(err => console.error(err));
+
+app.use('/api/auth', authRoutes);
+app.use('/api/conversations', searchRoute);
+app.use('/api/otp', require('./api/sendCode'));
+app.use('/api/otp', require('./api/verifyCode'));
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`🚀 im running on http://localhost:${PORT}`);
+});

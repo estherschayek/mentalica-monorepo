@@ -1,0 +1,257 @@
+// Authentication controller: handles user registration, login, and user existence check
+const User = require("../models/User");
+const jwt = require("jsonwebtoken");
+
+// Check if user exists by email
+exports.checkUserExists = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is required",
+      });
+    }
+    const exists = await User.exists(email);
+    return res.json({
+      success: true,
+      exists,
+    });
+  } catch (error) {
+    console.error("Error in checkUserExists:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+
+// Login therapist (by email, sends verification code and returns JWT)
+exports.loginTherapist = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is required",
+      });
+    }
+    // Find therapist by email
+    const therapist = await User.findOne({
+      email: email.toLowerCase(),
+      role: "therapist",
+    });
+    if (!therapist) {
+      return res.status(401).json({
+        success: false,
+        message: "Therapist not found",
+      });
+    }
+
+    // If password is provided, validate it
+    if (password) {
+      const isPasswordValid = await therapist.validatePassword(password);
+      if (!isPasswordValid) {
+        return res.status(401).json({
+          success: false,
+          message: "Invalid password",
+        });
+      }
+    }
+
+    // Generate JWT token
+    const token = jwt.sign(
+      {
+        userId: therapist._id,
+        role: therapist.role,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+
+    // If password was provided and valid, return user data immediately
+    if (password) {
+      // Set JWT in httpOnly cookie
+      res.cookie('auth_token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Login successful",
+        user: {
+          email: therapist.email,
+          role: therapist.role,
+          fullName: therapist.fullName,
+          specialization: therapist.specialization,
+          profileImage: therapist.profileImage
+        }
+      });
+    }
+
+    // If no password, send OTP (existing behavior)
+    // Send verification code (should call sendCode API)
+    // await sendVerificationCode(email); // Uncomment and implement if needed
+    return res.status(200).json({
+      success: true,
+      message: "Verification code sent to email",
+      requiresOTP: true,
+    });
+  } catch (error) {
+    console.error("Error in loginTherapist:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+
+// Register new user (therapist or patient)
+exports.register = async (req, res) => {
+  try {
+    const {
+      email,
+      password,
+      role = "patient",
+      fullName,
+      licenseNumber,
+      specialization,
+    } = req.body;
+    // Validate input
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and password are required",
+      });
+    }
+    // Additional validation for therapists
+    if (role === "therapist") {
+      if (!fullName || !specialization) {
+        return res.status(400).json({
+          success: false,
+          message: "Therapist details are required",
+        });
+      }
+    }
+    // Check if user already exists
+    const userExists = await User.exists(email);
+    if (userExists) {
+      return res.status(400).json({
+        success: false,
+        message: "User with this email already exists",
+      });
+    }
+    // Create new user
+    const userData = {
+      email,
+      password,
+      role,
+    };
+    // Add therapist specific fields if role is therapist
+    if (role === "therapist") {
+      Object.assign(userData, {
+        fullName,
+        licenseNumber,
+        specialization,
+      });
+    }
+    const user = new User(userData);
+    await user.save();
+    // Generate JWT token
+    const token = jwt.sign(
+      {
+        userId: user._id,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+    // Set JWT in httpOnly cookie
+    res.cookie('auth_token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    });
+
+    return res.status(201).json({
+      success: true,
+      message:
+        role === "therapist" ? "Therapist registered successfully" : "User registered successfully",
+      user: {
+        email: user.email,
+        role: user.role,
+        fullName: user.fullName,
+        specialization: user.specialization,
+      },
+    });
+  } catch (error) {
+    console.error("Error in register:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+
+// Logout user (clear cookie)
+exports.logout = async (req, res) => {
+  try {
+    // Clear the auth cookie
+    res.clearCookie('auth_token');
+    return res.json({
+      success: true,
+      message: "Logged out successfully",
+    });
+  } catch (error) {
+    console.error("Error in logout:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+
+// Get current user (check authentication)
+exports.getCurrentUser = async (req, res) => {
+  try {
+    // req.user should be set by auth middleware
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        authenticated: false,
+        message: "Not authenticated",
+      });
+    }
+
+    const user = await User.findById(req.user.userId).select('-password');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        authenticated: false,
+        message: "User not found",
+      });
+    }
+
+    return res.json({
+      success: true,
+      authenticated: true,
+      user: {
+        email: user.email,
+        role: user.role,
+        fullName: user.fullName,
+        specialization: user.specialization,
+        profileImage: user.profileImage
+      },
+    });
+  } catch (error) {
+    console.error("Error in getCurrentUser:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
