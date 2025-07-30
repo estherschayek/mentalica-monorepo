@@ -1,0 +1,163 @@
+@use '../../../styles/abstracts/vars' as *;
+
+.formContainer{
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+    
+    &.disabled {
+        opacity: 0.7;
+        pointer-events: none;
+        
+        input {
+            background-color: #f5f5f5;
+            border-color: #e0e0e0;
+            color: $gray-text;
+        }
+    }
+    
+    .imageContainer {
+        width: 100%;
+    }
+    
+    .uploadArea {
+        border: 2px dashed #ccc;
+        border-radius: $border-radius-lg;
+        padding: $spacing-xxl;
+        text-align: center;
+        background-color: #fafafa;
+        cursor: pointer;
+        transition: $transition-base;
+        
+        &:hover:not(.disabled) {
+            border-color: $primary-color;
+            background-color: #f0f8ff;
+        }
+        
+        &.disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        
+        .uploadIcon {
+            font-size: 48px;
+            margin-bottom: $spacing-sm;
+        }
+        
+        .uploadText {
+            font-size: $font-size-lg;
+            font-weight: 500;
+            color: $text-primary;
+            margin-bottom: $spacing-xs;
+        }
+        
+        .uploadSubtext {
+            font-size: $font-size-xs;
+            color: $gray-text;
+        }
+    }
+    
+    .imagePreview {
+        border: 1px solid #e0e0e0;
+        border-radius: $border-radius-lg;
+        overflow: hidden;
+        background-color: white;
+        
+        .previewImage {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            background-color: #f5f5f5;
+            display: block;
+        }
+        
+        .imageInfo {
+            padding: $spacing-md;
+            border-top: 1px solid #e0e0e0;
+            
+            .fileName {
+                font-size: $font-size-sm;
+                color: $text-primary;
+                margin-bottom: $spacing-sm;
+                word-break: break-all;
+            }
+            
+            .imageActions {
+                display: flex;
+                gap: $spacing-sm;
+                
+                button {
+                    padding: $spacing-xs $spacing-sm;
+                    border: 1px solid #ddd;
+                    border-radius: $border-radius-sm;
+                    background-color: white;
+                    color: $text-primary;
+                    font-size: $font-size-xs;
+                    cursor: pointer;
+                    transition: $transition-base;
+                    
+                    &:hover {
+                        background-color: #f5f5f5;
+                    }
+                }
+                
+                .changeButton {
+                    border-color: $primary-color;
+                    color: $primary-color;
+                    
+                    &:hover {
+                        background-color: $bright-primary-color;
+                    }
+                }
+                
+                .removeButton {
+                    border-color: $danger-color;
+                    color: $danger-color;
+                    
+                    &:hover {
+                        background-color: #ffeaea;
+                    }
+                }
+            }
+        }
+    }
+    
+    .buttonsContainer {
+        display: flex;
+        justify-content: flex-start;
+        margin-top: $spacing-lg;
+    }
+}
+
+@media (max-width: $breakpoint-md) {
+    .uploadArea {
+        padding: $spacing-lg;
+        
+        .uploadIcon {
+            font-size: 36px;
+        }
+        
+        .uploadText {
+            font-size: $font-size-base;
+        }
+    }
+    
+    .imagePreview {
+        .previewImage {
+            max-height: 200px;
+        }
+        
+        .imageInfo {
+            padding: $spacing-sm;
+            
+            .imageActions {
+                flex-direction: column;
+                gap: $spacing-xs;
+                
+                button {
+                    width: 100%;
+                }
+            }
+        }
+    }
+} 

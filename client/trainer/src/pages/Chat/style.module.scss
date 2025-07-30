@@ -1,0 +1,55 @@
+@use '../../styles/abstracts/mixins' as *;
+@use '../../styles/abstracts/vars' as *;
+
+.chatPage {
+    @include page-layout;
+    justify-content: space-between;
+    .pageMain{
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-xxl;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        .logo{
+            height: 120px;
+        }
+        .titleContainer{
+            display: flex;
+            flex-direction: column;
+            gap: $spacing-md;
+            align-items: center;
+            justify-content: center;
+            .title{
+                font-size: $font-size-lg;
+                font-weight: $font-weight-regular;
+            }
+            .subtitle{
+                font-size: $font-size-sm;
+                font-weight: $font-weight-light;
+                text-align: center;
+            }
+        }
+    }
+
+    .pageFooter{
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-md;
+        justify-content: center;
+        flex-shrink: 0.5;
+        
+        .buttons{
+            display: flex;
+            flex-direction: row;
+            gap: $spacing-md;
+        }
+
+        .accessibilityAndPrivacy{
+            display: flex;
+            flex-direction: row;
+            gap: $spacing-md;
+            justify-content: center;
+        }
+    }
+}

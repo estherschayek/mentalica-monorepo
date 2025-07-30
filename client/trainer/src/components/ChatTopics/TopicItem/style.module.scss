@@ -1,0 +1,21 @@
+@import '../../../styles/abstracts/vars';
+.topicItem
+{
+    background-color: transparent;
+    color: $primary-color;
+    border: 1.5px solid $primary-color;
+    border-radius: $border-radius-xl;
+    font-size: $font-size-sm;
+    padding: $spacing-xs $spacing-sm;
+    flex-grow: 1;
+    text-align: center;
+    &:hover{
+        background-color: $bright-primary-color;
+        cursor: pointer;
+    }
+    &.selected{
+        background-color: $bright-primary-color;
+        color: $primary-color;
+        border: 1.5px solid $primary-color;
+    }
+}

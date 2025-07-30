@@ -1,0 +1,395 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import DropDown from '../DropDown';
+import Input from '../Input';
+import Button from '../Button/Button';
+import styles from './style.module.scss';
+import circleIcon from '../../assets/circle.svg';
+import { useFlowActions } from '../../actions/useFlowActions';
+import Tooltip from '../Tooltip';
+
+const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
+    const { t } = useTranslation();
+    // Initial form state
+    const initialFormState = {
+        conversationName: '',
+        mainTopic: '',
+        subTopic: '',
+        gender: '',
+        ageRange: ''
+    };
+    
+    const [formData, setFormData] = useState(initialFormState);
+
+    const [searchFormData, setSearchFormData] = useState({
+        searchTerm: '',
+        mainTopic: '',
+        subTopic: '',
+        gender: '',
+        age: ''
+    });
+
+    const [selectedMainTopic, setSelectedMainTopic] = useState('');
+    const [selectedSearchMainTopic, setSelectedSearchMainTopic] = useState('');
+
+    const mainTopics = [
+        t('topics.psychology'),
+        t('topics.personalTraining'),
+        t('topics.alternativeTherapy'),
+        t('topics.nutritionConsulting'),
+        t('topics.professionalConsulting'),
+        t('topics.organizationalConsulting'),
+        t('topics.topicNotFound')
+    ];
+
+    const getSubTopics = (mainTopic) => {
+        const subTopicsMap = {
+            [t('topics.psychology')]: [
+                t('subTopics.psychology.anxiety'),
+                t('subTopics.psychology.depression'),
+                t('subTopics.psychology.stress'),
+                t('subTopics.psychology.trauma'),
+                t('subTopics.psychology.therapy'),
+                t('subTopics.psychology.personalDevelopment')
+            ],
+            [t('topics.personalTraining')]: [
+                t('subTopics.personalTraining.fitness'),
+                t('subTopics.personalTraining.nutrition'),
+                t('subTopics.personalTraining.motivation'),
+                t('subTopics.personalTraining.goalSetting'),
+                t('subTopics.personalTraining.lifestyle'),
+                t('subTopics.personalTraining.sports')
+            ],
+            [t('topics.alternativeTherapy')]: [
+                t('subTopics.alternativeTherapy.acupuncture'),
+                t('subTopics.alternativeTherapy.massage'),
+                t('subTopics.alternativeTherapy.herbs'),
+                t('subTopics.alternativeTherapy.meditation'),
+                t('subTopics.alternativeTherapy.energy'),
+                t('subTopics.alternativeTherapy.holistic')
+            ],
+            [t('topics.nutritionConsulting')]: [
+                t('subTopics.nutritionConsulting.dietPlanning'),
+                t('subTopics.nutritionConsulting.weightLoss'),
+                t('subTopics.nutritionConsulting.healthyEating'),
+                t('subTopics.nutritionConsulting.supplements'),
+                t('subTopics.nutritionConsulting.allergies'),
+                t('subTopics.nutritionConsulting.sportsNutrition')
+            ],
+            [t('topics.professionalConsulting')]: [
+                t('subTopics.professionalConsulting.careerDevelopment'),
+                t('subTopics.professionalConsulting.jobSearch'),
+                t('subTopics.professionalConsulting.interviews'),
+                t('subTopics.professionalConsulting.skills'),
+                t('subTopics.professionalConsulting.leadership'),
+                t('subTopics.professionalConsulting.workLifeBalance')
+            ],
+            [t('topics.organizationalConsulting')]: [
+                t('subTopics.organizationalConsulting.management'),
+                t('subTopics.organizationalConsulting.teamBuilding'),
+                t('subTopics.organizationalConsulting.processes'),
+                t('subTopics.organizationalConsulting.strategy'),
+                t('subTopics.organizationalConsulting.communication'),
+                t('subTopics.organizationalConsulting.change')
+            ],
+            [t('topics.topicNotFound')]: [
+                // No sub-topics for "topic not found" option
+            ]
+        };
+        return subTopicsMap[mainTopic] || [];
+    };
+
+    const genderOptions = [
+        t('genderOptions.male'),
+        t('genderOptions.female'),
+        t('genderOptions.other'),
+        t('genderOptions.preferNotToSay')
+    ];
+
+    const ageRangeOptions = [
+        t('ageRanges.under18'),
+        t('ageRanges.18-25'),
+        t('ageRanges.26-35'),
+        t('ageRanges.36-45'),
+        t('ageRanges.46-55'),
+        t('ageRanges.56-65'),
+        t('ageRanges.over65')
+    ];
+
+    const { createInitialFlowAction } = useFlowActions();
+
+    // Validation function to check if all required fields are filled
+    const isFormValid = () => {
+        const isBasicInfoValid = formData.conversationName.trim() !== '' &&
+                                formData.mainTopic.trim() !== '' &&
+                                formData.gender.trim() !== '' &&
+                                formData.ageRange.trim() !== '';
+        
+        // Special case: if "topic not found" is selected, don't require sub-topic
+        if (formData.mainTopic === t('topics.topicNotFound')) {
+            return isBasicInfoValid;
+        }
+        
+        // For regular topics, require sub-topic as well
+        return isBasicInfoValid && formData.subTopic.trim() !== '';
+    };
+
+    const handleInputChange = (field, value) => {
+        setFormData(prev => ({
+            ...prev,
+            [field]: value
+        }));
+
+        // Reset sub-topic when main topic changes
+        if (field === 'mainTopic') {
+            setSelectedMainTopic(value);
+            setFormData(prev => ({
+                ...prev,
+                subTopic: ''
+            }));
+            
+            // Handle special case for "topic not found" option
+            if (value === t('topics.topicNotFound')) {
+                // TODO: Implement special functionality for topic not found
+                // This could open a modal, redirect to a form, or show additional options
+                console.log('TODO: Handle topic not found functionality');
+            }
+        }
+    };
+
+    const handleSearchInputChange = (field, value) => {
+        setSearchFormData(prev => ({
+            ...prev,
+            [field]: value
+        }));
+        // TODO: If you want to auto-suggest or fetch options from server, implement here
+        if (field === 'mainTopic') {
+            setSelectedSearchMainTopic(value);
+            setSearchFormData(prev => ({
+                ...prev,
+                subTopic: ''
+            }));
+        }
+    };
+
+    const handleResetSearchFilter = () => {
+        // TODO: Reset search filter fields and optionally clear search results
+        setSearchFormData({
+            searchTerm: '',
+            mainTopic: '',
+            subTopic: '',
+            gender: '',
+            age: ''
+        });
+        setSelectedSearchMainTopic('');
+    };
+
+    const handleSearchConversation = () => {
+        // TODO: Send search request to the server (GET or POST)
+        // TODO: Show loading state while fetching
+        // TODO: Display search results below or in a modal/section
+        // TODO: Handle server errors and show error message if needed
+        console.log('Search form submitted:', searchFormData);
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        const result = await createInitialFlowAction(formData);
+        onFlowCreated({ ...formData, id: result?.id });
+    };
+
+    const handleCancel = () => {
+        // Clear the form
+        setFormData(initialFormState);
+        setSelectedMainTopic('');
+        
+        if (onToggleForm) {
+            onToggleForm();
+        }
+    };
+
+    return (
+        <div className={styles.container}>
+            <form className={styles.signupForm} onSubmit={handleSubmit}>
+                <DropDown title={t('createNewConversation')}>
+                    <div className={styles.inputGroup}>
+                        <Input
+                            type="text"
+                            label={t('conversationName')}
+                            value={formData.conversationName}
+                            onChange={handleInputChange}
+                            name="conversationName"
+                            required
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('mainTopic')}
+                            value={formData.mainTopic}
+                            onChange={handleInputChange}
+                            name="mainTopic"
+                            options={mainTopics}
+                            placeholder={t('mainTopic')}
+                            icon={circleIcon}
+                            required
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('subTopic')}
+                            value={formData.subTopic}
+                            onChange={handleInputChange}
+                            name="subTopic"
+                            options={getSubTopics(selectedMainTopic)}
+                            placeholder={
+                                !selectedMainTopic 
+                                    ? t('selectMainTopicFirst') 
+                                    : selectedMainTopic === t('topics.topicNotFound')
+                                        ? 'לא רלוונטי עבור אופציה זו'
+                                        : t('subTopic')
+                            }
+                            icon={circleIcon}
+                            disabled={!selectedMainTopic || selectedMainTopic === t('topics.topicNotFound')}
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('gender')}
+                            value={formData.gender}
+                            onChange={handleInputChange}
+                            name="gender"
+                            options={genderOptions}
+                            placeholder={t('gender')}
+                            icon={circleIcon}
+                            required
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('ageRange')}
+                            value={formData.ageRange}
+                            onChange={handleInputChange}
+                            name="ageRange"
+                            options={ageRangeOptions}
+                            placeholder={t('ageRange')}
+                            icon={circleIcon}
+                            required
+                        />
+                    </div>
+
+                    <div className={styles.buttonGroup}>
+  
+                        <Button 
+                            variant="outline" 
+                            onClick={handleCancel}
+                            className={styles.cancelButton}
+                        >
+                            {t('cancel')}
+                        </Button>
+                        <Button 
+                            variant="primary" 
+                            onClick={handleSubmit}
+                            className={styles.submitButton}
+                            disabled={!isFormValid()}
+                        >
+                            {t('createConversation')}
+                        </Button>
+                    </div>
+                </DropDown>
+
+                <DropDown title={t('myConversations')}>
+                    <div className={styles.inputGroup}>
+                        {/* TODO: Fetch and display user's conversations from the server */}
+                        <div className={styles.placeholderContent}>
+                            <p>תוכן יותוסף בהמשך...</p>
+                        </div>
+                    </div>
+                </DropDown>
+
+                <DropDown title={
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {t('searchConversation')}
+                        <Tooltip content={"יש לך אפשרות להוסיף נתבי שיחות שחוברו על ידי מומחים אחרים לשיחה שלך בהסתעפויות המתאימות. שם המומחה שחיבר את השיחה יופיע בתחילת כל שיחה ב-Chatbot"} />
+                    </span>
+                }>
+                    <div className={styles.inputGroup}>
+                        <Input
+                            type="text"
+                            label={t('conversationSubject')}
+                            value={searchFormData.searchTerm}
+                            onChange={handleSearchInputChange}
+                            name="searchTerm"
+                            placeholder={t('searchPlaceholder')}
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('filterByMainTopic')}
+                            value={searchFormData.mainTopic}
+                            onChange={handleSearchInputChange}
+                            name="mainTopic"
+                            options={mainTopics}
+                            placeholder={t('selectMainTopic')}
+                            icon={circleIcon}
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('filterBySubTopic')}
+                            value={searchFormData.subTopic}
+                            onChange={handleSearchInputChange}
+                            name="subTopic"
+                            options={getSubTopics(selectedSearchMainTopic)}
+                            placeholder={selectedSearchMainTopic ? t('selectSubTopic') : t('selectMainTopicFirst')}
+                            icon={circleIcon}
+                            disabled={!selectedSearchMainTopic}
+                        />
+
+                        <div className={styles.sectionTitle}>{t('targetAudienceSection')}</div>
+
+                        <Input
+                            isDropdown
+                            label={t('filterByGender')}
+                            value={searchFormData.gender}
+                            onChange={handleSearchInputChange}
+                            name="gender"
+                            options={genderOptions}
+                            placeholder={t('selectGender')}
+                            icon={circleIcon}
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('filterByAge')}
+                            value={searchFormData.age}
+                            onChange={handleSearchInputChange}
+                            name="age"
+                            options={ageRangeOptions}
+                            placeholder={t('selectAgeRange')}
+                            icon={circleIcon}
+                        />
+                    </div>
+
+                    <div className={styles.buttonGroup}>
+                        <Button 
+                            variant="outline" 
+                            onClick={handleResetSearchFilter}
+                            className={styles.resetButton}
+                        >
+                            {t('resetFilter')}
+                        </Button>
+                        <Button 
+                            variant="primary" 
+                            onClick={handleSearchConversation}
+                            className={styles.searchButton}
+                        >
+                            {t('searchConversationButton')}
+                        </Button>
+                    </div>
+                </DropDown>
+            </form>
+        </div>
+    );
+};
+
+export default AddNewFlow;

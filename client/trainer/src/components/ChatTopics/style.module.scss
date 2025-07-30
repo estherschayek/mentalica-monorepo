@@ -1,0 +1,30 @@
+@use '../../styles/abstracts/vars' as *;
+
+.assistant{
+    position: relative;
+    display: inline-block;
+    
+    .assistantIcon{
+        display: block;
+    }
+    
+    .messageToUser{
+        position: absolute;
+        top: 45%;
+        left: 40%;
+        transform: translate(-50%, -50%);
+        z-index: 10;
+        text-align: center;
+        font-size: $font-size-sm;
+    }
+}
+
+.topicItems{
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+}

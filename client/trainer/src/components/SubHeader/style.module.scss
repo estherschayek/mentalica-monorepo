@@ -1,0 +1,111 @@
+@use '../../styles/abstracts/vars' as *;
+
+.subHeader{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 66px;
+    background-color: $bright-secondary-color;
+    padding: $spacing-md $spacing-xl;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+
+    .conversationName{
+        font-size: $font-size-sm;
+        font-weight: $font-weight-light;
+    }
+    .conversationDetails{
+        font-size: $font-size-xs;
+        font-weight: $font-weight-light;
+        color: $gray-text;
+    }
+    .lastUpdated{
+        font-size: $font-size-xxs;
+        font-weight: $font-weight-light;
+        color: $gray-text;
+    }
+}
+
+//TODO: handle hover and active styles
+.navigation{
+    display: flex;
+    align-items: center;
+    gap: $spacing-lg;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-light;
+    color: $gray-text;
+    position: relative;
+    
+    .nextButton, .prevButton, .saveButton{
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-xs;
+        align-items: center;
+        font-size: $font-size-xs;
+        font-weight: $font-weight-light;
+        background: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+        
+        &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    }
+    .nextIcon, .prevIcon, .saveIcon{
+        width: 16px;
+    }
+    .prevIcon{
+        transform: rotate(180deg);
+    }
+}
+
+.errorMessage {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background-color: #ff4444;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    margin-top: 4px;
+    z-index: 1000;
+    max-width: 200px;
+    word-wrap: break-word;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.successMessage {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background-color: #44aa44;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    margin-top: 4px;
+    z-index: 1000;
+    max-width: 200px;
+    word-wrap: break-word;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: $breakpoint-md) {
+
+.subHeader{
+    height: 100px;
+    justify-content: center;
+    text-align: center;
+    .navigation{
+        display: none;
+    }
+}
+}
