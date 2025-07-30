@@ -25,7 +25,7 @@ services:
   server-trainer:
     build: ./server/trainer
     ports:
-      - "3004:3000"
+      - "3001:3000"
     env_file:
       - .env
       - ./server/.env
@@ -61,7 +61,7 @@ services:
   server-ai-agent-gen:
     build: ./server/ai-agent/ai-agent-gen
     ports:
-      - "3001:3000"
+      - "3004:3000"
     env_file:
       - .env
       - ./server/.env
@@ -73,7 +73,7 @@ services:
   server-adaptive-ai:
     build: ./server/ai-agent/adaptive-ai
     ports:
-      - "3000:3000"
+      - "3005:3000"
     env_file:
       - .env
       - ./server/.env
@@ -87,7 +87,7 @@ services:
   client-video:
     build: ./client/video
     ports:
-      - "5001:5000"
+      - "5001:80"
     env_file:
       - .env
       - ./client/.env
@@ -97,50 +97,49 @@ services:
   client-trainer:
     build: ./client/trainer
     ports:
-      - "5002:5000"
+      - "5002:80"
     env_file:
-      - .env
-      - ./client/.env
+      - ./client/trainer/.env
     depends_on:
       - server-trainer
 
   client-chatbot:
     build: ./client/chatbot
     ports:
-      - "5004:5000"
+      - "5004:80"
     env_file:
       - .env
-      - ./client/.env
+      - ./client/trainer/.env
     depends_on:
       - server-chatbot
 
   client-marketing:
     build: ./client/marketing
     ports:
-      - "5003:5000"
+      - "5003:80"
     env_file:
       - .env
-      - ./client/.env
+      - ./client/marketing/.env
     depends_on:
       - server-marketing
 
   client-ai-agent-gen:
     build: ./client/ai-agent/ai-agent-gen
     ports:
-      - "5005:5000"
+      - "5005:80"
     env_file:
       - .env
-      - ./client/.env
+      - ./client/ai-agent/ai-agent-gen/.env
     depends_on:
       - server-ai-agent-gen
 
   client-adaptive-ai:
     build: ./client/ai-agent/adaptive-ai
     ports:
-      - "5006:5000"
+      - "5006:80"
     env_file:
       - .env
-      - ./client/.env
+      - ./client/ai-agent/adaptive-ai/.env
     depends_on:
       - server-adaptive-ai
 

@@ -1,0 +1,64 @@
+{
+  "id": "flow-seed-002",
+  "name": "טיפול בחרדה חברתית לנוער",
+  "description": "שיחה מובנית להתמודדות עם חרדה חברתית בקרב בני נוער",
+  "currentStep": "",
+  "audience": "נוער",
+  "topic": "חרדה",
+  "subTopic": "חברתית",
+  "metadata": {
+    "createdBy": "therapist-456",
+    "specialty": "פסיכולוגיה"
+  },
+  "actions": [
+    {
+      "id": "start",
+      "type": "message",
+      "content": {
+        "text": "שלום, איך אתה מרגיש כשאתה בסיטואציה חברתית?"
+      }
+    },
+    {
+      "id": "choice1",
+      "type": "choice",
+      "content": {
+        "question": "מה הכי מלחיץ אותך?",
+        "options": [
+          {
+            "id": "opt1",
+            "label": "לדבר מול אנשים"
+          },
+          {
+            "id": "opt2",
+            "label": "להיות במרכז תשומת לב"
+          }
+        ]
+      },
+      "branches": {
+        "opt1": [
+          {
+            "id": "opt1-msg",
+            "type": "message",
+            "content": {
+              "text": "זה מאוד שכיח, בוא נלמד להתמודד עם זה."
+            }
+          },
+          {
+            "id": "end1",
+            "type": "endConversation",
+            "content": {}
+          }
+        ],
+        "opt2": [
+          {
+            "id": "opt2-msg",
+            "type": "message",
+            "content": {
+              "text": "זה טבעי, בוא נבין מה יכול לעזור."
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
