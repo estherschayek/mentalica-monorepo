@@ -711,3 +711,42 @@ html[dir="rtl"] .auth-form label {
   text-align: right;
   font-weight: 100;
 }
+
+/* TERMS OF USE */
+.terms-page .page-container {
+  max-width: 800px;
+  margin: 6rem auto 4rem;
+  padding: 0 1.5rem;
+  line-height: 1.6;
+  direction: inherit;
+}
+
+.terms-page .terms-title {
+  font-size: 2rem;
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.terms-page .terms-section {
+  margin-bottom: 2rem;
+}
+
+.terms-page .terms-section p {
+  margin-bottom: 0.75rem;
+}
+
+.terms-subtitle {
+  font-weight: bold;
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.terms-list {
+  margin-left: 1.5rem;
+  padding-left: 1rem;
+  list-style-type: disc;
+}
+
+.terms-list li {
+  margin-bottom: 0.5rem;
+}

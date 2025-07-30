@@ -16,7 +16,7 @@ function Footer() {
           <li><Link to="/therapists">{t("therapists")}</Link></li>
           <li><Link smooth to="/#quiz">{t("quiz")}</Link></li>
           <li><Link to="/">{t("privacy")}</Link></li>
-          <li><Link to="/">{t("terms")}</Link></li>
+          <li><Link to="/terms">{t("terms")}</Link></li>
           <li><Link to="/">{t("cookies")}</Link></li>
           <li><Link smooth to="/#testimonies">{t("testimonies")}</Link></li>
           <li><Link smooth to="/#contact">{t("contact")}</Link></li>

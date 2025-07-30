@@ -8,6 +8,7 @@ import Register from './components/Register';
 import MyAccount from './components/MyAccount';
 import Faq from './components/Faq';
 import Therapists from './components/Therapists';
+import TermsOfUse from './components/TermsOfUse';
 import './i18n';
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,6 +29,7 @@ function App() {
         <Route path="/my-account" element={<MyAccount />} /> 
         <Route path="/faq" element={<><Header /><Faq /><Footer /></>} /> 
         <Route path="/therapists" element={<><Header /><Therapists /><Footer /></>} /> 
+        <Route path="/terms" element={<><Header /><TermsOfUse /><Footer /></>} />
       </Routes>
     </Router>
   );

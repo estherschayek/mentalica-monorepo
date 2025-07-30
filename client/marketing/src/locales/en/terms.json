@@ -1,0 +1,47 @@
+{
+  "title": "Terms of Use and Disclaimer – Mentalica",
+
+  "section1_title": "1. Nature of the Service",
+  "section1_body": [
+    "Mentalica provides a digital support platform that includes:",
+    "- One-on-one sessions with licensed mental health professionals",
+    "- Moderated support groups",
+    "- Conversations with an AI-powered intelligent agent",
+    "This service is not a substitute for professional psychological, psychiatric, or medical treatment."
+  ],
+
+  "section2_title": "2. No Medical Advice",
+  "section2_body": [
+    "All information and conversations conducted on the platform—text, audio, or video—are for supportive purposes only and do not replace medical or psychological diagnosis, advice, or treatment.",
+    "In case of emotional crisis, suicidal thoughts, violence, or any emergency situation, users must immediately contact professional emergency services or medical authorities."
+  ],
+
+  "section3_title": "3. Privacy and Confidentiality",
+  "section3_body": [
+    "- All data is collected and stored in compliance with applicable privacy laws such as Israel's Privacy Protection Law, HIPAA (USA), or GDPR (EU), as applicable.",
+    "- Personal data will not be shared with third parties without explicit consent.",
+    "- Some anonymized data may be used for research, service improvement, or AI algorithm development without user identification."
+  ],
+
+  "section4_title": "4. Consent to Data Use",
+  "section4_body": [
+    "By using the platform, users consent to the anonymous use of their shared data—including text, audio, and video—for improving the performance of the AI assistant and for training machine learning models."
+  ],
+
+  "section5_title": "5. User Responsibility",
+  "section5_body": [
+    "- Users are solely responsible for how they use the service.",
+    "- Decisions made based on platform content or recommendations are the user’s sole responsibility.",
+    "- Mentalica bears no liability for any direct or indirect harm resulting from reliance on its content."
+  ],
+
+  "section6_title": "6. Changes to Terms",
+  "section6_body": [
+    "The company may update these terms at any time. Continued use of the platform constitutes agreement to the latest version."
+  ],
+
+  "section7_title": "7. Jurisdiction",
+  "section7_body": [
+    "These terms are governed by the laws of the State of Israel. Any legal disputes shall be subject to the exclusive jurisdiction of the Israeli courts."
+  ]
+}

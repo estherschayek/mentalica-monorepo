@@ -30,6 +30,8 @@ import testimonies_en from './locales/en/testimonies.json';
 import testimonies_he from './locales/he/testimonies.json';
 import therapists_en from './locales/en/therapists.json';
 import therapists_he from './locales/he/therapists.json';
+import terms_en from './locales/en/terms.json';
+import terms_he from './locales/he/terms.json';
 
 i18n
   .use(LanguageDetector)
@@ -50,7 +52,8 @@ i18n
         quiz: quiz_en,
         register: register_en,
         testimonies: testimonies_en,
-        therapists: therapists_en
+        therapists: therapists_en,
+        terms: terms_en
       },
       he: {
         accountheader: accountheader_he,
@@ -66,7 +69,8 @@ i18n
         quiz: quiz_he,
         register: register_he,
         testimonies: testimonies_he,
-        therapists: therapists_he
+        therapists: therapists_he,
+        terms: terms_he
       }
     },
     lng: 'he', // default language: hebrew
