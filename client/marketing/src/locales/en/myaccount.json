@@ -1,0 +1,11 @@
+{
+    "welcome": "Welcome Back, User!",
+    "title": "My Account",
+    "personal": "Personal Info",
+    "therapist": "My Therapist",
+    "history": "Session History",
+    "notes": "Session Notes",
+    "preferences": "Preferences",
+    "logout": "Log Out",
+    "infoMessage": "This is where you'll be able to view and update your personal details."
+  }

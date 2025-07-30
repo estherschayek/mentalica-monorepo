@@ -1,0 +1,9 @@
+{
+    "title": "Therapist Sign In",
+    "email": "Email",
+    "emailPlaceholder": "therapist@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "submit": "Sign in",
+    "switch": "New here? Create a therapist account"
+  }
