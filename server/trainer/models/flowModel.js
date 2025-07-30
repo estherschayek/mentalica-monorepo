@@ -1,0 +1,84 @@
+// Flow model that supports the hybrid structure with nested branches
+
+const mongoose = require('mongoose');
+
+
+
+// Schema for action content (flexible structure based on action type)
+const ActionContentSchema = new mongoose.Schema({}, { strict: false });
+
+// Schema for nested branch actions within choice options
+const BranchActionSchema = new mongoose.Schema({
+  id: { type: String, required: true }, // Unique identifier for the branch action
+  type: { 
+    type: String, 
+    required: true,
+    enum: [
+      'choice', 'openQuestion', 'message', 'chatgpt', 
+      'uploadImage', 'uploadFile', 'link', 
+      'linkToExistingConversation', 'linkToNewConversation', 
+      'endConversation'
+    ]
+  },
+  content: { type: ActionContentSchema, required: true } // Action-specific data
+}, { _id: false });
+
+// Schema for individual action within a flow (main flow level)
+const ActionSchema = new mongoose.Schema({
+  id: { type: String, required: true }, // Unique identifier from client
+  type: { 
+    type: String, 
+    required: true,
+    enum: [
+      'choice', 'openQuestion', 'message', 'chatgpt', 
+      'uploadImage', 'uploadFile', 'link', 
+      'linkToExistingConversation', 'linkToNewConversation', 
+      'endConversation'
+    ]
+  },
+  content: { type: ActionContentSchema, required: true }, // Action-specific data
+  
+  // Hybrid structure: branches for choice actions
+  branches: {
+    type: Map,
+    of: [BranchActionSchema],
+    default: undefined // Only exists for choice actions
+  },
+  
+  // Legacy support for old structure (for backward compatibility)
+  parentId: { type: String, default: null },
+  nextActionId: { type: String, default: null },
+  position: { type: Number, default: 0 }
+}, { _id: false });
+
+// Schema for flow metadata
+const MetadataSchema = new mongoose.Schema({
+  createdBy: { type: String, default: null }, // User who created this flow
+  specialty: { type: String, default: null }, // Medical specialty or domain
+  subSpecialty: { type: String, default: null }, // Sub-specialty classification
+  createdAt: { type: Date, default: Date.now } // Creation timestamp
+}, { _id: false });
+
+// Main Flow Schema matching the hybrid client structure
+const FlowSchema = new mongoose.Schema({
+  id: { type: String, required: true }, // Unique flow identifier from client
+  name: { type: String, required: true }, // Human-readable flow name
+  description: { type: String, required: true }, // Flow description
+  currentStep: { type: String, default: "" }, // Current step identifier (legacy)
+  audience: { type: String, required: true }, // Target audience
+  topic: { type: String, required: true }, // Main topic
+  subTopic: { type: String, required: true }, // Sub-topic classification
+  lastUpdated: { type: Date, default: Date.now }, // Last modification timestamp
+  metadata: { type: MetadataSchema, required: true }, // Additional metadata
+  actions: [ActionSchema] // Linear array of main flow actions
+}, {
+  timestamps: true // Automatically adds createdAt and updatedAt
+});
+
+// Indexes for better query performance
+FlowSchema.index({ id: 1 }, { unique: true }); // Unique flow identifier
+FlowSchema.index({ 'metadata.createdBy': 1 }); // Find flows by creator
+FlowSchema.index({ topic: 1, subTopic: 1 }); // Find flows by topic
+FlowSchema.index({ lastUpdated: -1 }); // Sort by last updated
+
+module.exports = mongoose.model('ConversationFlow', FlowSchema); 
