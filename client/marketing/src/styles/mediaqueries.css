@@ -1,0 +1,200 @@
+
+@media (max-width: 768px) {
+#desktop-nav {
+  display: block;
+}
+
+.hamburger {
+  display: flex;
+}
+
+header .nav-links {
+  gap: 1rem !important;
+  font-size: 0.85rem !important;
+  flex-wrap: nowrap !important;
+}
+
+header {
+  padding: 0.5rem 1.2rem !important;
+}
+
+#mobile-nav {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  background-color: #202020;
+}
+
+.mobile-nav-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.mobile-nav-links a {
+  text-decoration: none;
+  color: white;
+  font-weight: 500;
+}
+
+body.menu-open #mobile-nav {
+  display: block;
+}
+
+h1 {
+    font-size: 3rem;
+}
+
+h1.testimonies-title {
+    font-size: clamp(3rem, 8vw, 4rem);
+}
+
+.profile-row {
+  flex-direction: column;
+}
+
+.profile-box {
+  width: 85vw;
+  max-width: 85vw;
+}
+
+.visible-border {
+  padding: 1rem;
+}
+
+.profile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.profile-title {
+  font-size: 2.3rem;
+}
+
+#profile h2 {
+  font-size: 1.5rem;
+}
+
+.profile-text {
+  padding: 0.5rem 0;
+}
+}
+
+/* CONTACT FORM */
+
+.contact-form-wrapper {
+  padding: 0;
+  margin: 0 auto;
+  width: 95vw; /* nearly full width */
+}
+
+.contact-form {
+  padding: 1rem;
+  border-radius: 10px;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+  background: #fff;
+  width: 90%; 
+  margin: 0 auto;
+}
+
+.contact-form .form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.contact-form input,
+.contact-form textarea {
+  font-size: 1rem;
+  padding: 0.6rem;
+}
+
+.contact-form .primary-btn {
+  font-size: 1rem;
+  padding: 0.8rem;
+  width: 100%;
+}
+
+.contact-title {
+  font-size: 2rem;
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 769px) and (max-width: 899px) {
+#desktop-nav {
+  display: block !important;
+}
+
+header .nav-links {
+  gap: 1rem !important;
+  font-size: 0.85rem !important;
+  flex-wrap: nowrap !important;
+}
+
+header {
+  padding: 0.5rem 1.2rem !important;
+}
+
+.sign-in-btn {
+  padding: 0.4rem 0.6rem !important;
+  font-size: 0.85rem !important;
+  margin-left: 0.5rem !important;
+}
+
+.site-title {
+  font-size: 1.4rem !important;
+  white-space: nowrap;
+}
+
+#mobile-nav,
+.hamburger {
+  display: none !important;
+}
+
+.profile-row {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2rem;
+  padding: 2rem;
+}
+
+.profile-box {
+  width: 45vw;
+  display: flex;
+  flex-direction: column;
+}
+
+.invisible-border,
+.visible-border {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.visible-border {
+  padding: 1.5rem;
+}
+
+.profile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.profile-title {
+  font-size: 2.5rem;
+}
+}

@@ -1,0 +1,12 @@
+  {
+    "title": "Sign in",
+    "google": "Continue with Google",
+    "apple": "Continue with Apple",
+    "facebook": "Continue with Facebook",
+    "divider": "or",
+    "emailLabel": "Email or Username",
+    "passwordLabel": "Password",
+    "submitButton": "Sign in",
+    "switchTextPrefix": "New here?",
+    "createAccount": "Create an account"
+  }

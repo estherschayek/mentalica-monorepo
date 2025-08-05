@@ -1,0 +1,12 @@
+{
+    "title": "התחברות",
+    "google": "כניסה באמצעות Google",
+    "apple": "כניסה באמצעות Apple",
+    "facebook": "כניסה באמצעות Facebook",
+    "divider": "או",
+    "emailLabel": "כניסה באמצעות אימייל/שם משתמש",
+    "passwordLabel": "סיסמה",
+    "submitButton": "התחבר",
+    "switchTextPrefix": "אין לך חשבון?",
+    "createAccount": "הרשם כאן."
+  }
