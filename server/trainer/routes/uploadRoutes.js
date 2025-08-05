@@ -23,7 +23,7 @@ const upload = multer({ storage });
 router.post('/image', upload.single('file'), (req, res) => {
   res.json({ imageUrl: `http://localhost:3000/uploads/${req.file.filename}` });
 });
-const auth = require('../middleware/authMiddleware');
+const auth = require('../../commonServer/middleware/authMiddleware');
 router.get('/protected', auth, (req, res) => {
   res.send(`Hello user ${req.user}`);
 });

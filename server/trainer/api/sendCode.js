@@ -1,9 +1,9 @@
 // API endpoint to send OTP code to user's email
 const express = require('express');
 const router = express.Router();
-const OtpCode = require('../models/OtpCode');
-const User = require('../models/User');
-const sendMail = require('../utils/mailer');
+const OtpCode = require('../../commonServer/models/OtpCode');
+const User = require('../../commonServer/models/User');
+const sendMail = require('../../commonServer/utils/mailer');
 
 router.post('/send', async (req, res) => {
   try {

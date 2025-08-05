@@ -1,5 +1,5 @@
 // Authentication controller: handles user registration, login, and user existence check
-const User = require("../models/User");
+const User = require("../../commonServer/models/User");
 const jwt = require("jsonwebtoken");
 
 // Check if user exists by email

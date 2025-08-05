@@ -2,7 +2,7 @@ FROM node:20
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY ./trainer/package.json ./
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
 # RUN cat  /home/netfree-unix-ca.sh | sh
@@ -12,17 +12,22 @@ COPY package*.json ./
 # --- END NETFREE CERT INTSALL ---
 
 # ---Disable SSL strict verification for NATIVE---
-    RUN npm config set strict-ssl false
+RUN npm config set strict-ssl false
+ENV NODE_TLS_REJECT_UNAUTHORIZED=0
 # ---END disabling SSL strict verification NATIVE ---
      
 # הפעלת production
 ENV NODE_ENV=production
 
+# Ensure package-lock.json is copied
+COPY ./trainer/package-lock.json ./
 # התקנה מדויקת
 RUN npm ci --omit=dev
 
-COPY . .
+COPY ./trainer ./trainer
+COPY ./commonServer ./commonServer
+
 
 EXPOSE 3000
 
-CMD ["npm", "run", "start"]
+CMD ["npm", "start"]

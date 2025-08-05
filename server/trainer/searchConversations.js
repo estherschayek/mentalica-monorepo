@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const Conversation = require('./models/Conversation');
+const Conversation = require('../commonServer/models/Conversation');
 
 router.post('/search', async (req, res) => {
   try {

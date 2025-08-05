@@ -4,7 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 require('dotenv').config();
-require('./db');
+require('../commonServer/db');
 
 const searchRoute = require('./searchConversations');
 const taskRoutes = require('./routes/taskRoutes');
@@ -14,14 +14,16 @@ const aiRoutes = require('./routes/aiRoutes');
 
 const app = express();
 
+console.log("🔍 MONGODB_URI loaded in app:", process.env.MONGODB_URI);
 // Advanced CORS settings
 const corsOptions = {
-  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : ['http://localhost:5173', 'http://localhost:3000'],
+  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : ['http://localhost:5174', 'http://localhost:3000'],
   credentials: true,
   optionsSuccessStatus: 200
 };
 
 app.use(cors(corsOptions));
+
 app.use(cookieParser()); // Add cookie parser
 app.use(express.json({ limit: '10mb' })); // Increase JSON size limit for large flows
 
@@ -40,9 +42,9 @@ app.use('/uploads', express.static('uploads')); // Serve image files
 const mongoose = require('mongoose');
 const authRoutes = require('./routes/authRoutes');
 
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('MongoDB connected'))
-  .catch(err => console.error(err));
+// mongoose.connect(process.env.MONGODB_URI)
+//   .then(() => console.log('MongoDB connected'))
+//   .catch(err => console.error(err));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/conversations', searchRoute);

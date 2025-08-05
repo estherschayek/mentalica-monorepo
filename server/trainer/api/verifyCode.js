@@ -1,8 +1,8 @@
 // API endpoint to verify OTP code
 const express = require('express');
 const router = express.Router();
-const OtpCode = require('../models/OtpCode');
-const User = require('../models/User');
+const OtpCode = require('../../commonServer/models/OtpCode');
+const User = require('../../commonServer/models/User');
 const jwt = require('jsonwebtoken');
 
 router.post('/verify', async (req, res) => {

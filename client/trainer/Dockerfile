@@ -12,6 +12,7 @@ WORKDIR /app
 
 # ---Disable SSL strict verification for NATIVE---
     RUN npm config set strict-ssl false
+    ENV NODE_TLS_REJECT_UNAUTHORIZED=0
 # ---END disabling SSL strict verification NATIVE ---
 
 COPY package*.json ./
@@ -39,7 +40,7 @@ FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 
 # (אופציונלי – לקבצי SPA)
-# COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

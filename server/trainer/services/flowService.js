@@ -1,6 +1,6 @@
 
 // 🛠️ שכבת השירות Flow - כל הלוגיקה העסקית
-const Flow = require('../models/flowModel');
+const Flow = require('../../commonServer/models/flowModel');
 
 // יצירת Flow חדש עם ולידציה מלאה
 async function createFlowService(flowData) {

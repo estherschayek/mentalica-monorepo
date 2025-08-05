@@ -26,7 +26,7 @@ router.post('/steps', async (req, res) => {
     res.status(400).json({ error: error.message });
   }
 });
-const auth = require('../middleware/authMiddleware');
+const auth = require('../../commonServer/middleware/authMiddleware');
 router.get('/protected', auth, (req, res) => {
   res.send(`Hello user ${req.user}`);
 });

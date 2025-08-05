@@ -4,7 +4,7 @@
   "description": "Backend server for Mentalica chatflow system",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js",
+    "start": "node trainer/app.js",
     "dev": "node app.js",
     "server": "node app.js"
   },

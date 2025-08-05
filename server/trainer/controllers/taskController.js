@@ -1,7 +1,7 @@
 // Task controller layer - simple CRUD without business logic
 
-const { Step } = require('../models/taskModel');
-const ConversationFlow = require('../models/flowModel');
+const { Step } = require('../../commonServer/models/taskModel');
+const ConversationFlow = require('../../commonServer/models/flowModel');
 
 // Create new conversation
 const createFlow = async (data) => ConversationFlow.create(data);

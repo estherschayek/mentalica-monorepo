@@ -6,7 +6,7 @@ const router = express.Router();
 const flowService = require('../services/flowService');
 const flowController = require('../controllers/flowController'); // ✅ ודא שזה קיים בפועל
 
-const auth = require('../middleware/authMiddleware');
+const auth = require('../../commonServer/middleware/authMiddleware');
 
 // 🔍 חיפוש לפי topic / subTopic / audience
 router.post('/search', flowController.searchFlows);

@@ -2,7 +2,7 @@
 const express = require("express");
 const router = express.Router();
 const authController = require("../controllers/authController");
-const authMiddleware = require("../middleware/authMiddleware");
+const authMiddleware = require("../../commonServer/middleware/authMiddleware");
 
 // Check if user exists
 router.post("/check-user", authController.checkUserExists);
