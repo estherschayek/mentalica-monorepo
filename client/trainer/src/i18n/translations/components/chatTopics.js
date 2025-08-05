@@ -11,7 +11,9 @@ export const chatTopicsTranslations = {
         physicalActivity: 'פעילות גופנית',
         parentingGuidance: 'הדרכת הורים',
         properNutrition: 'תזונה נכונה',
-        eatingDisorders: 'הפרעות אכילה'
+        eatingDisorders: 'הפרעות אכילה',
+        customOrganizationChat: 'שיחה מותאמת לארגון שלי',
+        customOrganizationChatTooltip: 'שיחה מותאמת לצרכים הספציפיים של הארגון שלך'
 
     },
     en: {
@@ -26,7 +28,9 @@ export const chatTopicsTranslations = {
         physicalActivity: 'Physical Activity',
         parentingGuidance: 'Parenting Guidance',
         properNutrition: 'Proper Nutrition',
-        eatingDisorders: 'Eating Disorders'
+        eatingDisorders: 'Eating Disorders',
+        customOrganizationChat: 'Customized chat for my organization',
+        customOrganizationChatTooltip: 'Chat tailored to your organization\'s specific needs'
     }
 }
 

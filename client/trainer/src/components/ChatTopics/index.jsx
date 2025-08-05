@@ -1,8 +1,9 @@
 import React from 'react'
 import styles from './style.module.scss'
-import assistant from '../../assets/assistant.svg'
 import { useTranslation } from 'react-i18next'
 import TopicItem from './TopicItem'
+import Tooltip from '../Tooltip'
+import AssistantBubble from '../AssistantBubble'
 const ChatTopics = () => {
     const { t } = useTranslation()
     // const messagesRender = () => {
@@ -28,6 +29,10 @@ const ChatTopics = () => {
         t('properNutrition'),
         t('eatingDisorders'),
         t('eatingDisorders'),
+        t('physicalActivity'),
+        t('parentingGuidance'),
+        t('properNutrition'),
+        t('eatingDisorders'),
     ]
 
     const messages = [
@@ -47,21 +52,32 @@ const ChatTopics = () => {
             <div className={styles.chatTopic}>
                 <div className={styles.chatTopicTitle}>
                     {/* {t('chatTopicTitle')} */}
-                    <div className={styles.assistant}>
-                        <img src={assistant} alt="assistant" className={styles.assistantIcon} />
-                        <div className={styles.messageToUser}>{messages[0].message}</div>
-                    </div>
-
-
+                    <AssistantBubble 
+                        message={messages[0].message}
+                        className={styles.assistantBubble}
+                    />
                 </div>
-                {t('chooseTopic')}
+                <div className={styles.topicTitle}>
+                    {t('chooseTopic')}
+                </div>
                 <div className={styles.topicItems}>
-                    {topics.map((topic) => (
-                        <TopicItem topic={topic} />
+                    {topics.map((topic, index) => (
+                        <TopicItem key={index} topic={topic} />
                     ))}
                 </div>
 
-                שיחה מותאמת לארגון שלי
+                {/* Special topic - organization chat - at the bottom */}
+                <div className={styles.customTopicSection}>
+                    <TopicItem 
+                        topic={t('customOrganizationChat')} 
+                    />
+                    <Tooltip 
+                        content={t('customOrganizationChatTooltip')}
+                        position="top"
+                        className={styles.customTopicTooltip}
+                    />
+                </div>
+
             </div>
         </div>
     )

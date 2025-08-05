@@ -1,0 +1,41 @@
+.messageList {
+  display: flex;
+  flex-direction: column; // סדר את ההודעות אחת מתחת לשנייה
+  gap: 10px; // רווח בין ההודעות
+  padding: 10px;
+}
+
+// קונטיינר לכל שורת הודעה
+.messageContainer {
+  display: flex; // הפוך את השורה למיכל פלקס
+  width: 100%;
+}
+
+// יישור הודעות הבוט לצד שמאל
+.bot {
+  justify-content: flex-start; 
+}
+
+// יישור הודעות המשתמש לצד ימין
+.user {
+  justify-content: flex-end; 
+}
+
+// עיצוב בועת ההודעה עצמה
+.messageContent {
+  padding: 10px 15px;
+  border-radius: 18px;
+  max-width: 70%; // מונע מההודעה להיות רחבה מדי
+  word-wrap: break-word; // שובר מילים ארוכות
+}
+
+// עיצוב שונה לכל צד
+.bot .messageContent {
+  background-color: #f0f0f0; // רקע אפור לבוט
+  color: #333;
+}
+
+.user .messageContent {
+  background-color: #007bff; // רקע כחול למשתמש
+  color: white;
+}

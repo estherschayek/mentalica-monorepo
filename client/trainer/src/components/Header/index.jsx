@@ -16,32 +16,23 @@ const Header = () => {
     };
 
     return (
-        <header style={{
-            width: '100%',
-            background: '#f3f4f6',
-            padding: '12px 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: '1px solid #e5e7eb',
-            fontSize: 16
-        }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 32 }}>
-                <span style={{ color: isAuthenticated ? '#059669' : '#ef4444', marginLeft: 24 }}>
+        <header className={styles.header}>
+            <div className={styles.leftSection}>
+                <span className={`${styles.welcomeText} ${isAuthenticated ? styles.authenticated : styles.notAuthenticated}`}>
                     {isAuthenticated
                         ? t('welcome', { name: user?.fullName || user?.email })
                         : t('signIn')
                     }
                 </span>
             </div>
-            <nav style={{ display: 'flex', gap: 16 }}>
-                    <Link to="/flow-builder" style={{ textDecoration: 'none', color: '#2563eb', fontWeight: 500 }}>
-                        {t('flowBuilder')}
-                    </Link>
-                    <Link to="/profile" style={{ textDecoration: 'none', color: '#2563eb', fontWeight: 500 }}>
-                        {t('myProfile')}
-                    </Link>
-                </nav>
+            <nav className={styles.navigation}>
+                <Link to="/flow-builder" className={styles.navLink}>
+                    {t('flowBuilder')}
+                </Link>
+                <Link to="/profile" className={styles.navLink}>
+                    {t('myProfile')}
+                </Link>
+            </nav>
             {isAuthenticated && (
                 <Button onClick={handleLogout} variant="secondary">
                     {t('logoutButton')}

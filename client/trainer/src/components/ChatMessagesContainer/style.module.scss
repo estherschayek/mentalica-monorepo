@@ -1,0 +1,12 @@
+.inputContainer{
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    gap: 10px;
+    .input{
+        width: 80%;
+    }
+    .sendButton{
+        width: 20%;
+    }
+}

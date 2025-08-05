@@ -1,7 +1,7 @@
 import styles from './style.module.scss';
-const TopicItem = ({ topic="חרדה" }) => {
+const TopicItem = ({ topic="חרדה", className = "" }) => {
     return (
-        <div className={styles.topicItem}>
+        <div className={`${styles.topicItem} ${className}`}>
             {topic}
         </div>
     )

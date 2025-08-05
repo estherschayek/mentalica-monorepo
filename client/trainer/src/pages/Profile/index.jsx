@@ -5,7 +5,7 @@ const Profile = () => {
   const { t } = useTranslation();
   return (
     <div className={styles.profilePage}>
-      <h1>{t('title')}</h1>
+      <h1>{t('profileTitle')}</h1>
       <p>{t('description')}</p>
     </div>
   );

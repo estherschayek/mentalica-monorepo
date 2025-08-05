@@ -73,8 +73,8 @@
 @mixin page-layout {
   display: flex;
   flex-direction: column;
-  // max-height: 100vh;
-  // overflow-y: auto;
+  height: calc(100vh - #{$header-height});
+  width: 100vw;
   justify-content: space-between; 
   gap: $spacing-md;
   padding: $spacing-xl;

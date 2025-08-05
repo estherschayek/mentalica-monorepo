@@ -3,7 +3,115 @@
 
 .chatPage {
     @include page-layout;
-    justify-content: space-between;
+    display: flex;
+    flex-direction: column;
+    background-color: $bg-secondary;
+    
+    .pageHeader {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-shrink: 0;
+        margin-top: -$spacing-xl;
+        gap: 0;
+        position: relative;
+        
+        .backButton {
+            position: absolute;
+            left: $spacing-lg;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: $spacing-sm;
+            border-radius: $border-radius;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: $transition-base;
+            
+            &:hover {
+                background-color: rgba($primary-color, 0.1);
+            }
+            
+            &:active {
+                transform: scale(0.95);
+            }
+        }
+
+        .backIcon {
+            width: 24px;
+            height: 24px;
+            color: $primary-color;
+        }
+        
+        .logo {
+            height: 120px;
+            transition: height 0.3s ease;
+            
+            &.logoSmall {
+                height: 96px; // 20% קטן יותר (120px * 0.8)
+            }
+        }
+    }
+    
+    .contentArea {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-xxl;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+
+        .chatHeader{
+            background-color: $bright-secondary-color;
+            padding: $spacing-md;
+            display: flex;
+            flex-direction: row;
+            gap: $spacing-md;
+            align-items: center;
+            justify-content: start;
+            width: 100%;
+            .nameAndSubtitle{
+                display: flex;
+                flex-direction: column;
+                gap: $spacing-xs;
+                align-items: start;
+                justify-content: center;
+                .name{
+                    text-align: start;
+                    font-size: $font-size-lg;
+                    font-weight: $font-weight-regular;
+                }
+                .subtitle{
+                    text-align: start;
+
+                    font-size: $font-size-sm;
+                    font-weight: $font-weight-light;
+                    text-align: center;
+                }
+            }
+            
+        }
+        
+        .titleContainer{
+            display: flex;
+            flex-direction: column;
+            gap: $spacing-md;
+            align-items: center;
+            justify-content: center;
+            .title{
+                font-size: $font-size-lg;
+                font-weight: $font-weight-regular;
+            }
+            .subtitle{
+                font-size: $font-size-sm;
+                font-weight: $font-weight-light;
+                text-align: center;
+            }
+        }
+    }
+    
+    // שמירה על תאימות לאחור - במקרה שמשהו עדיין משתמש ב-pageMain
     .pageMain{
         display: flex;
         flex-direction: column;
@@ -37,12 +145,14 @@
         flex-direction: column;
         gap: $spacing-md;
         justify-content: center;
-        flex-shrink: 0.5;
+        padding: $spacing-xl;
+        flex-shrink: 0;
         
         .buttons{
             display: flex;
             flex-direction: row;
             gap: $spacing-md;
+            justify-content: center;
         }
 
         .accessibilityAndPrivacy{
@@ -50,6 +160,17 @@
             flex-direction: row;
             gap: $spacing-md;
             justify-content: center;
+            
+            .accessibility,
+            .privacy {
+                font-size: $font-size-xs;
+                color: $text-secondary;
+                cursor: pointer;
+                
+                &:hover {
+                    color: $primary-color;
+                }
+            }
         }
     }
 }

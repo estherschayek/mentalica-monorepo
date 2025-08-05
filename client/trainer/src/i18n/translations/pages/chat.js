@@ -1,7 +1,7 @@
 export const chatTranslations = {
   he: {
     startChat: 'להתחלת שיחה',
-    title: "אנחנו כאן בשבילך",
+    chatTitle: "אנחנו כאן בשבילך",
     subtitle: 'צא’ט בוט לשיחה מותאמת אישית ומשוב למצבי משבר אישי או קבוצתי',
     about: 'אודות',
     contact: 'יצירת קשר',
@@ -11,7 +11,7 @@ export const chatTranslations = {
   },
   en: {
     startChat: 'Start Chat',
-    title: "We are here for you",
+    chatTitle: "We are here for you",
     subtitle: 'Chatbot for personalized conversations and feedback on personal or group breakdowns',
     about: 'About',
     contact: 'Contact',

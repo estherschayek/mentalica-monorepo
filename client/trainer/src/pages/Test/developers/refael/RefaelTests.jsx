@@ -6,7 +6,7 @@ const RefaelTests = () => {
 
   return (
     <div>
-      <AddNewFlow />
+      <Chat />
     </div>
   );
 }
