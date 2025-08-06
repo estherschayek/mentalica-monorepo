@@ -6,6 +6,8 @@
     display: flex;
     flex-direction: column;
     background-color: $bg-secondary;
+    height: calc(100vh - 80px);
+    overflow: hidden;
     
     .pageHeader {
         display: flex;
@@ -61,6 +63,7 @@
         align-items: center;
         justify-content: center;
         flex: 1;
+        height: 100%;
 
         .chatHeader{
             background-color: $bright-secondary-color;
@@ -140,7 +143,14 @@
         }
     }
 
-    .pageFooter{
+    .privacyNotice {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  text-align: center;
+  margin-top: $spacing-md;
+}
+
+.pageFooter{
         display: flex;
         flex-direction: column;
         gap: $spacing-md;

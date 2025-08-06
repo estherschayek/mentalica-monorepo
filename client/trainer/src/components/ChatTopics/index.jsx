@@ -77,7 +77,6 @@ const ChatTopics = () => {
                         className={styles.customTopicTooltip}
                     />
                 </div>
-
             </div>
         </div>
     )

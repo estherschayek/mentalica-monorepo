@@ -8,6 +8,9 @@ export const chatTranslations = {
     accessibility: 'נגישות',
     privacy: 'פרטיות',
     continueToVerify: 'המשך לאימות',
+    emailNotice: 'נדרוש רק כתובת מייל',
+    privacyNotice: 'לא נדרוש ממך להכניס פרטים מזהים',
+    voiceCode: 'שלחו לי קוד קולי',
   },
   en: {
     startChat: 'Start Chat',
@@ -18,5 +21,8 @@ export const chatTranslations = {
     accessibility: 'Accessibility',
     privacy: 'Privacy',
     continueToVerify: 'Continue to Verify',
+    emailNotice: 'We will only require an email address',
+    privacyNotice: 'We will not require you to enter identifying details',
+    voiceCode: 'Send me a voice code',
   }
 }

@@ -3,6 +3,8 @@
   flex-direction: column; // סדר את ההודעות אחת מתחת לשנייה
   gap: 10px; // רווח בין ההודעות
   padding: 10px;
+  flex-grow: 1;
+  overflow-y: auto;
 }
 
 // קונטיינר לכל שורת הודעה
@@ -38,4 +40,27 @@
 .user .messageContent {
   background-color: #007bff; // רקע כחול למשתמש
   color: white;
+}
+
+// Styles for image messages in history
+.imageMessage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 250px;
+}
+
+.historyImage {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.historyImageCaption {
+  font-size: 12px;
+  color: #666;
+  text-align: center;
+  padding: 4px 0;
+  word-wrap: break-word;
 }

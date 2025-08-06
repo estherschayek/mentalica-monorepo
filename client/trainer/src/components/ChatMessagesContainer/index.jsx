@@ -1,7 +1,6 @@
 //This is the main component that renders the chat container
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './style.module.scss';
-import { useState } from 'react';
 import MessagesList from '../MessagesList';
 import ChatActionsRenderer from '../ChatActionsRenderer';
 import Input from '../Input';
@@ -33,10 +32,38 @@ const ChatMessagesContainer = () => {
                 id: "action-1-welcome",
                 type: "message",
                 content: {
-                    content: "היי, ברוך הבא לצ'אט. בוא נתחיל."
+                    content: "היי, ברוך הבא לצ'אט. בוא נתחיל. מה מפריע לך היום?."
+                }
+            },
+            {
+                id: "action-1-link",
+                type: "link",
+                content: {
+                    url: "https://www.google.com",
+                    text: "קישור לדוגמה",
+                    caption: "בקישור הזה תוכל למצוא מידע נוסף על האתגר שלך"
+                }
+            },
+            {
+                id: "action-2-fileUpload",
+                type: "fileUpload",
+                content: {
+                    fileName: "קובץ דוגמה.pdf",
+                    fileUrl: "https://www.google.com",
+                    fileSize: "100KB"
                 }
             },
             // Action 2: שאלת בחירה (השלב המורכב)
+            {
+                id: "action-2-chatGPT",
+                type: "chatGPT",
+                content: {
+                    response: "דברים כאלו בהחלט יכולים להיות מורכבים, אבל אני כאן לצידך",
+                    answerType: "text"
+                }
+            },
+
+            // Action 3: שאלת בחירה (השלב המורכב)
             {
                 id: "action-2-choice-mood",
                 type: "choice",
@@ -115,6 +142,50 @@ const ChatMessagesContainer = () => {
     const [chatHistory, setChatHistory] = useState([]);
     //cheks if the bot is waiting for the user's response
     const [isAwaitingUserResponse, setIsAwaitingUserResponse] = useState(false);
+    //check if the conversation has ended
+    const [isConversationEnded, setIsConversationEnded] = useState(false);
+
+    // Check if conversation has ended
+    useEffect(() => {
+        const currentAction = currentActions[currentIndex];
+        if (currentAction && currentAction.type === 'endConversation') {
+            setIsConversationEnded(true);
+        }
+    }, [currentIndex, currentActions]);
+
+    // Function to extract the right message text based on action type
+    //TODO Insteadof this method, consider to using a more generic
+    // //method for whole actions, also in the flow-builder.
+    //maybe -choose a generic key to all action conent types.
+    // Don't forget to match this structure, and any other chat structure, to the flow-builder-db structure.
+    
+    const getMessageForHistory = (action) => {
+        switch (action.type) {
+            case 'message':
+                return action.content.content;
+            case 'choice':
+                return action.content.question;
+            case 'openQuestion':
+                return action.content.question;
+            case 'fileUpload':
+                return `📁 ${action.content.fileName || 'קובץ'}`;
+            case 'image':
+                // For images, return special object that MessagesList will recognize
+                return {
+                    type: 'image',
+                    url: action.content.url,
+                    caption: action.content.caption
+                };
+            case 'link':
+                return `🔗 ${action.content.text || action.content.url}`;
+            case 'chatGPT':
+                return action.content.response;
+            case 'endConversation':
+                return action.content.endMessage;
+            default:
+                return action.content.content || action.content.question || 'הודעה';
+        }
+    };
     //This is the main function that takes the user's response
     const handleStep = (response) => {
         //the action that the user answered right now
@@ -123,7 +194,7 @@ const ChatMessagesContainer = () => {
         //the bot message
         const botMessage = {
             id: actionThatWasAnswered.id,
-            message: actionThatWasAnswered.content.question || actionThatWasAnswered.content.content,
+            message: getMessageForHistory(actionThatWasAnswered),
             sender: 'bot'
         };
 
@@ -152,6 +223,7 @@ const ChatMessagesContainer = () => {
     // Check if current action needs input
     const shouldShowInput = () => {
         if (!currentActions[currentIndex]) return false;
+        if (isConversationEnded) return false;
 
         const currentAction = currentActions[currentIndex];
 
@@ -187,6 +259,13 @@ const ChatMessagesContainer = () => {
                 }}>
                     שלח
                 </Button>
+            </div>
+        )}
+
+        {/* Show conversation ended message */}
+        {isConversationEnded && (
+            <div className={styles.conversationEnded}>
+                השיחה הסתיימה
             </div>
         )}
     </div>

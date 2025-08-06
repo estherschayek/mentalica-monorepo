@@ -3,6 +3,11 @@ import styles from './style.module.scss';
 import ChoiceAction from './ChoiceAction';
 import MessageAction from './MessageAction';
 import OpenQuestionAction from './OpenQuestionAction';
+import AskAIAction from './AskAIAction';
+import ImageAction from './ImageAction';
+import FileAction from './FileAction';
+import LinkAction from './LinkAction';
+import EndConversationAction from './EndConversationAction';
 
 const ChatActionsRenderer = ({ action, onResponse }) => {
   // Check if action exists and has a type
@@ -26,24 +31,24 @@ const ChatActionsRenderer = ({ action, onResponse }) => {
       case 'text':
         return <TextAction action={action} />;
       case 'fileUpload':
-        return <div className={styles.fileUploadAction}>העלאת קובץ</div>;
+        return <FileAction 
+          fileName={action.content.fileName} 
+          fileUrl={action.content.fileUrl} 
+          fileSize={action.content.fileSize} 
+        />;
       
       case 'image':
-        return <div className={styles.imageUploadAction}>
-            <img src={action.content.url} alt={action.content.caption} width={200} height={200} />
-        </div>;
+        return <ImageAction image={action.content.url} caption={action.content.caption} />;
       
       
       case 'link':
-        return <div className={styles.linkAction}>קישור</div>;
+        return <LinkAction url={action.content.url} text={action.content.text} caption={action.content.caption} />;
       
       case 'chatGPT':
-        return <div className={styles.chatGPTAction}>ChatGPT</div>;
+        return <AskAIAction response={action.content.response} />;
       
       case 'endConversation':
-        return <div className={styles.endConversationAction}>
-          {action.content.endMessage}
-        </div>;
+        return <EndConversationAction endMessage={action.content.endMessage} />;
       
       case 'linkToExistingConversation':
         return <div className={styles.linkToExistingConversationAction}>קישור לשיחה קיימת</div>;

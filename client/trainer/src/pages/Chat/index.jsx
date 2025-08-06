@@ -91,6 +91,9 @@ const Chat = () => {
                         <Button onClick={handleContinueToVerify}>
                             {t('continueToVerify')}
                         </Button>
+                        <div className={styles.privacyNotice}>
+                            {t('emailNotice')}
+                        </div>
                     </>
                 )}
 
@@ -101,24 +104,16 @@ const Chat = () => {
 
             {/* Footer - conditional */}
             <div className={styles.pageFooter}>
-                {currentState === CHAT_STATES.INITIAL && (
-                    <div className={styles.buttons}>
-                        <Button variant="outline">
-                            {t('about')}
-                        </Button>
-                        <Button variant="outline">
-                            {t('contact')}
-                        </Button>
+                {currentState === CHAT_STATES.TOPIC_SELECTION && (
+                    <div className={styles.accessibilityAndPrivacy}>
+                        <div className={styles.accessibility}>
+                            {t('accessibility')}
+                        </div>
+                        <div className={styles.privacy}>
+                            {t('privacy')}
+                        </div>
                     </div>
                 )}
-                <div className={styles.accessibilityAndPrivacy}>
-                    <div className={styles.accessibility}>
-                        {t('accessibility')}
-                    </div>
-                    <div className={styles.privacy}>
-                        {t('privacy')}
-                    </div>
-                </div>
             </div>
         </div>
     )

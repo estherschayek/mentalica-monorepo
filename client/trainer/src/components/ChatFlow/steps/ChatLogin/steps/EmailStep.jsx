@@ -30,6 +30,8 @@ const EmailStep = ({
           className={styles.emailInput}
           // TODO: Add email format validation props
         />
+        {/* TODO: Implement voice code functionality */}
+        <p className={styles.voiceCodeLink}>{t('voiceCode')}</p>
       </div>
 
       {/* Error Display */}

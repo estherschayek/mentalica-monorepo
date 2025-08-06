@@ -39,38 +39,7 @@
   margin-top: $spacing-sm;
 }
 
-// Chat header for active chat step (inherited from Chat page)
-.chatHeader {
-  background-color: $bright-secondary-color;
-  padding: $spacing-md;
-  display: flex;
-  flex-direction: row;
-  gap: $spacing-md;
-  align-items: center;
-  justify-content: start;
-  width: 100%;
-  
-  .nameAndSubtitle {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-xs;
-    align-items: start;
-    justify-content: center;
-    
-    .name {
-      text-align: start;
-      font-size: $font-size-lg;
-      font-weight: $font-weight-regular;
-    }
-    
-    .subtitle {
-      text-align: start;
-      font-size: $font-size-sm;
-      font-weight: $font-weight-light;
-      text-align: center;
-    }
-  }
-}
+
 
 // Additional inherited styles from ChatLogin that might be needed
 .emailContainer {

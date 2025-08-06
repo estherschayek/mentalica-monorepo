@@ -1,4 +1,8 @@
 .chatContainer{
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    overflow: hidden; // Prevents the main container from scrolling
     width: 100%;
 }
 
@@ -7,10 +11,26 @@
     flex-direction: row;
     width: 100%;
     gap: 10px;
+    padding: 10px;
+    flex-shrink: 0;
     .input{
         width: 80%;
     }
     .sendButton{
         width: 20%;
     }
+}
+
+.conversationEnded {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    margin: 10px 0;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    color: #6c757d;
+    font-weight: 500;
+    font-size: 16px;
 }

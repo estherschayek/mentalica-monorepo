@@ -217,10 +217,10 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
         {step === 'setup' ? 'חזרה לאימות קוד' : step === 'code' ? t('backToEmail') : t('backToTopics')}
       </Button> */}
       
-      {/* Privacy Notice - hide in setup step */}
-      {step !== 'setup' && (
+      {/* Privacy Notice - only show in code step */}
+      {step === 'code' && (
         <div className={styles.privacyNotice}>
-          לא נדרוש ממך להכניס פרטים מזהים
+          {t('privacyNotice')}
         </div>
       )}
     </div>

@@ -5,7 +5,7 @@ import AssistantBubble from '../../../AssistantBubble';
 
 const ChatStep = ({ onBack }) => {
   return (
-    <>
+    <div className={styles.chatStepContainer}>
       {/* Chat header - same as previous CHAT_ACTIVE state */}
       <div className={styles.chatHeader}>
         <AssistantBubble includesBubble={false} />
@@ -21,7 +21,7 @@ const ChatStep = ({ onBack }) => {
       
       {/* Main chat interface */}
       <ChatMessagesContainer />
-    </>
+    </div>
   );
 };
 

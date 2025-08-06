@@ -1,27 +1,18 @@
 
+@use '../../../styles/abstracts/vars' as *;
 
-.choice h3 {
-  margin: 0 0 1rem 0;
-  font-size: 1.1rem;
-  color: #333;
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.buttonsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
 }
 
 .choiceButton {
-  padding: 0.75rem 1rem;
-  border: 1px solid #9c27b0;
-  background-color: white;
-  color: #9c27b0;
-  border-radius: 0.25rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-size: 1rem;
-}
-
-.choiceButton:hover {
-  background-color: #9c27b0;
-  color: white;
-}
-
-.choiceButton:active {
-  transform: translateY(1px);
+  // הכפתור יקבל את הסטייל מרכיב Button, אבל אפשר לעשות override כאן במידת הצורך
 }

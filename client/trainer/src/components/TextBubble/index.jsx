@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './style.module.scss';
 
-const TextBubble = ({ text, senderType = 'bot' }) => {
+const TextBubble = ({ text, senderType = 'bot', children }) => {
   const bubbleClass = senderType === 'user' 
     ? styles.userBubble 
     : styles.botBubble;
@@ -9,7 +9,7 @@ const TextBubble = ({ text, senderType = 'bot' }) => {
   return (
     <div className={`${styles.textBubble} ${bubbleClass}`}>
       <div className={styles.messageText}>
-        {text}
+        {children || text}
       </div>
     </div>
   );
