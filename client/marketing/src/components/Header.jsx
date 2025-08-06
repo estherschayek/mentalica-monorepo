@@ -55,7 +55,7 @@ function Header() {
           <li><Link smooth to="/#mission">{t('mission')}</Link></li>
           <li><Link smooth to="/#quiz">{t('quiz')}</Link></li>
           <li><Link smooth to="/faq">{t('faq')}</Link></li>
-          <li><Link smooth to="/therapists">{t('therapists')}</Link></li>
+          <li><a href={`${window.location.origin}/trainer/`}>{t('therapists')}</a></li>
           <LanguageSwitcher />
         </ul>
       </nav>
@@ -77,7 +77,7 @@ function Header() {
           <li><Link smooth to="/#mission" onClick={handleLinkClick}>{t('mission')}</Link></li>
           <li><Link smooth to="/#quiz" onClick={handleLinkClick}>{t('quiz')}</Link></li>
           <li><Link smooth to="/faq" onClick={handleLinkClick}>{t('faq')}</Link></li>
-          <li><Link smooth to="/therapists" onClick={handleLinkClick}>{t('therapists')}</Link></li>
+          <li><a href={`${window.location.origin}/trainer`} onClick={handleLinkClick}>{t('therapists')}</a></li>
           <LanguageSwitcher />
         </ul>
       </nav>

@@ -11,7 +11,7 @@ import Profile from './pages/Profile';
 
 const App = () => {
   return (
-    <Router>
+    <Router basename="/trainer">
       <Routes>
         {/* Login page - not protected */}
         <Route path="/login" element={<Login />} />
