@@ -17,7 +17,7 @@ const app = express();
 console.log("🔍 MONGODB_URI loaded in app:", process.env.MONGODB_URI);
 // Advanced CORS settings
 const corsOptions = {
-  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : ['http://localhost:5174', 'http://localhost:3000'],
+  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : ['http://mentalicadev11.com'],
   credentials: true,
   optionsSuccessStatus: 200
 };
