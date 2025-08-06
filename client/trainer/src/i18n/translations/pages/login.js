@@ -116,6 +116,7 @@ export const loginTranslations = {
     stepEmailInput: 'הזנת מייל',
     stepCodeInput: 'הזנת קוד',
     stepSetup: 'הגדרות שיחה',
+    stepChat: 'שיחה פעילה',
     setupMessage: 'שלב אחרון לפני תחילת השיחה, אנא בחר/י שם משתמש נעים ומכבד ומלא/י את הנתונים להתאמת השיחה',
   },
   en: {
@@ -233,6 +234,7 @@ export const loginTranslations = {
     stepEmailInput: 'Email Input',
     stepCodeInput: 'Code Input',
     stepSetup: 'Chat Setup',
+    stepChat: 'Active Chat',
     setupMessage: 'Final step before starting the conversation - please choose a pleasant and respectful username and fill in the details to customize the chat',
   }
 }; 

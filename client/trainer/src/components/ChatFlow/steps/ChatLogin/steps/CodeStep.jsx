@@ -1,5 +1,5 @@
 import React from 'react';
-import OTPCodeInput from '../../OTPCodeInput';
+import OTPCodeInput from '../../../../OTPCodeInput';
 
 const CodeStep = ({ 
   onCodeVerification, 

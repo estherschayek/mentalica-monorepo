@@ -1,14 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
-import Button from '../Button/Button';
-import ProgressStatus from '../ProgressStatus';
-import AssistantBubble from '../AssistantBubble';
+import Button from '../../../Button/Button';
+import ProgressStatus from '../../../ProgressStatus';
+import AssistantBubble from '../../../AssistantBubble';
 import EmailStep from './steps/EmailStep';
 import CodeStep from './steps/CodeStep';
 import SetupStep from './steps/SetupStep';
 
-const ChatLogin = ({ onLoginSuccess, onBack }) => {
+const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -29,6 +29,15 @@ const ChatLogin = ({ onLoginSuccess, onBack }) => {
     { label: t('stepCodeInput') },
     { label: t('stepSetup') }
   ];
+
+  // Notify parent component when substep changes for unified progress display
+  // When used within ChatFlow, this updates the unified progress bar
+  useEffect(() => {
+    if (onSubStepChange) {
+      const stepIndex = step === 'email' ? 0 : step === 'code' ? 1 : 2;
+      onSubStepChange(stepIndex);
+    }
+  }, [step, onSubStepChange]);
 
   const handleEmailChange = (name, value) => {
     setEmail(value);
@@ -179,12 +188,14 @@ const ChatLogin = ({ onLoginSuccess, onBack }) => {
 
   return (
     <div className={styles.chatLogin}>
-      {/* ProgressStatus for ChatLogin steps */}
-      <ProgressStatus 
-        steps={chatLoginSteps} 
-        currentStep={step === 'email' ? 0 : step === 'code' ? 1 : 2}
-        className={styles.progressStatus}
-      />
+      {/* ProgressStatus - only show when standalone, not when used as substep in ChatFlow */}
+      {!onSubStepChange && (
+        <ProgressStatus 
+          steps={chatLoginSteps} 
+          currentStep={step === 'email' ? 0 : step === 'code' ? 1 : 2}
+          className={styles.progressStatus}
+        />
+      )}
 
       {/* ChatLogin assistant message */}
       <AssistantBubble 

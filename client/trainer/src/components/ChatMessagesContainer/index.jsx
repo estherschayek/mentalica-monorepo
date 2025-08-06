@@ -177,7 +177,7 @@ const ChatMessagesContainer = () => {
                             setMessage('');
                         }
                     }}
-                    placeholder="הקלד הודעה כאן"
+                    placeholder="הקלד תשובה"
                 />
                 <Button className={styles.sendButton} variant="primary" onClick={() => {
                     if (message && message.trim()) {

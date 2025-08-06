@@ -5,17 +5,13 @@ import styles from './style.module.scss';
 import logo from '../../assets/logo.svg';
 import backArrow from '../../assets/backArrow.svg';
 import ChatTopics from '../../components/ChatTopics';
-import ProgressStatus from '../../components/ProgressStatus';
-import ChatLogin from '../../components/ChatLogin';
-import ChatMessagesContainer from '../../components/ChatMessagesContainer';
-import AssistantBubble from '../../components/AssistantBubble';
+import ChatFlow from '../../components/ChatFlow';
 
-// מצבי השיחה השונים
+// Chat flow states - simplified structure
 const CHAT_STATES = {
-    INITIAL: 'initial',        // מסך התחלה עם כפתור "התחל שיחה"
-    TOPIC_SELECTION: 'topic_selection', // בחירת נושא (ChatTopics)
-    LOGIN: 'login',           // אימות מייל (ChatLogin)
-    CHAT_ACTIVE: 'chat_active' // השיחה פעילה
+    INITIAL: 'initial',        // Welcome screen with "Start Chat" button
+    TOPIC_SELECTION: 'topic_selection', // Topic selection (ChatTopics)
+    CHAT_FLOW: 'chat_flow'     // User registration and active chat flow (ChatFlow)
 };
 
 const Chat = () => {
@@ -27,15 +23,11 @@ const Chat = () => {
     };
 
     const handleContinueToVerify = () => {
-        setCurrentState(CHAT_STATES.LOGIN);
+        setCurrentState(CHAT_STATES.CHAT_FLOW);
     };
 
     const handleBackToTopics = () => {
         setCurrentState(CHAT_STATES.TOPIC_SELECTION);
-    };
-
-    const handleLoginSuccess = () => {
-        setCurrentState(CHAT_STATES.CHAT_ACTIVE);
     };
 
     // Handle back navigation based on current state
@@ -44,11 +36,8 @@ const Chat = () => {
             case CHAT_STATES.TOPIC_SELECTION:
                 setCurrentState(CHAT_STATES.INITIAL);
                 break;
-            case CHAT_STATES.LOGIN:
+            case CHAT_STATES.CHAT_FLOW:
                 setCurrentState(CHAT_STATES.TOPIC_SELECTION);
-                break;
-            case CHAT_STATES.CHAT_ACTIVE:
-                setCurrentState(CHAT_STATES.LOGIN);
                 break;
             default:
                 break;
@@ -60,7 +49,7 @@ const Chat = () => {
 
     return (
         <div className={styles.chatPage}>
-            {/* Header - הלוגו מופיע תמיד */}
+            {/*header - logo is always visible*/}
             <div className={styles.pageHeader}>
                 {showBackButton && (
                     <button
@@ -78,7 +67,7 @@ const Chat = () => {
                 />
             </div>
 
-            {/* Main content - משתנה בהתאם למצב */}
+            {/* Main content - changes according to state */}
             <div className={styles.contentArea}>
                 {currentState === CHAT_STATES.INITIAL && (
                     <>
@@ -105,33 +94,12 @@ const Chat = () => {
                     </>
                 )}
 
-                {currentState === CHAT_STATES.LOGIN && (
-                    <ChatLogin
-                        onLoginSuccess={handleLoginSuccess}
-                        hideBackButton={true}
-                    />
-                )}
-
-                {currentState === CHAT_STATES.CHAT_ACTIVE && (
-                    <>
-                        <div className={styles.chatHeader}>
-                            <AssistantBubble includesBubble={false} />
-                            <div className={styles.nameAndSubtitle}>
-                                <div className={styles.name}>
-                                    טלי
-                                </div>
-                                <div className={styles.subtitle}>
-                                    שיחות אישיות נתמכות AI
-                                </div>
-                            </div>
-                            {/* <img src={logo} alt="logo" className={styles.logoSmall} /> */}
-                        </div>
-                        <ChatMessagesContainer />
-                    </>
+                {currentState === CHAT_STATES.CHAT_FLOW && (
+                    <ChatFlow onBack={handleBackNavigation} />
                 )}
             </div>
 
-            {/* Footer - מותנה */}
+            {/* Footer - conditional */}
             <div className={styles.pageFooter}>
                 {currentState === CHAT_STATES.INITIAL && (
                     <div className={styles.buttons}>
