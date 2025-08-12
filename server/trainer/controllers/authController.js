@@ -1,7 +1,7 @@
 // Authentication controller: handles user registration, login, and user existence check
 const User = require("../../commonServer/models/User");
 const jwt = require("jsonwebtoken");
-
+const sendMail = require("../../commonServer/utils/mailer");
 // Check if user exists by email
 exports.checkUserExists = async (req, res) => {
   try {
@@ -137,7 +137,7 @@ exports.register = async (req, res) => {
       }
     }
     // Check if user already exists
-    const userExists = await User.exists(email);
+    const userExists = await User.exists({ email: email.toLowerCase() });
     if (userExists) {
       return res.status(400).json({
         success: false,
@@ -177,10 +177,17 @@ exports.register = async (req, res) => {
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
 
+    const subject = "Welcome to Our Platform!";
+    const text = `Hi ${fullName || "User"},\n\nThank you for registering as a ${role}. We're excited to have you on board!`;
+
+    await sendMail(email, subject, text);
+
     return res.status(201).json({
       success: true,
       message:
-        role === "therapist" ? "Therapist registered successfully" : "User registered successfully",
+        role === "therapist"
+          ? "Therapist registered successfully"
+          : "User registered successfully",
       user: {
         email: user.email,
         role: user.role,
@@ -188,6 +195,8 @@ exports.register = async (req, res) => {
         specialization: user.specialization,
       },
     });
+
+
   } catch (error) {
     console.error("Error in register:", error);
     return res.status(500).json({
@@ -202,6 +211,13 @@ exports.logout = async (req, res) => {
   try {
     // Clear the auth cookie
     res.clearCookie('auth_token');
+    // // שליחת מייל לאחר התנתקות
+    // const userEmail = req.user?.email; // הנח שהאימייל של המשתמש זמין ב-req.user
+    // if (userEmail) {
+    //   const subject = "Logout Notification";
+    //   const text = `Hi,\n\nYou have successfully logged out from your account.\n\nIf this wasn't you, please contact support immediately.`;
+    //   await sendMail(userEmail, subject, text);
+    // }
     return res.json({
       success: true,
       message: "Logged out successfully",

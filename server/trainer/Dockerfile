@@ -28,6 +28,10 @@ COPY ./trainer ./trainer
 COPY ./commonServer ./commonServer
 
 
+# התקנת PM2 גלובלית
+RUN npm install pm2 -g
+
 EXPOSE 3000
 
-CMD ["npm", "start"]
+# הפעלת השרת עם PM2
+CMD ["pm2-runtime", "start", "trainer/app.js", "--name", "trainer-app"]

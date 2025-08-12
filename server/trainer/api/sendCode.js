@@ -19,9 +19,20 @@ router.post('/send', async (req, res) => {
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes expiry
     await OtpCode.deleteMany({ email }); // Remove previous codes for this email
     await OtpCode.create({ email, code, expiresAt });
-    
+    const subject='Verification Code';
+    const userName= user.fullName || 'User';
+
+    // Send email with the code
     try {
-      await sendMail(email, 'Verification Code', `Your verification code is: ${code}`);
+      await sendMail(email, subject,   {
+        title: 'Your Login Verification Code',
+        user: userName,
+        message1: 'Use the code below to complete your login.',
+        message2: 'If you did not request this code, please ignore this email.',
+        code: code,
+        buttonText: 'Reset Password',
+        buttonLink: 'https://yourapp.com/reset-password'
+      });
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ success: false, error: err.message });

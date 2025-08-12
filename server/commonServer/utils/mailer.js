@@ -11,13 +11,41 @@ const transporter = nodemailer.createTransport({
 });
 
 // Send an email
-const sendMail = (to, subject, text) => {
+
+const sendMail=(to, subject, { title,user, message1,message2, code, buttonText, buttonLink })=> {
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; text-align: center; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+      <h1 style="color: #333; margin-bottom: 20px;">${title}</h1>
+      <h2>Hello,${user}</h2>
+      <p style="font-size: 16px; color: #555;">${message1}</p>
+      <p style="font-size: 16px; color: #555;">${message2}</p>
+      ${
+        code
+          ? `<div style="display: inline-block; background-color: #f0f4ff; color: #2c3e50; font-size: 28px; font-weight: bold; padding: 12px 24px; border-radius: 6px; margin: 20px 0;">
+               ${code}
+             </div>`
+          : ''
+      }
+      ${
+        buttonText && buttonLink
+          ? `<a href="${buttonLink}" 
+               style="display: inline-block; background-color: #4CAF50; color: white; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 6px; text-decoration: none; margin-top: 20px;">
+               ${buttonText}
+             </a>`
+          : ''
+      }
+      <p style="font-size: 14px; color: #888; margin-top: 20px;">
+        This is an automated message. Please do not reply.
+      </p>
+    </div>
+  `;
+
   return transporter.sendMail({
     from: process.env.EMAIL_USER,
     to,
     subject,
-    text,
+    html,
   });
-};
+}
 
 module.exports = sendMail;
