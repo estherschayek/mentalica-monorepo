@@ -362,12 +362,12 @@ const App = () => {
                                 <div
                                     key={idx}
                                     className="session-item clickable"
-                                    onClick={() => continueConversation(conversation.id)}
+                                    onClick={() => continueConversation(conversation.conversationId)}
                                 >
                                     <div className="session-info">
-                                        <span className="session-date">{formatDate(conversation.lastMessage)}</span>
+                                        <span className="session-date">{formatDate(conversation.lastAccessedAt)}</span>
                                         <span className="session-duration">
-                                            {conversation.messageCount} הודעות
+                                            {conversation.summary?.messageCount || 0} הודעות
                                         </span>
                                     </div>
                                     <div className="session-details">
@@ -429,60 +429,6 @@ const App = () => {
                                         <span className="message-text">{msg.ai}</span>
                                         <span className="message-time">{formatTime(msg.timestamp)}</span>
                                     </div>
-                                    {/* הצגת כל האובייקטים שנשמרו/עודכנו במסד הנתונים */}
-                                    <div style={{ background: '#f7f7f7', border: '1px solid #eee', margin: '4px 0 0 0', padding: '8px', borderRadius: '8px', fontSize: '0.95em', direction: 'ltr', textAlign: 'left' }}>
-                                        {/* תצוגה חמודה של כל האובייקטים */}
-                                        {msg.userMessageObj && (
-                                            <div style={{ marginTop: 4, marginBottom: 6 }}>
-                                                <strong>הודעת משתמש:</strong>
-                                                <div>⏰ {msg.userMessageObj.timestamp ? new Date(msg.userMessageObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                                <div>📝 {msg.userMessageObj.content}</div>
-                                                <div>🎭 רגש: {msg.userMessageObj.metadata?.emotion || msg.userMessageObj.emotion || '—'}</div>
-                                                <div>🏷️ נושאים: {(msg.userMessageObj.metadata?.topics || msg.userMessageObj.topics || []).join(', ') || '—'}</div>
-                                                <div>🧑‍💼 שלב: {msg.userMessageObj.metadata?.step || msg.userMessageObj.step || '—'}</div>
-                                            </div>
-                                        )}
-                                        {msg.agentMessageObj && (
-                                            <div style={{ marginTop: 4, marginBottom: 6 }}>
-                                                <strong>הודעת סוכן:</strong>
-                                                <div>⏰ {msg.agentMessageObj.timestamp ? new Date(msg.agentMessageObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                                <div>📝 {msg.agentMessageObj.content}</div>
-                                                <div>🎭 רגש: {msg.agentMessageObj.metadata?.emotion || msg.agentMessageObj.emotion || '—'}</div>
-                                                <div>🏷️ נושאים: {(msg.agentMessageObj.metadata?.topics || msg.agentMessageObj.topics || []).join(', ') || '—'}</div>
-                                                <div>🧑‍💼 שלב: {msg.agentMessageObj.metadata?.step || msg.agentMessageObj.step || '—'}</div>
-                                            </div>
-                                        )}
-                                        {/* {msg.summaryObj && (
-                                            <div style={{ marginTop: 4, marginBottom: 6 }}>
-                                                <strong>סיכום (summaryObj):</strong>
-                                                <div>⏰ {msg.summaryObj.timestamp ? new Date(msg.summaryObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                                <div>📝 {msg.summaryObj.content}</div>
-                                                <div>🎭 רגש: {msg.summaryObj.emotion || '—'}</div>
-                                                <div>🏷️ נושאים: {(msg.summaryObj.topics || []).join(', ') || '—'}</div>
-                                                <div>🧑‍💼 שלב: {msg.summaryObj.step || '—'}</div>
-                                            </div>
-                                        )} */}
-                                        {msg.profileObj && (
-                                            <div style={{ marginTop: 4, marginBottom: 6 }}>
-                                                <strong>פרופיל (profileObj):</strong>
-                                                <div>⏰ {msg.profileObj.timestamp ? new Date(msg.profileObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                                <div>📝 {msg.profileObj.content}</div>
-                                                <div>🎭 רגש: {msg.profileObj.emotion || '—'}</div>
-                                                <div>🏷️ נושאים: {(msg.profileObj.topics || []).join(', ') || '—'}</div>
-                                                <div>🧑‍💼 שלב: {msg.profileObj.step || '—'}</div>
-                                            </div>
-                                        )}
-                                        {msg.saveStateObj && (
-                                            <div style={{ marginTop: 4, marginBottom: 2 }}>
-                                                <strong>סטייט (saveStateObj):</strong>
-                                                <div>⏰ {msg.saveStateObj.timestamp ? new Date(msg.saveStateObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                                <div>📝 {msg.saveStateObj.content}</div>
-                                                <div>🎭 רגש: {msg.saveStateObj.emotion || '—'}</div>
-                                                <div>🏷️ נושאים: {(msg.saveStateObj.topics || []).join(', ') || '—'}</div>
-                                                <div>🧑‍💼 שלב: {msg.saveStateObj.step || '—'}</div>
-                                            </div>
-                                        )}
-                                    </div>
                                 </div>
                             ) : (
                                 <div className="message ai-message">
@@ -494,6 +440,54 @@ const App = () => {
                                             <span></span>
                                         </div>
                                     </div>
+                                </div>
+                            )}
+
+                            {/* הצגת כל האובייקטים שנשמרו/עודכנו במסד הנתונים - מתחת להודעות */}
+                            {msg.ai !== null && (
+                                <div style={{ background: '#f7f7f7', border: '1px solid #eee', margin: '8px 0 16px 0', padding: '12px', borderRadius: '8px', fontSize: '0.9em', direction: 'ltr', textAlign: 'left', width: '100%' }}>
+                                    <div style={{ fontWeight: 'bold', marginBottom: 8, color: '#666' }}>📊 מטא-דאטה של ההודעה:</div>
+                                    {/* תצוגה חמודה של כל האובייקטים */}
+                                    {msg.userMessageObj && (
+                                        <div style={{ marginTop: 4, marginBottom: 6 }}>
+                                            <strong>הודעת משתמש:</strong>
+                                            <div>⏰ {msg.userMessageObj.timestamp ? new Date(msg.userMessageObj.timestamp).toLocaleString('he-IL') : '—'}</div>
+                                            <div>📝 תוכן: {msg.userMessageObj.content || '—'}</div>
+                                            <div>🎭 רגש: {msg.userMessageObj.metadata?.emotion || msg.userMessageObj.emotion || '—'}</div>
+                                            <div>🏷️ נושאים: {(msg.userMessageObj.metadata?.topics || msg.userMessageObj.topics || []).join(', ') || '—'}</div>
+                                            <div>🧑‍💼 שלב: {msg.userMessageObj.metadata?.step || msg.userMessageObj.step || '—'}</div>
+                                        </div>
+                                    )}
+                                    {msg.agentMessageObj && (
+                                        <div style={{ marginTop: 4, marginBottom: 6 }}>
+                                            <strong>הודעת סוכן:</strong>
+                                            <div>⏰ {msg.agentMessageObj.timestamp ? new Date(msg.agentMessageObj.timestamp).toLocaleString('he-IL') : '—'}</div>
+                                            <div>📝 תוכן: {msg.agentMessageObj.content || '—'}</div>
+                                            <div>🎭 רגש: {msg.agentMessageObj.metadata?.emotion || msg.agentMessageObj.emotion || '—'}</div>
+                                            <div>🏷️ נושאים: {(msg.agentMessageObj.metadata?.topics || msg.agentMessageObj.topics || []).join(', ') || '—'}</div>
+                                            <div>🧑‍💼 שלב: {msg.agentMessageObj.metadata?.step || msg.agentMessageObj.step || '—'}</div>
+                                        </div>
+                                    )}
+                                    {msg.profileObj && (
+                                        <div style={{ marginTop: 4, marginBottom: 6 }}>
+                                            <strong>פרופיל (profileObj):</strong>
+                                            <div>⏰ {msg.profileObj.timestamp ? new Date(msg.profileObj.timestamp).toLocaleString('he-IL') : '—'}</div>
+                                            <div>📝 {msg.profileObj.content}</div>
+                                            <div>🎭 רגש: {msg.profileObj.emotion || '—'}</div>
+                                            <div>🏷️ נושאים: {(msg.profileObj.topics || []).join(', ') || '—'}</div>
+                                            <div>🧑‍💼 שלב: {msg.profileObj.step || '—'}</div>
+                                        </div>
+                                    )}
+                                    {msg.saveStateObj && (
+                                        <div style={{ marginTop: 4, marginBottom: 2 }}>
+                                            <strong>סטייט (saveStateObj):</strong>
+                                            <div>⏰ {msg.saveStateObj.timestamp ? new Date(msg.saveStateObj.timestamp).toLocaleString('he-IL') : '—'}</div>
+                                            <div>📝 {msg.saveStateObj.content}</div>
+                                            <div>🎭 רגש: {msg.saveStateObj.emotion || '—'}</div>
+                                            <div>🏷️ נושאים: {(msg.saveStateObj.topics || []).join(', ') || '—'}</div>
+                                            <div>🧑‍💼 שלב: {msg.saveStateObj.step || '—'}</div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>

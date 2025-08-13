@@ -271,7 +271,7 @@ export async function getConversation(conversationId) {
 export async function getUserConversations(userId, limit = 20, offset = 0) {
     try {
         const collection = await getConversationsCollection();
-        // נחזיר את כל התקציר (summary) ולא רק שדות בודדים
+        // נחזיר את כל התקציר (summary) + השדות emotion ו-topics
         const conversations = await collection
             .find({ userId })
             .sort({ lastAccessedAt: -1 })
@@ -283,7 +283,9 @@ export async function getUserConversations(userId, limit = 20, offset = 0) {
                 createdAt: 1,
                 lastAccessedAt: 1,
                 status: 1,
-                summary: 1 // מחזיר את כל התקציר
+                summary: 1, // מחזיר את כל התקציר
+                emotion: 1, // רגש אחרון שזוהה
+                topics: 1   // כל הנושאים בשיחה
             })
             .toArray();
 

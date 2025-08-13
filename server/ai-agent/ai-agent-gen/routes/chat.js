@@ -178,7 +178,7 @@ router.get('/conversations/:userId', async (req, res) => {
         const limit = parseInt(req.query.limit) || 50;
 
         console.log(`🔍 מבקש היסטוריית שיחות עבור משתמש: ${userId}`);
-        const conversations = await getUserConversationsList(userId, limit);
+        const conversations = await getUserConversations(userId, limit);
         console.log(`📋 נמצאו ${conversations.length} שיחות`);
 
         res.json({
