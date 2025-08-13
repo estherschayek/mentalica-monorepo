@@ -1,28 +1,20 @@
-FROM node:20
+FROM node:18-alpine
 
 WORKDIR /app
-
+# Copy package files
 COPY package*.json ./
-# --- NETFREE CERT INTSALL ---
-# ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
-# RUN cat  /home/netfree-unix-ca.sh | sh
-# ENV NODE_EXTRA_CA_CERTS=/etc/ca-bundle.crt
-# ENV REQUESTS_CA_BUNDLE=/etc/ca-bundle.crt
-# ENV SSL_CERT_FILE=/etc/ca-bundle.crt
-# --- END NETFREE CERT INTSALL ---
 
-# ---Disable SSL strict verification for NATIVE---
-    RUN npm config set strict-ssl false
-# ---END disabling SSL strict verification NATIVE ---
-     
-# הפעלת production
-ENV NODE_ENV=production
+# Install dependencies
+RUN npm install
 
-# התקנה מדויקת
-RUN npm ci --omit=dev
-
+# Copy source code
 COPY . .
 
-EXPOSE 3000
+# Create summaries directory
+RUN mkdir -p summaries
 
-CMD ["npm", "run", "start"]
+# Expose port
+EXPOSE 3001
+
+# Start the application
+CMD ["npm", "start"]

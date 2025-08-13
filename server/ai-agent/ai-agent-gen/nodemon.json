@@ -1,0 +1,16 @@
+{
+    "watch": [
+        "src",
+        "routes",
+        "modules"
+    ],
+    "ignore": [
+        "logs/*",
+        "summaries/*",
+        "*.json",
+        ".env*",
+        "package.json",
+        "README.md",
+        "Dockerfile"
+    ]
+}
