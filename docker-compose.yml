@@ -6,8 +6,8 @@ services:
 
   server:
     build:
-      context: .
-      dockerfile: ./server/trainer/Dockerfile
+      context: ./server
+      dockerfile: trainer/Dockerfile
     container_name: server-trainer
     env_file:
       - ./server/trainer/.env
@@ -26,8 +26,8 @@ services:
 
   client:
     build:
-     context: .
-     dockerfile: ./client/marketing/Dockerfile
+     context: ./client
+     dockerfile: marketing/Dockerfile
     container_name: client-mentalica
     ports:
       - "80:80"
