@@ -29,6 +29,8 @@ services:
      context: ./client
      dockerfile: marketing/Dockerfile
     container_name: client-mentalica
+    env_file:
+      - ./client/trainer/.env
     ports:
       - "80:80"
     depends_on:

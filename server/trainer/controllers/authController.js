@@ -111,17 +111,27 @@ exports.loginTherapist = async (req, res) => {
 
 // Register new user (therapist or patient)
 exports.register = async (req, res) => {
+  
+  const reqId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  console.log(`🟦 [${reqId}] ▶️ /auth/register called. raw body:`, req.body);
+  
   try {
-    const {
+    // 0) בסיס: ולידציה וסטנדרטיזציה
+    let {
       email,
       password,
       role = "patient",
       fullName,
       licenseNumber,
       specialization,
-    } = req.body;
+    } = req.body || {};
+
+    
+    if (typeof email === 'string') email = email.trim().toLowerCase();
     // Validate input
+    console.log(`🟦 [${reqId}] Step 0: validating input...`);
     if (!email || !password) {
+      console.warn(`🟨 [${reqId}] Missing email/password`);
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
@@ -130,6 +140,7 @@ exports.register = async (req, res) => {
     // Additional validation for therapists
     if (role === "therapist") {
       if (!fullName || !specialization) {
+        console.warn(`🟨 [${reqId}] Missing therapist fields (fullName/specialization)`);
         return res.status(400).json({
           success: false,
           message: "Therapist details are required",
@@ -137,14 +148,20 @@ exports.register = async (req, res) => {
       }
     }
     // Check if user already exists
+     // 1) בדיקה אם המשתמש קיים
+     console.log(`🟦 [${reqId}] Step 1: checking if user exists...`, email);
     const userExists = await User.exists({ email: email.toLowerCase() });
     if (userExists) {
+      console.warn(`🟨 [${reqId}] User already exists: ${email}`);
       return res.status(400).json({
         success: false,
         message: "User with this email already exists",
       });
     }
+   
     // Create new user
+    // 2) בניית אובייקט משתמש ושמירה ל-DB
+    console.log(`🟦 [${reqId}] Step 2: creating user in DB...`);
     const userData = {
       email,
       password,
@@ -159,9 +176,35 @@ exports.register = async (req, res) => {
       });
     }
     const user = new User(userData);
-    await user.save();
+
+    // Save user to database
+    try {
+      await user.save();
+      console.log(`✅ [${reqId}] User saved. _id=${user._id}`);
+    } catch (err) {
+      // לכידה מפורשת של שגיאות מונגוס
+      if (err?.code === 11000) {
+        console.error(`❌ [${reqId}] Duplicate key error on save:`, err.keyValue);
+        return res.status(400).json({ success: false, message: 'Email already registered' });
+      }
+      if (err instanceof mongoose.Error.ValidationError) {
+        console.error(`❌ [${reqId}] Mongoose validation error:`, err.message);
+        return res.status(400).json({ success: false, message: err.message });
+      }
+      console.error(`❌ [${reqId}] Error saving user:`, err);
+      return res.status(500).json({ success: false, message: 'Database error while saving user' });
+    }
+    
     // Generate JWT token
-    const token = jwt.sign(
+     // 3) יצירת JWT והצבת cookie
+     console.log(`🟦 [${reqId}] Step 3: issuing JWT and setting cookie...`);
+     if (!process.env.JWT_SECRET) {
+      console.error(`❌ [${reqId}] Missing JWT_SECRET in env`);
+      return res.status(500).json({ success: false, message: 'Server configuration error' });
+    }
+
+    
+     const token = jwt.sign(
       {
         userId: user._id,
         role: user.role,
@@ -177,11 +220,24 @@ exports.register = async (req, res) => {
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
 
-    const subject = "Welcome to Our Platform!";
-    const text = `Hi ${fullName || "User"},\n\nThank you for registering as a ${role}. We're excited to have you on board!`;
-
-    await sendMail(email, subject, text);
-
+      // 4) שליחת מייל
+      console.log(`🟦 [${reqId}] Step 4: sending welcome email to ${email}...`);
+    const subject = "Registration Successful - Mentalica Platform";
+    const title = "Welcome to Mentalica Platform!";
+    const message1 = `Hi ${fullName || "User"},\n\nThank you for registering as a ${role}. We're excited to have you on board!`;
+    const message2 =`\nIf you have any questions or need assistance, feel free to reach out to our support team.\n\nBest regards,\nMentalica Team`;
+    
+    
+    try {
+      await sendMail(email, subject, { title, fullName, message1, message2});
+      console.log(`✅ [${reqId}] Mail sent to ${email}`);
+    } catch (err) {
+      console.error(`❌ [${reqId}] Error sending mail:`, err);
+      throw err;
+    }
+    // Return success response
+        // 5) תגובת הצלחה
+        console.log(`✅ [${reqId}] Registration flow completed successfully for ${email}`);
     return res.status(201).json({
       success: true,
       message:
@@ -198,7 +254,8 @@ exports.register = async (req, res) => {
 
 
   } catch (error) {
-    console.error("Error in register:", error);
+       // כל חריג שלא נלכד באחד השלבים
+       console.error(`🟥 [${reqId}] Uncaught error in register:`, error);
     return res.status(500).json({
       success: false,
       message: "Server error",
