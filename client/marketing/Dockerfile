@@ -1,7 +1,8 @@
-# Dockerfile for building and serving the marketing site with trainer integration
 
-FROM node:20 AS build
-
+# ---------------------------
+# Build stage
+# ---------------------------
+    FROM node:20 AS build
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
 # RUN cat  /home/netfree-unix-ca.sh | sh
@@ -14,31 +15,44 @@ FROM node:20 AS build
     RUN npm config set strict-ssl false
     ENV NODE_TLS_REJECT_UNAUTHORIZED=0
     # ---END disabling SSL strict verification NATIVE ---
-
-# שלב marketing
-WORKDIR /app/marketing
-COPY ./marketing/package*.json ./
-RUN npm install
-COPY ./marketing ./
-RUN npm run build
-
-# שלב trainer
-WORKDIR /app/trainer
-COPY ./trainer/package*.json ./
-RUN npm install
-COPY ./trainer ./
-RUN npm run build
-
-# העתקת build של trainer ל־marketing/dist/trainer
-# RUN mkdir -p /app/marketing/dist/trainer && cp -r dist/* /app/marketing/dist/trainer
-
-# שלב העתקת DIST של trainer לתוך שיווקי
-RUN mkdir -p /app/marketing/dist/trainer && cp -r /app/trainer/dist/* /app/marketing/dist/trainer
-
-
-# שלב nginx
-FROM nginx:alpine
-COPY ./marketing/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/marketing/dist /usr/share/nginx/html
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+    WORKDIR /app
+    
+    # --- Build Marketing ---
+    COPY ./marketing/package*.json ./marketing/
+    RUN cd marketing && npm install
+    COPY ./marketing ./marketing
+    RUN cd marketing && npm run build
+    
+    # --- Build Trainer ---
+    COPY ./trainer/package*.json ./trainer/
+    RUN cd trainer && npm install
+    COPY ./trainer ./trainer
+    RUN cd trainer && npm run build
+    
+    # --- Build AI Agent ---
+    COPY ./ai-agent/ai-agent-gen/package*.json ./ai-agent-gen/
+    RUN cd ai-agent-gen && npm install
+    COPY ./ai-agent/ai-agent-gen ./ai-agent-gen
+    RUN cd ai-agent-gen && npm run build
+    
+    # ---------------------------
+    # Prepare final Marketing dist
+    # ---------------------------
+    WORKDIR /app/marketing
+    # העתקת build של Trainer ו-Agent לתוך Marketing dist
+    RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
+    RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
+    
+    # ---------------------------
+    # Production NGINX stage
+    # ---------------------------
+    FROM nginx:alpine
+    
+    # העתקת config של NGINX
+    COPY ./marketing/nginx.conf /etc/nginx/conf.d/default.conf
+    # העתקת כל התוכן של Marketing dist
+    COPY --from=build /app/marketing/dist /usr/share/nginx/html
+    
+    EXPOSE 80
+    CMD ["nginx", "-g", "daemon off;"]
+    
