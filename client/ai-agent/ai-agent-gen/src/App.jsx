@@ -140,10 +140,13 @@ const App = () => {
             // לוג כתובת API
             console.log('[CLIENT] API endpoint:', endpoint);
 
-            const res = await axios.post(endpoint, { userId, message: userMessage });
-
-            // לוג תגובת שרת
-            console.log('[CLIENT] תגובת שרת:', res.data);
+            try {
+                const res = await axios.post(endpoint, { userId, message: userMessage });
+                // לוג תגובת שרת
+                console.log('[CLIENT] תגובת שרת:', res.data);
+              } catch (err) {
+                console.error('Error connecting to server:', err.message);
+              }
 
             // נניח שהשרת מחזיר גם agentName (listener/investigator/advisor)
             const aiResponse = res.data.response || 'מצטער, לא הצלחתי לעבד את ההודעה';
