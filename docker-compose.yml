@@ -29,7 +29,6 @@ services:
       - PORT=3001
       - WEAVIATE_HOST=weaviate:8080
       - WEAVIATE_SCHEME=http
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
     ports:
       - "3001:3001"
     depends_on:
