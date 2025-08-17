@@ -28,16 +28,16 @@ app.use(cookieParser()); // Add cookie parser
 app.use(express.json({ limit: '10mb' })); // Increase JSON size limit for large flows
 
 // Main routing
-app.use('/api/tasks', taskRoutes);
-app.use('/api/flows', flowRoutes);
+app.use('/api/trainer/tasks', taskRoutes);
+app.use('/api/trainer/flows', flowRoutes);
 
 // Health check route
-app.get('/api/health', (req, res) => {
+app.get('/api/trainer/health', (req, res) => {
   res.json({ status: 'OK', message: 'Server is running' });
 });
 
-app.use('/api/upload', uploadRoutes);
-app.use('/api/ai', aiRoutes);
+app.use('/api/trainer/upload', uploadRoutes);
+app.use('/api/trainer/ai', aiRoutes);
 app.use('/uploads', express.static('uploads')); // Serve image files
 const mongoose = require('mongoose');
 const authRoutes = require('./routes/authRoutes');
@@ -46,10 +46,10 @@ const authRoutes = require('./routes/authRoutes');
 //   .then(() => console.log('MongoDB connected'))
 //   .catch(err => console.error(err));
 
-app.use('/api/auth', authRoutes);
-app.use('/api/conversations', searchRoute);
-app.use('/api/otp', require('./api/sendCode'));
-app.use('/api/otp', require('./api/verifyCode'));
+app.use('/api/trainer/auth', authRoutes);
+app.use('/api/trainer/conversations', searchRoute);
+app.use('/api/trainer/otp', require('./api/trainer/sendCode'));
+app.use('/api/trainer/otp', require('./api/trainer/verifyCode'));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT,'0.0.0.0', () => {
