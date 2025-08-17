@@ -48,8 +48,8 @@ const authRoutes = require('./routes/authRoutes');
 
 app.use('/api/trainer/auth', authRoutes);
 app.use('/api/trainer/conversations', searchRoute);
-app.use('/api/trainer/otp', require('./api/trainer/sendCode'));
-app.use('/api/trainer/otp', require('./api/trainer/verifyCode'));
+app.use('/api/trainer/otp', require('./api/sendCode'));
+app.use('/api/trainer/otp', require('./api/verifyCode'));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT,'0.0.0.0', () => {
