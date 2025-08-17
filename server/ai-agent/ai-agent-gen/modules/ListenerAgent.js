@@ -51,6 +51,7 @@ ${currentConversationMessages.map(msg => `- ${msg.content}`).join('\n')}
 🗨️ הודעה:
 "${userMessage}"
 `;
+console.log("🔑 OpenAI Key:", process.env.OPENAI_API_KEY ? "Loaded" : "Missing");
     try {
         const response = await llm.call([
             new HumanMessage(prompt)
