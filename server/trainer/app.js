@@ -52,6 +52,6 @@ app.use('/api/otp', require('./api/sendCode'));
 app.use('/api/otp', require('./api/verifyCode'));
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+app.listen(PORT,'0.0.0.0', () => {
   console.log(`🚀 im running on http://localhost:${PORT}`);
 });
