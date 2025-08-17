@@ -13,6 +13,7 @@ const App = () => {
     const [lastSavedSession, setLastSavedSession] = useState(null); // שמירת אובייקט השיחה האחרון
     const chatEndRef = useRef(null);
 
+    const AGENT_API = "http://server-agent:3001";
     const scrollToBottom = () => {
         chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
@@ -28,7 +29,7 @@ const App = () => {
     // טוען את היסטוריית השיחות של המשתמש
     const loadSessionHistory = async () => {
         try {
-            const res = await axios.get(`/api/chat/conversations/${userId}`);
+            const res = await axios.get(`${AGENT_API}/api/chat/conversations/${userId}`);
             if (res.data.success) {
                 // נוודא שכל שיחה כוללת גם את התקציר (summary) אם קיים
                 const conversationsWithSummary = (res.data.conversations || []).map(conv => {
@@ -56,7 +57,7 @@ const App = () => {
             setShowHistory(false);
             setShowSummary(false); // סגירת התקציר בעת מעבר לשיחה אחרת
 
-            const res = await axios.get(`/api/chat/conversation/${userId}/${conversationId}`);
+            const res = await axios.get(`${AGENT_API}/api/chat/conversation/${userId}/${conversationId}`);
             console.log('[CLIENT] תגובת שרת (המשך שיחה):', res.data);
             if (res.data.success && res.data.conversation) {
                 const conversationHistory = [];
@@ -134,8 +135,8 @@ const App = () => {
 
         try {
             const endpoint = currentConversationId
-                ? `/api/chat/continue/${userId}/${currentConversationId}`
-                : '/api/chat/send';
+                ? `${AGENT_API}/api/chat/continue/${userId}/${currentConversationId}`
+                : `${AGENT_API}/api/chat/send`;
 
             // לוג כתובת API
             console.log('[CLIENT] API endpoint:', endpoint);
