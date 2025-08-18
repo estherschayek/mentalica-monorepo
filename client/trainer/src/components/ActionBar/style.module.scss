@@ -1,0 +1,9 @@
+@import '../../styles/abstracts/vars';
+
+.actionBar{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-md;
+}

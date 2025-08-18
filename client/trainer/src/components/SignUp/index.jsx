@@ -153,6 +153,17 @@ const SignUp = ({ onToggleForm }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
+            // TODO: CRITICAL - Update server endpoint, DB model, and API to support all therapist fields
+            // Currently only sending basic fields, but form collects much more data:
+            // Missing fields: phone, organization, education, secondaryExpertise, consultingMethod, 
+            // languages, fullSessionPrice, shortSessionPrice, videoConsulting, chatDataPermission
+            // 
+            // Server changes needed:
+            // 1. Update /auth/register endpoint to accept all therapist fields
+            // 2. Update DB model/schema to store all therapist data
+            // 3. Update /auth/me endpoint to return all therapist data
+            // 4. Update Profile page to display all fields
+            
             // Build data object for server
             const data = {
                 email: formData.email,
@@ -167,6 +178,19 @@ const SignUp = ({ onToggleForm }) => {
             if (imageUrl) {
                 data.profileImage = imageUrl;
             }
+            
+            // TODO: Add these fields once server supports them:
+            // data.phone = formData.phone;
+            // data.organization = formData.organization;
+            // data.education = formData.education;
+            // data.secondaryExpertise = formData.secondaryExpertise;
+            // data.consultingMethod = formData.consultingMethod;
+            // data.languages = formData.languages;
+            // data.fullSessionPrice = formData.fullSessionPrice;
+            // data.shortSessionPrice = formData.shortSessionPrice;
+            // data.videoConsulting = formData.videoConsulting;
+            // data.chatDataPermission = formData.chatDataPermission;
+            
             console.log('REGISTER DATA', data);
             // Send registration request
             const response = await authService.register(data);
