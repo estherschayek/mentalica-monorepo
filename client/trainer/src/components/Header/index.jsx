@@ -29,6 +29,9 @@ const Header = () => {
                 <Link to="/flow-builder" className={styles.navLink}>
                     {t('flowBuilder')}
                 </Link>
+                <Link to="/guidance-table" className={styles.navLink}>
+                    {t('guidanceTable')}
+                </Link>
                 <Link to="/profile" className={styles.navLink}>
                     {t('myProfile')}
                 </Link>

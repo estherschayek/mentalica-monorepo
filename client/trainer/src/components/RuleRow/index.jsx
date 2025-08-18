@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
 import Input from '../Input'; // Assuming your custom Input component is correct
 import Button from '../Button/Button';
 
 const RuleRow = ({ rule, onUpdate, onDelete, onSave }) => {
+    const { t } = useTranslation();
     const [isSaved, setIsSaved] = useState(false);
     
     // check if all fields are filled
@@ -36,6 +38,7 @@ const RuleRow = ({ rule, onUpdate, onDelete, onSave }) => {
                     value={rule.trigger}
                     name="trigger"
                     onChange={handleInputChange}
+                    placeholder={t('triggerPlaceholder')}
                 />
             </td>
             <td>
@@ -44,6 +47,7 @@ const RuleRow = ({ rule, onUpdate, onDelete, onSave }) => {
                     value={rule.instruction}
                     name="instruction"
                     onChange={handleInputChange}
+                    placeholder={t('instructionPlaceholder')}
                 />
             </td>
             <td>
@@ -52,17 +56,18 @@ const RuleRow = ({ rule, onUpdate, onDelete, onSave }) => {
                     value={rule.redirect}
                     name="redirect"
                     onChange={handleInputChange}
+                    placeholder={t('redirectPlaceholder')}
                 />
             </td>
             <td>
                 {/* Conditional rendering based on whether all fields are filled and if saved */}
                 {isFilled && !isSaved ? (
                     <Button variant="primary" onClick={handleSave}>
-                        Save
+                        {t('save')}
                     </Button>
                 ) : (
                     <Button variant="outline" onClick={() => onDelete(rule.id)}>
-                        Delete
+                        {t('delete')}
                     </Button>
                 )}
             </td>

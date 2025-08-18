@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import RulesTable from '../../components/RulesTable';
 import styles from './style.module.scss';
 import ActionBar from '../../components/ActionBar';
+import Button from '../../components/Button/Button';
 
 const GuidanceTable = () => {
+    const { t } = useTranslation();
     const [rules, setRules] = useState([
         { id: Date.now(), trigger: '', instruction: '', redirect: '' }
     ]);
@@ -35,15 +38,17 @@ const GuidanceTable = () => {
     };
 
     return (
-        <div className={styles.guidanceTable}>
-            <h1>Guidance Table</h1>
+        <div className={styles.container}>
+            <h1 className={styles.headerTitle}>{t('pageTitle')}</h1>
             <RulesTable
                 rules={rules}
                 onDelete={handleDeleteRule}
                 onUpdate={handleUpdateRule}
                 onSave={handleSaveRule}
             />
-            <ActionBar onAddRule={handleAddRule} />
+            <div className={styles.floatingActionBar}>
+                <ActionBar onAddRule={handleAddRule} />
+            </div>
         </div>
     );
 };
