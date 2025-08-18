@@ -5,6 +5,7 @@
   flex-direction: column;
   height: 100%;
   width: 100%;
+  align-items: center;
 }
 
 .chatHeader {
@@ -15,7 +16,7 @@
   gap: $spacing-md;
   align-items: center;
   justify-content: start;
-  width: 100%;
+  width: 100vw;
   flex-shrink: 0;
   
   .nameAndSubtitle {

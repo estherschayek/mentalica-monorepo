@@ -43,6 +43,7 @@ const MessagesList = ({ messages = [] }) => {
             key={message.id}
             text={message.message}
             senderType={message.sender}
+            className={styles.messageItem}
           />
         );
       })}

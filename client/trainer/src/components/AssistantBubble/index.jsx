@@ -1,9 +1,10 @@
 import React from 'react';
 import styles from './style.module.scss';
+import taliImage from '../../assets/tali.png';
 
 const AssistantBubble = ({ 
     message, 
-    profileImage = null, // Profile image - optional
+    profileImage = taliImage, // Use Tali's image as default
     className = '',
     includesBubble = true
 }) => {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './style.module.scss';
 import ChoiceAction from './ChoiceAction';
 import MessageAction from './MessageAction';
@@ -10,6 +10,30 @@ import LinkAction from './LinkAction';
 import EndConversationAction from './EndConversationAction';
 
 const ChatActionsRenderer = ({ action, onResponse }) => {
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+
+  // Trigger animation when action changes
+  useEffect(() => {
+    if (action && action.type) {
+      // Show typing indicator
+      setIsTyping(true);
+      
+      // Add delay before showing the response to simulate "thinking" time
+      const delayTimer = setTimeout(() => {
+        setIsTyping(false);
+        setIsAnimating(true);
+        const animationTimer = setTimeout(() => {
+          setIsAnimating(false);
+        }, 200); // Animation duration
+        
+        return () => clearTimeout(animationTimer);
+      }, 300); // Delay before showing response (simulates "typing" time)
+      
+      return () => clearTimeout(delayTimer);
+    }
+  }, [action?.id]); // Trigger on action ID change
+
   // Check if action exists and has a type
   if (!action || !action.type) {
     return (
@@ -59,8 +83,19 @@ const ChatActionsRenderer = ({ action, onResponse }) => {
   };
 
   return (
-    <div className={styles.chatActionsRenderer}>
-      {renderAction()}
+    <div className={`${styles.chatActionsRenderer} ${isAnimating ? styles.animate : ''}`}>
+      {isTyping && (
+        <div className={styles.typingContainer}>
+          <div className={styles.typingBubble}>
+            <div className={styles.typingDots}>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+        </div>
+      )}
+      {!isTyping && renderAction()}
     </div>
   );
 };

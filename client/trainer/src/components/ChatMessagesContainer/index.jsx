@@ -5,8 +5,11 @@ import MessagesList from '../MessagesList';
 import ChatActionsRenderer from '../ChatActionsRenderer';
 import Input from '../Input';
 import Button from '../Button/Button';
+import useChatStore from '../../stores/chatStore';
 
 const ChatMessagesContainer = () => {
+    const { getUserData } = useChatStore();
+    const userData = getUserData();
 
     //This is the mock flow
     const mockFlow = {
@@ -27,12 +30,12 @@ const ChatMessagesContainer = () => {
 
         // --- Actions Array ---
         actions: [
-            // Action 1: הודעת פתיחה
+            // Action 1: הודעת המשך
             {
-                id: "action-1-welcome",
+                id: "action-1-continue",
                 type: "message",
                 content: {
-                    content: "היי, ברוך הבא לצ'אט. בוא נתחיל. מה מפריע לך היום?."
+                    content: "בוא נמשיך בשיחה. מה מפריע לך היום?"
                 }
             },
             {
@@ -138,12 +141,35 @@ const ChatMessagesContainer = () => {
     //This is the state of the chat
     const [message, setMessage] = useState('');
     const [currentIndex, setCurrentIndex] = useState(0);
-    const [currentActions, setCurrentActions] = useState(mockFlow.actions);
+    const [currentActions, setCurrentActions] = useState([]);
     const [chatHistory, setChatHistory] = useState([]);
     //cheks if the bot is waiting for the user's response
     const [isAwaitingUserResponse, setIsAwaitingUserResponse] = useState(false);
     //check if the conversation has ended
     const [isConversationEnded, setIsConversationEnded] = useState(false);
+
+    // Function to create welcome message action
+    const createWelcomeMessage = () => {
+        return {
+            id: "welcome-message",
+            type: "message",
+            content: {
+                content: `היי ${userData.username || 'חבר/ה'}, ברוך הבא לצ'אט! אני שמחה שפנית אליי בנושא ${userData.selectedTopic || 'האתגר שלך'}. בוא נתחיל. מה מפריע לך היום?`
+            }
+        };
+    };
+
+    // Function to create complete flow with welcome message
+    const createCompleteFlow = () => {
+        const welcomeMessage = createWelcomeMessage();
+        return [welcomeMessage, ...mockFlow.actions];
+    };
+
+    // Initialize actions with welcome message
+    useEffect(() => {
+        const completeFlow = createCompleteFlow();
+        setCurrentActions(completeFlow);
+    }, [userData.username, userData.selectedTopic]);
 
     // Check if conversation has ended
     useEffect(() => {

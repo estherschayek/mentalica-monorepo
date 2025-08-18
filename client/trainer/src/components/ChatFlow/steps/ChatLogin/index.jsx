@@ -7,9 +7,17 @@ import AssistantBubble from '../../../AssistantBubble';
 import EmailStep from './steps/EmailStep';
 import CodeStep from './steps/CodeStep';
 import SetupStep from './steps/SetupStep';
+import useChatStore from '../../../../stores/chatStore';
 
 const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
   const { t } = useTranslation();
+  const { 
+    setEmail: setStoreEmail, 
+    setUserData: setStoreUserData, 
+    getUserData, 
+    setUserId 
+  } = useChatStore();
+  
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState('email');
@@ -41,6 +49,7 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
 
   const handleEmailChange = (name, value) => {
     setEmail(value);
+    setStoreEmail(value); // Save to store
     if (error) setError('');
   };
 
@@ -49,6 +58,7 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
       ...prev,
       [name]: value
     }));
+    setStoreUserData({ [name]: value }); // Save to store
     if (error) setError('');
   };
 
@@ -103,9 +113,15 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
       // TODO: Create user session and chat room
       // TODO: Validate all required fields are filled
       // TODO: Handle data privacy and GDPR compliance
+      
+      // Generate mock userId (in real app, this comes from MongoDB)
+      const mockUserId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      setUserId(mockUserId);
+      
       console.log('Starting chat with data:', {
         email,
-        ...userData
+        ...userData,
+        userId: mockUserId
       });
       
       // Simulation - remove when implementing real API

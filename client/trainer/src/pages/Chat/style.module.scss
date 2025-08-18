@@ -8,52 +8,52 @@
     background-color: $bg-secondary;
     height: calc(100vh - 80px);
     overflow: hidden;
-    
-    .pageHeader {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-shrink: 0;
-        margin-top: -$spacing-xl;
-        gap: 0;
-        position: relative;
-        
-        .backButton {
-            position: absolute;
-            left: $spacing-lg;
-            background: none;
-            border: none;
-            cursor: pointer;
-            padding: $spacing-sm;
-            border-radius: $border-radius;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: $transition-base;
-            
-            &:hover {
-                background-color: rgba($primary-color, 0.1);
-            }
-            
-            &:active {
-                transform: scale(0.95);
-            }
-        }
+    @media (min-width: 500px) {
+        width: 420px;
+        height: 100vh;
+    }
 
-        .backIcon {
-            width: 24px;
-            height: 24px;
-            color: $primary-color;
+    .pageHeader{
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: $spacing-md;
+        // height: 80px;
+        .logo{
+            height: 150px;
+            transition: height 0.3s ease;
         }
         
-        .logo {
-            height: 120px;
-            transition: height 0.3s ease;
-            
-            &.logoSmall {
-                height: 96px; // 20% קטן יותר (120px * 0.8)
-            }
+        .logoSmall{
+            height: 80px;
         }
+        .backButton {
+          outline: none;
+          border: none;
+          background: none;
+          padding: 0;
+          margin: 0;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        
+        .backIcon {
+          outline: none;
+          border: none;
+          background: none;
+          padding: 0;
+          margin: 0;
+          width: auto;
+          height: auto;
+        }
+    }
+    
+    .pageHeaderSmall {
+        height: 80px;
     }
     
     .contentArea {
@@ -114,7 +114,6 @@
         }
     }
     
-    // שמירה על תאימות לאחור - במקרה שמשהו עדיין משתמש ב-pageMain
     .pageMain{
         display: flex;
         flex-direction: column;
@@ -124,6 +123,7 @@
         flex: 1;
         .logo{
             height: 120px;
+            padding: $spacing-md;
         }
         .titleContainer{
             display: flex;
@@ -163,6 +163,7 @@
             flex-direction: row;
             gap: $spacing-md;
             justify-content: center;
+            margin-bottom: $spacing-sm;
         }
 
         .accessibilityAndPrivacy{
