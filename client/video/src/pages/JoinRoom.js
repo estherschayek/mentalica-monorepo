@@ -1,24 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Video, { LocalDataTrack, LocalVideoTrack } from 'twilio-video';
 import Controls from '../components/Controls';
+import EmojiPicker from 'emoji-picker-react';
 import EmojiFloatContainer from '../components/EmojiFloatContainer';
 import ParticipantsList from '../components/ParticipantsList';
 import ParticipantVideo from '../components/ParticipantVideo';
 import ChatInput from '../components/ChatInput';
 
-// קומפוננטת JoinRoom – מנהלת את החיבור לחדר הווידאו
-// מטפלת בהצטרפות לחדר, ניהול משתתפים, הודעות, אמוג'ים ושיתוף מסך
 export default function JoinRoom() {
-  // סטייט לניהול שם החדר, שם המשתמש, הודעות, משתתפים וסטטוסים
   const [roomName, setRoomName] = useState('');
-  const [messages, setMessages] = useState(() => {
-    try {
-      const saved = sessionStorage.getItem('chatMessages');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
   const [identity, setIdentity] = useState('');
   const [room, setRoom] = useState(null);
   const [participants, setParticipants] = useState([]);
@@ -28,11 +18,20 @@ export default function JoinRoom() {
   const [screenSharing, setScreenSharing] = useState(false);
   const [flyingEmojis, setFlyingEmojis] = useState([]);
   const [chatOpen, setChatOpen] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('chatMessages');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const dataTrackRef = useRef(null);
   const screenTrackRef = useRef(null);
 
-  // פונקציה להצטרפות לחדר – יוצרת מסלולי וידאו ואודיו, ומתחברת לחדר באמצעות Twilio
   async function join() {
     if (!roomName.trim() || !identity.trim()) {
       alert('נא למלא שם חדר ושם משתמש');
@@ -54,7 +53,6 @@ export default function JoinRoom() {
         dominantSpeaker: true,
       });
 
-      // עדכון סטייט עם החדר והמשתתפים
       setRoom(connectedRoom);
       setParticipants([connectedRoom.localParticipant]);
       connectedRoom.participants.forEach(handleParticipantConnected);
@@ -67,7 +65,9 @@ export default function JoinRoom() {
     }
   }
 
-  // useEffect לניהול הודעות ונתוני צ'אט מכל המשתתפים
+  // ========================
+  // DATA TRACK HANDLING
+  // ========================
   useEffect(() => {
     if (!room) return;
 
@@ -105,12 +105,10 @@ export default function JoinRoom() {
     };
   }, [room]);
 
-  // שמירת ההודעות ב-sessionStorage
   useEffect(() => {
     sessionStorage.setItem('chatMessages', JSON.stringify(messages));
   }, [messages]);
 
-  // פונקציות לניהול משתתפים והודעות
   function handleParticipantConnected(participant) {
     setParticipants(prev => [...prev, participant]);
     participant.dataTracks.forEach(pub => {
@@ -127,21 +125,27 @@ export default function JoinRoom() {
     setParticipants(prev => prev.filter(p => p.sid !== participant.sid));
   }
 
-  // פונקציות לטיפול באמוג'ים
-  function addEmoji(emoji) {
+  // ========================
+  // EMOJI HANDLING
+  // ========================
+  function addEmoji(emojiChar) {
     const id = Date.now();
     const startLeft = 10 + Math.random() * 80;
-    setFlyingEmojis(prev => [...prev, { id, emoji, left: startLeft }]);
+    setFlyingEmojis(prev => [...prev, { id, emoji: emojiChar, left: startLeft }]);
     setTimeout(() => setFlyingEmojis(prev => prev.filter(e => e.id !== id)), 3000);
   }
 
   function sendEmoji(emoji) {
+    const emojiChar = emoji.emoji;
     if (!dataTrackRef.current) return;
-    dataTrackRef.current.send(JSON.stringify({ type: 'emoji', emoji }));
-    addEmoji(emoji);
+    dataTrackRef.current.send(JSON.stringify({ type: 'emoji', emoji: emojiChar }));
+    addEmoji(emojiChar);
+    setShowEmojiPicker(false);
   }
 
-  // שליחת הודעה בצ'אט
+  // ========================
+  // CHAT
+  // ========================
   function sendMessage(text) {
     if (!room || !dataTrackRef.current) return;
     const payload = { type: 'chat', text, from: identity || 'אני' };
@@ -149,7 +153,9 @@ export default function JoinRoom() {
     setMessages(prev => [...prev, { from: payload.from, text: payload.text }]);
   }
 
-  // עזיבת החדר – ניקוי מסלולים והסרת סטייט
+  // ========================
+  // CONTROLS
+  // ========================
   function leaveRoom() {
     if (!room) return;
     room.localParticipant.tracks.forEach(pub => {
@@ -158,11 +164,6 @@ export default function JoinRoom() {
       pub.unpublish();
     });
     room.disconnect();
-    try {
-      room.off('participantConnected', handleParticipantConnected);
-      room.off('participantDisconnected', handleParticipantDisconnected);
-      room.off('dominantSpeakerChanged');
-    } catch {}
     setRoom(null);
     setParticipants([]);
     setDominantSpeakerSid(null);
@@ -174,7 +175,6 @@ export default function JoinRoom() {
     setChatOpen(false);
   }
 
-  // פונקציות להפעלה/כיבוי מצלמה ומיקרופון
   function toggleVideo() {
     if (!room) return;
     const pub = Array.from(room.localParticipant.videoTracks.values())[0];
@@ -193,7 +193,6 @@ export default function JoinRoom() {
     setAudioEnabled(track.isEnabled);
   }
 
-  // פונקציות לשיתוף מסך
   async function startScreenShare() {
     if (!room) return;
     try {
@@ -221,43 +220,27 @@ export default function JoinRoom() {
     }
   }
 
-  // העתקת קישור הזמנה
   function copyInviteLink() {
     const url = `${window.location.origin}?room=${encodeURIComponent(roomName)}`;
-    if (navigator.share) {
-      navigator.share({ url, title: 'הזמנה לשיחה', text: 'הצטרפו לחדר הווידאו' }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(url)
-        .then(() => alert('קישור הועתק!'))
-        .catch(() => alert('שגיאה בהעתקה'));
-    }
+    navigator.clipboard.writeText(url).then(() => alert('קישור הועתק!'));
   }
 
-  // רנדרינג של החדר או מסך הכניסה
+  // ========================
+  // RENDER
+  // ========================
   return (
-    <div className={`room-container ${chatOpen ? 'chat-open' : ''}`} style={{ display: 'flex', flexDirection: chatOpen ? 'row' : 'column' }}>
-      {/* אם לא מחוברים – מסך כניסה */}
+    <div className={`room-container ${chatOpen ? 'chat-open' : ''}`} style={{ display: 'flex', flexDirection: chatOpen ? 'row' : 'column', position: 'relative' }}>
       {!room ? (
-  <div className="join-screen">
-    <h2>🎥 הצטרפות לחדר וידאו</h2>
-    <input 
-      value={roomName} 
-      onChange={e => setRoomName(e.target.value)} 
-      placeholder="שם החדר" 
-    />
-    <input 
-      value={identity} 
-      onChange={e => setIdentity(e.target.value)} 
-      placeholder="השם שלך" 
-    />
-    <button onClick={join}>הצטרף לשיחה</button>
-  </div>
+        <div className="join-screen">
+          <h2>🎥 הצטרפות לחדר וידאו</h2>
+          <input value={roomName} onChange={e => setRoomName(e.target.value)} placeholder="שם החדר" />
+          <input value={identity} onChange={e => setIdentity(e.target.value)} placeholder="השם שלך" />
+          <button onClick={join}>הצטרף לשיחה</button>
+        </div>
       ) : (
         <>
-          {/* אזור הווידאו */}
-          <div className="video-area" style={{ flex: chatOpen ? '0 0 70%' : '1', transition: 'flex 0.3s ease' }}>
+          <div className="video-area" style={{ flex: chatOpen ? '0 0 70%' : '1', transition: 'flex 0.3s ease', position: 'relative' }}>
             <div className="participants-container">
-              {/* תצוגת וידאו משתתפים */}
               {participants.length === 1 ? (
                 <ParticipantVideo
                   key={participants[0].sid}
@@ -279,17 +262,14 @@ export default function JoinRoom() {
                   ))}
                 </div>
               )}
-              {/* אמוג'ים עפים למעלה */}
               <EmojiFloatContainer flyingEmojis={flyingEmojis} />
             </div>
 
-            {/* כפתורי שליטה */}
             <Controls
               toggleVideo={toggleVideo}
               toggleAudio={toggleAudio}
               startScreenShare={startScreenShare}
               stopScreenShare={stopScreenShare}
-              sendEmoji={sendEmoji}
               leaveRoom={leaveRoom}
               copyInviteLink={copyInviteLink}
               videoEnabled={videoEnabled}
@@ -297,23 +277,53 @@ export default function JoinRoom() {
               screenSharing={screenSharing}
               chatOpen={chatOpen}
               setChatOpen={setChatOpen}
+              setShowEmojiPicker={setShowEmojiPicker}
+              participantsOpen={participantsOpen}
+              setParticipantsOpen={setParticipantsOpen}
             />
 
-            {/* רשימת משתתפים */}
-            <ParticipantsList participants={participants} dominantSpeakerSid={dominantSpeakerSid} />
+            {participantsOpen && (
+              <div className="participants-sidebar">
+                <ParticipantsList participants={participants} dominantSpeakerSid={dominantSpeakerSid} />
+              </div>
+            )}
           </div>
 
-          {/* צד צ'אט */}
           {chatOpen && (
-            <div className="chat-sidebar" style={{ flex: '0 0 30%', transition: 'flex 0.3s ease' }}>
+            <div className="chat-sidebar">
               <div className="messages-list">
                 {messages.map((msg, idx) => (
-                  <div key={idx} style={{ marginBottom: 8 }}>
+                  <div key={idx}>
                     <b>{msg.from}:</b> {msg.text}
                   </div>
                 ))}
               </div>
               <ChatInput sendMessage={sendMessage} />
+            </div>
+          )}
+
+          {showEmojiPicker && (
+            <div
+              style={{
+                position: 'absolute',
+                bottom: chatOpen ? '20px' : '80px',
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 9999,
+                backgroundColor: 'white',
+                borderRadius: '8px',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
+                padding: '4px',
+                color: 'black'
+              }}
+            >
+              <EmojiPicker
+                onEmojiClick={sendEmoji}
+                skinTonesDisabled={true}
+                searchDisabled={false}
+                previewConfig={{ showPreview: false }}
+                lazyLoadEmojis={false}
+              />
             </div>
           )}
         </>
