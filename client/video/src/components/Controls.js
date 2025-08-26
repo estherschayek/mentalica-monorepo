@@ -1,4 +1,5 @@
 import React from 'react';
+import { copyToClipboard, createInviteLink } from '../utils/chatUtils';
 
 export default function Controls({
   toggleVideo,
@@ -6,7 +7,6 @@ export default function Controls({
   startScreenShare,
   stopScreenShare,
   leaveRoom,
-  copyInviteLink,
   videoEnabled,
   audioEnabled,
   screenSharing,
@@ -14,33 +14,100 @@ export default function Controls({
   setChatOpen,
   setShowEmojiPicker,
   participantsOpen,
-  setParticipantsOpen
+  setParticipantsOpen,
+  roomName,
+  disabled = false
 }) {
+
+  function handleCopyInvite() {
+    const url = createInviteLink(roomName);
+    if (url) {
+      const success = copyToClipboard(url);
+      if (success) {
+        // יכולנה להוסיף כאן הודעת הצלחה
+        alert('קישור הועתק!');
+      } else {
+        alert('לא ניתן להעתיק קישור');
+      }
+    }
+  }
+
+  async function handleScreenShare() {
+    if (screenSharing) {
+      await stopScreenShare();
+    } else {
+      await startScreenShare();
+    }
+  }
+
   return (
     <div className="controls">
-     <button onClick={toggleVideo}>
-  {videoEnabled ? 'כבה מצלמה' : 'הפעל מצלמה'}{' '}
-  {videoEnabled ? '📹' : '❌📹'}
-</button>
+      <button 
+        onClick={toggleVideo}
+        disabled={disabled}
+        style={{ opacity: disabled ? 0.5 : 1 }}
+      >
+        {videoEnabled ? 'כבה מצלמה' : 'הפעל מצלמה'} {videoEnabled ? '📹' : '❌📹'}
+      </button>
 
-      <button onClick={toggleAudio}>
-  {audioEnabled ? 'השתק' : 'בטל השתקה'}{' '}
-  {audioEnabled ? '🎤' : '❌🎤'}
-</button>
+      <button 
+        onClick={toggleAudio}
+        disabled={disabled}
+        style={{ opacity: disabled ? 0.5 : 1 }}
+      >
+        {audioEnabled ? 'השתק' : 'בטל השתקה'} {audioEnabled ? '🎤' : '❌🎤'}
+      </button>
 
-      {!screenSharing && <button onClick={startScreenShare}>התחל שיתוף מסך</button>}
-      {screenSharing && <button onClick={stopScreenShare}>הפסק שיתוף מסך</button>}
+      <button 
+        onClick={handleScreenShare}
+        disabled={disabled}
+        style={{ opacity: disabled ? 0.5 : 1 }}
+      >
+        {screenSharing ? 'הפסק שיתוף מסך' : 'התחל שיתוף מסך'}
+      </button>
 
-      <button onClick={() => setShowEmojiPicker(prev => !prev)}>😊</button>
-      <button onClick={copyInviteLink}>העתק קישור הזמנה</button>
-      <button onClick={leaveRoom}>עזוב חדר</button>
+      <button 
+        onClick={() => setShowEmojiPicker(prev => !prev)}
+        disabled={disabled}
+        style={{ opacity: disabled ? 0.5 : 1 }}
+      >
+        😊
+      </button>
 
-      <button onClick={() => setChatOpen(!chatOpen)}>
+      <button 
+        onClick={handleCopyInvite}
+        disabled={!roomName}
+        style={{ opacity: !roomName ? 0.5 : 1 }}
+      >
+        העתק קישור הזמנה
+      </button>
+
+      <button 
+        onClick={() => setChatOpen(!chatOpen)}
+        style={{
+          background: chatOpen ? 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' : 'rgba(255, 255, 255, 0.15)'
+        }}
+      >
         {chatOpen ? "סגור צ'אט" : "פתח צ'אט"}
       </button>
 
-      <button onClick={() => setParticipantsOpen(prev => !prev)}>
+      <button 
+        onClick={() => setParticipantsOpen(prev => !prev)}
+        style={{
+          background: participantsOpen ? 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' : 'rgba(255, 255, 255, 0.15)'
+        }}
+      >
         {participantsOpen ? "סגור משתתפים" : "משתתפים"}
+      </button>
+
+      <button 
+        onClick={leaveRoom}
+        style={{
+          background: 'linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%)',
+          marginLeft: '10px'
+        }}
+      >
+        עזוב חדר
       </button>
     </div>
   );

@@ -120,7 +120,7 @@ body {
 
 .room-container.chat-open .video-area {
   flex: 0 0 70%;
-  max-width: 70%;
+  max-width: 75%;
 }
 
 /* =============================
@@ -280,6 +280,7 @@ body {
   transform: translateY(0);
 }
 
+/* כפתורי אמוג'י מיוחדים */
 .controls button[onclick*="sendEmoji"] {
   font-size: 20px;
   padding: 12px 16px;
@@ -287,22 +288,6 @@ body {
   border-radius: 50%;
   width: 50px;
   height: 50px;
-}
-
-/* =============================
-   Emoji Picker מעל הכל
-   ============================= */
-.emoji-picker-container {
-  position: absolute;
-  z-index: 10000;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 80px; /* מעל ה-controls */
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-  padding: 4px;
-  color: black;
 }
 
 /* =============================
@@ -346,7 +331,7 @@ body {
 }
 
 /* =============================
-   סרגל צ'אט צדדי
+   סרגל צ'אט צדדי - תוקן
    ============================= */
 .chat-sidebar {
   position: relative;
@@ -359,12 +344,18 @@ body {
   display: flex;
   flex-direction: column;
   z-index: 999;
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.3);
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  
+  /* תיקון: הסרת box-shadow שיוצר רווח מימין */
+  border-left: 2px solid rgba(79, 172, 254, 0.3);
+  
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* וידוא שהצ'אט נדבק לצד ימין */
+  margin-left: auto;
+  margin-right: 0;
 }
 
-/* רשימת ההודעות */
+/* רשימת ההודעות למעלה */
 .chat-sidebar .messages-list {
   flex-grow: 1;
   overflow-y: auto;
@@ -485,6 +476,8 @@ body {
     width: 100%;
     height: 50vh;
     min-width: auto;
+    border-left: none;
+    border-top: 2px solid rgba(79, 172, 254, 0.3);
   }
 
   .controls {
@@ -518,13 +511,6 @@ body {
   .participants-list {
     margin: 10px;
     padding: 15px;
-  }
-
-  .emoji-picker-container {
-    bottom: 70px;
-    max-width: 90%;
-    left: 50%;
-    transform: translateX(-50%);
   }
 }
 

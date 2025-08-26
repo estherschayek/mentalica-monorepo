@@ -2,7 +2,11 @@ import React from 'react';
 import './styles.css';
 import JoinRoom from './pages/JoinRoom';
 
-// אפליקציה ראשית — מציגה את JoinRoom
+// אפליקציה ראשית - נקייה ופשוטה
 export default function App() {
-  return <JoinRoom />;
+  return (
+    <div className="app">
+      <JoinRoom />
+    </div>
+  );
 }
