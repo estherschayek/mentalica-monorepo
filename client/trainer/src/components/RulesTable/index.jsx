@@ -5,6 +5,8 @@ import RuleRow from '../RuleRow';
 
 const RulesTable = ({ rules, onUpdate, onDelete, onSave }) => {
     const { t } = useTranslation();
+    // TODO: Show empty state when no rules exist
+    // TODO: Show loading skeleton while rules are being fetched
     return (
         <div className={styles.tableContainer}>
             <div className={styles.tableHeader}>

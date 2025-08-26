@@ -16,6 +16,15 @@ export const guidanceTableTranslations = {
     triggerPlaceholder: 'הזן טריגר...',
     instructionPlaceholder: 'הזן הוראה...',
     redirectPlaceholder: 'הזן הפניה...',
+    // New translations for conversations list
+    conversationsTitle: 'בחר שיחה',
+    conversationsDescription: 'בחר שיחה שעבורה תרצה להוסיף או לערוך כללי עזר',
+    createdOn: 'נוצר ב',
+    lastModified: 'עודכן ב',
+    hasRules: 'יש כללים',
+    noRules: 'אין כללים',
+    backToConversations: 'חזור לרשימת שיחות',
+    rulesForConversation: 'כללי עזר עבור:',
   },
   en: {
     pageTitle: 'Guidance Table',
@@ -34,5 +43,14 @@ export const guidanceTableTranslations = {
     triggerPlaceholder: 'Enter trigger...',
     instructionPlaceholder: 'Enter instruction...',
     redirectPlaceholder: 'Enter redirect...',
+    // New translations for conversations list
+    conversationsTitle: 'Select Conversation',
+    conversationsDescription: 'Select a conversation for which you want to add or edit guidance rules',
+    createdOn: 'Created on',
+    lastModified: 'Last modified',
+    hasRules: 'Has rules',
+    noRules: 'No rules',
+    backToConversations: 'Back to conversations',
+    rulesForConversation: 'Guidance rules for:',
   }
 };

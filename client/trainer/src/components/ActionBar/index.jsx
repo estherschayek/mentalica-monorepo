@@ -5,6 +5,8 @@ import Button from '../Button/Button';
     
 const ActionBar = ({ onAddRule }) => {
     const { t } = useTranslation();
+    // TODO: Show loading state on button during create operation
+    // TODO: Disable button during create to prevent double-clicks
     return (
         <div className={styles.actionBar}>
             <Button variant="primary" onClick={onAddRule}>{t('addNewRule')}</Button>

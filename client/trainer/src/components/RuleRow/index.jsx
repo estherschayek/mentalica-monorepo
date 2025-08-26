@@ -24,6 +24,8 @@ const RuleRow = ({ rule, onUpdate, onDelete, onSave }) => {
     };
 
     const handleSave = () => {
+        // TODO: Show loading state on button during save operation
+        // TODO: Disable button during save to prevent double-clicks
         if (onSave) {
             onSave(rule.id);
         }

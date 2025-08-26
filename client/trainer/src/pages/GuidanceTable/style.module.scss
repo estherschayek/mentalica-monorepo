@@ -20,6 +20,20 @@
   margin-bottom: $spacing-lg;
 }
 
+.headerSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-md;
+  width: 100%;
+  max-width: 800px;
+}
+
+.backButton {
+  align-self: flex-start;
+  margin-bottom: $spacing-sm;
+}
+
 .floatingActionBar {
   position: fixed;
   bottom: $spacing-xl;
