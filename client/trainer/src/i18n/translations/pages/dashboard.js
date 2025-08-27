@@ -6,8 +6,8 @@ export const dashboardTranslations = {
     myProfileDesc: 'צפייה ועריכת פרטים אישיים ומקצועיים',
     flowBuilder: 'בניית נתב שיחה',
     flowBuilderDesc: 'יצירה ועריכה של נתבי שיחה חדשים',
-    guidanceTable: 'טבלת הנחיות',
-    guidanceTableDesc: 'ניהול כללי הנחיה וטריגרים',
+    guidanceTable: 'טבלאות עזר',
+    guidanceTableDesc: 'ניהול טבלאות עזר',
     logoutButton: 'יציאה מהמערכת',
   },
   en: {
@@ -17,8 +17,8 @@ export const dashboardTranslations = {
     myProfileDesc: 'View and edit personal and professional details',
     flowBuilder: 'Flow Builder',
     flowBuilderDesc: 'Create and edit new conversation flows',
-    guidanceTable: 'Guidance Table',
-    guidanceTableDesc: 'Manage guidance rules and triggers',
+    guidanceTable: 'Guidance Tables',
+    guidanceTableDesc: 'Manage guidance tables',
     logoutButton: 'Log out of the system',
   }
 }; 

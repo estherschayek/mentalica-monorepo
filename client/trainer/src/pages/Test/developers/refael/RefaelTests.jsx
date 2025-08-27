@@ -8,9 +8,9 @@ const RefaelTests = () => {
 
   return (
     <div>
-      {/* <Chat /> */}
+      <Chat />
       {/* <ChatMessagesContainer /> */}
-      <GuidanceTable />
+      {/* <GuidanceTable /> */}
     </div>
   );
 }

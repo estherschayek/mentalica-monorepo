@@ -41,7 +41,7 @@ const GuidanceTable = () => {
         } else {
             // TODO: Load existing rules for this conversation
             setRules([
-                { id: Date.now(), trigger: 'דוגמה', instruction: 'הוראה לדוגמה', redirect: 'הפניה לדוגמה' }
+                { id: Date.now(), trigger: 'דוגמה', instruction: 'מטפל לדוגמה', redirect: 'הפניה לדוגמה' }
             ]);
         }
     };

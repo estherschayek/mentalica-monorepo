@@ -11,32 +11,32 @@ const ConversationsList = ({ onConversationSelect }) => {
     const mockConversations = [
         {
             id: '1',
-            title: 'שיחה על בריאות ורפואה',
-            description: 'שיחה שמתמקדת בנושאי בריאות ורפואה',
+            title: 'נתב שיחה בנושא בריאות הנפש',
+            description: 'שיחה שמתמקדת בנושאי בריאות הנפש, תמיכה רגשית ורווחה נפשית',
             createdAt: '2024-01-15',
             lastModified: '2024-01-20',
             hasRules: true
         },
         {
             id: '2',
-            title: 'שיחה על טכנולוגיה',
-            description: 'שיחה על טכנולוגיה וחדשנות',
+            title: 'נתב שיחה בנושא בריאות הנפש - בני נוער',
+            description: 'שיחה על בריאות הנפש בקרב בני נוער, אתגרים ופתרונות',
             createdAt: '2024-01-10',
             lastModified: '2024-01-18',
             hasRules: false
         },
         {
             id: '3',
-            title: 'שיחה על חינוך',
-            description: 'שיחה על מערכת החינוך והלמידה',
+            title: 'נתב שיחה בנושא בריאות הנפש - מבוגרים',
+            description: 'שיחה על בריאות הנפש בקרב מבוגרים, התמודדות וכלים',
             createdAt: '2024-01-05',
             lastModified: '2024-01-12',
             hasRules: true
         },
         {
             id: '4',
-            title: 'שיחה על ספורט',
-            description: 'שיחה על ספורט וכושר גופני',
+            title: 'נתב שיחה בנושא בריאות הנפש - קהילה',
+            description: 'שיחה על קידום בריאות הנפש בקהילה ותמיכה קבוצתית',
             createdAt: '2024-01-01',
             lastModified: '2024-01-08',
             hasRules: false
