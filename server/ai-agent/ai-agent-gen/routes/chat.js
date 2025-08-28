@@ -18,8 +18,6 @@ import {
     getConversation,
     getUserConversations
 } from '../modules/conversationStore.js';
-import { saveSummary, getSummary, deleteSummary } from '../modules/summaryStore.js';
-import conversationManager from '../modules/conversationManager.js';
 
 const router = express.Router();
 
@@ -57,39 +55,9 @@ router.post('/send', async (req, res) => {
             }
         }
 
-        // קביעת שלב נוכחי (ברירת מחדל: 1)
-        let currentStage = 1;
-        if (conversation && conversation.stage) {
-            currentStage = conversation.stage;
-        }
-
-
-        // ניתוח רגש לפני קביעת שלב (כדי להעביר ל-getNextStage)
-        let emotionAnalysis = null;
-        try {
-            // נשתמש בפונקציה מ-empathyAgent (אם קיימת)
-            const { analyzeEmotion } = await import('../modules/empathyAgent.js');
-            emotionAnalysis = await analyzeEmotion(message);
-        } catch (err) {
-            console.warn('⚠️ לא הצלחנו לבצע ניתוח רגש מתקדם:', err.message);
-        }
-
-        // קביעת השלב הבא עם emotionAnalysis
-        const nextStage = conversationManager.getNextStage(currentStage, message, history, emotionAnalysis);
-        const stageSummary = conversationManager.summarizeStage(nextStage, history);
-
-        // הפעלת הסוכן המתאים (כעת: createEmpathicResponse בלבד)
+        // הפעלת הסוכן המתאים עם המערכת החכמה החדשה
         let agentResult;
-        agentResult = await createEmpathicResponse(userId, message, conversationId, stageSummary);
-
-        // עדכון השיחה במסד הנתונים (כולל שלב)
-        if (conversationId) {
-            const { updateConversationStage } = await import('../modules/conversationStore.js');
-            await updateConversationStage(conversationId, nextStage);
-        }
-
-        // שמירת תקציר
-        await saveSummary(userId, agentResult);
+        agentResult = await createEmpathicResponse(userId, message, conversationId);
 
         // שליפת השיחה המעודכנת והתקציר מתוך השיחה
         const updatedConversation = await getConversation(agentResult.conversationId || conversationId);
@@ -100,8 +68,6 @@ router.post('/send', async (req, res) => {
             success: true,
             response: agentResult.response,
             conversationId: agentResult.conversationId,
-            stage: nextStage,
-            stageSummary,
             userMessageObj: agentResult.userMessageObj,
             agentMessageObj: agentResult.agentMessageObj,
             emotionAnalysis: agentResult.emotionAnalysis,
@@ -230,34 +196,13 @@ router.post('/continue/:userId/:conversationId', async (req, res) => {
         // שליפת שיחה והיסטוריה
         const conversation = await getConversation(conversationId);
         let history = [];
-        let currentStage = 1;
         if (conversation && conversation.messages) {
             history = conversation.messages;
-            if (conversation.stage) currentStage = conversation.stage;
         }
 
-        // ניתוח רגש לפני קביעת שלב (כדי להעביר ל-getNextStage)
-        let emotionAnalysis = null;
-        try {
-            const { analyzeEmotion } = await import('../modules/empathyAgent.js');
-            emotionAnalysis = await analyzeEmotion(message);
-        } catch (err) {
-            console.warn('⚠️ לא הצלחנו לבצע ניתוח רגש מתקדם:', err.message);
-        }
-
-        // קביעת השלב הבא עם emotionAnalysis
-        const nextStage = conversationManager.getNextStage(currentStage, message, history, emotionAnalysis);
-        const stageSummary = conversationManager.summarizeStage(nextStage, history);
-
-        // הפעלת הסוכן המתאים
+        // הפעלת הסוכן המתאים עם המערכת החכמה החדשה
         let agentResult;
-        agentResult = await createEmpathicResponse(userId, message, conversationId, stageSummary);
-
-        // עדכון השיחה במסד הנתונים (כולל שלב)
-        if (conversationId) {
-            const { updateConversationStage } = await import('../modules/conversationStore.js');
-            await updateConversationStage(conversationId, nextStage);
-        }
+        agentResult = await createEmpathicResponse(userId, message, conversationId);
 
         // שליפת השיחה המעודכנת והתקציר מתוך השיחה
         const updatedConversation = await getConversation(agentResult.conversationId || conversationId);
@@ -268,8 +213,6 @@ router.post('/continue/:userId/:conversationId', async (req, res) => {
             success: true,
             response: agentResult.response,
             conversationId: agentResult.conversationId,
-            stage: nextStage,
-            stageSummary,
             userMessageObj: agentResult.userMessageObj,
             agentMessageObj: agentResult.agentMessageObj,
             emotionAnalysis: agentResult.emotionAnalysis,
