@@ -75,7 +75,7 @@ exports.loginTherapist = async (req, res) => {
       // Set JWT in httpOnly cookie
       res.cookie('auth_token', token, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: false, // Set to true in production with HTTPS
         sameSite: 'lax',
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
       });
@@ -216,7 +216,7 @@ exports.register = async (req, res) => {
     // Set JWT in httpOnly cookie
     res.cookie('auth_token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: false, // Set to true in production with HTTPS
       sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
