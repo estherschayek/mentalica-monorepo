@@ -149,17 +149,31 @@ exports.register = async (req, res) => {
     if (typeof email === 'string') email = email.trim().toLowerCase();
     // Validate input
     console.log(`🟦 [${reqId}] Step 0: validating input...`);
-    if (!email || !password) {
-      console.warn(`🟨 [${reqId}] Missing email/password`);
+    if (!email 
+      || !password 
+      || ! phone
+      || !fullName 
+      
+      ) {
+      console.warn(`🟨 [${reqId}] Missing field`);
       return res.status(400).json({
         success: false,
-        message: "Email and password are required",
+        message: "Field(s) missing",
       });
     }
     // Additional validation for therapists
     if (role === "therapist") {
-      if (!fullName || !specialization) {
-        console.warn(`🟨 [${reqId}] Missing therapist fields (fullName/specialization)`);
+      if (  ! organisation 
+        || ! education 
+        || !consultingMethod 
+        || !languages 
+        || !fullSessionPrice 
+        || !shortSessionPrice 
+        || !fullName 
+        || !licenseNumber 
+        || !majorSpecialization
+        || !secondSpecialization) {
+        console.warn(`🟨 [${reqId}] Missing therapist fields`);
         return res.status(400).json({
           success: false,
           message: "Therapist details are required",
@@ -369,10 +383,23 @@ exports.getCurrentUser = async (req, res) => {
       authenticated: true,
       user: {
         email: user.email,
-        role: user.role,
+        password:user.password,
+        phone: user.phone,
+        organisation: user.organisation,
+        education: user.education,
+        consultingMethod: user.consultingMethod,
+        languages: user.languages,
+        fullSessionPrice: user.fullSessionPrice,
+        shortSessionPrice: user.shortSessionPrice,
+        videoConsulting: user.videoConsulting,
+        manageCallRouter: user.manageCallRouter,
+        profileImage: user.profileImage,
+        role : user.role,
         fullName: user.fullName,
-        specialization: user.specialization,
-        profileImage: user.profileImage
+        licenseNumber: user.licenseNumber,
+        majorSpecialization: user.majorSpecialization,
+        secondSpecialization: user.secondSpecialization,
+        
       },
     });
   } catch (error) {
