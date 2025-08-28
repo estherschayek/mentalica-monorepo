@@ -33,18 +33,28 @@ const SignIn = ({ onToggleForm }) => {
     setError('');
     try {
       if (loginType === 'otp') {
+        console.log('Sending OTP to:', email);
         await authService.sendOtp(email);
         setStep('code');
+        console.log('OTP sent successfully, moving to code step.');
       } else {
+        console.log('Attempting login with email and password:', email);
         const response = await authService.loginWithPassword(email, password);
+        console.log('Server response:', response);
+  
         // Use user data from server response if available
         const userData = response.user || { email: email };
+        console.log('Extracted user data:', userData);
+  
         login(userData); // רק נתוני משתמש, הטוקן בcookies
+        console.log('User logged in successfully, navigating to dashboard.');
+  
         // Navigate to dashboard after successful login
         navigate('/dashboard');
+        console.log('Navigation to dashboard triggered.');
       }
     } catch (err) {
-      // Handle specific error messages
+      console.error('Error during login:', err); // Log the full error object for debugging
       const errorMessage = err.message;
       if (errorMessage.includes('Therapist not found') || errorMessage.includes('User not found')) {
         setError(t('therapistNotFound'));
@@ -55,9 +65,10 @@ const SignIn = ({ onToggleForm }) => {
       }
     } finally {
       setLoading(false);
+      console.log('Loading state set to false.');
     }
   };
-
+  
   const handleCodeSubmit = async (code) => {
     setLoading(true);
     setError('');
