@@ -28,8 +28,53 @@ const userSchema = new mongoose.Schema({
       message: "Password must have at least one uppercase letter and two numbers",
     },
   },
+  phone:{
+    type: String,
+    required: true,
+    unique: true,
+    trim: true,
+    validate: {
+      validator: function (v) {
+        return /^\+?[1-9]\d{1,14}$/.test(v); // E.164 format
+      },
+      message: "Invalid phone number format",
+    },
+  },
+  organisation:{
+    type: String,
+    default: null,
+  },
+  education:{
+    type: String,
+    default: null,
+  },
+  consultingMethod:{
+    type: String,
+    default: null,
+  },
+  languages:{
+    type: [String],
+    default: null,
+  },
+  fullSessionPrice:{
+    type: Number,
+    default: null,
+  },
+  shortSessionPrice:{
+    type: Number,
+    default: null,
+  },
+  videoConsulting:{
+    type: Boolean,
+    default: false,
+  },
+  manageCallRouter:{
+    type: Boolean,
+    default: false,
+  },
   profileImage: {
     type: String,
+    default: null,
   },
   role: {
     type: String,
@@ -38,25 +83,53 @@ const userSchema = new mongoose.Schema({
   },
   fullName: {
     type: String,
-    required: function () {
-      return this.role === "therapist";
-    },
+    required: true,
   },
   licenseNumber: {
     type: String,
-    // required: function () { return this.role === "therapist"; },
+    default: null,
   },
-  specialization: {
+  majorSpecialization: {
     type: String,
-    required: function () {
-      return this.role === "therapist";
-    },
+    default: null,
+  },
+  secondSpecialization: {
+    type: String,
+    default: null,
   },
   createdAt: {
     type: Date,
     default: Date.now,
   },
 });
+
+userSchema.pre("validate", function (next) {
+  if (this.role === "therapist") {
+    const requiredFields = [
+      "organisation",
+      "education",
+      "yearsOfExperience",
+      "consultingMethod",
+      "languages",
+      "videoConsulting",
+      "manageCallRouter",
+      "fullSessionPrice",
+      "shortSessionPrice",
+      "licenseNumber",
+      "majorSpecialization",
+      "secondSpecialization",
+    ];
+    for (const field of requiredFields) {
+      if (!this[field]) {
+        return next(new Error(`${field} is required for therapists`));
+      }
+    }
+  }
+  next();
+});
+
+userSchema.index({ email: 1 }, { unique: true });
+userSchema.index({ phone: 1 }, { unique: true });
 
 // Hash password before saving
 userSchema.pre("save", async function (next) {
