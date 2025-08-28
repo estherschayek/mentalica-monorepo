@@ -31,6 +31,20 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
 
     const [selectedMainTopic, setSelectedMainTopic] = useState('');
     const [selectedSearchMainTopic, setSelectedSearchMainTopic] = useState('');
+    
+    // State for managing dropdown visibility
+    const [dropdownState, setDropdownState] = useState({
+        createNewFlow: true,
+        myConversations: false,
+        searchConversations: false
+    });
+
+    const toggleDropdown = (key) => {
+        setDropdownState(prev => ({
+            ...prev,
+            [key]: !prev[key]
+        }));
+    };
 
     const mainTopics = [
         t('topics.psychology'),
@@ -211,7 +225,11 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
     return (
         <div className={styles.container}>
             <form className={styles.signupForm} onSubmit={handleSubmit}>
-                <DropDown title={t('createNewConversation')}>
+                <DropDown 
+                    title={t('createNewConversation')}
+                    open={dropdownState.createNewFlow}
+                    onToggle={() => toggleDropdown('createNewFlow')}
+                >
                     <div className={styles.inputGroup}>
                         <Input
                             type="text"
@@ -297,7 +315,11 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                     </div>
                 </DropDown>
 
-                <DropDown title={t('myConversations')}>
+                <DropDown 
+                    title={t('myConversations')}
+                    open={dropdownState.myConversations}
+                    onToggle={() => toggleDropdown('myConversations')}
+                >
                     <div className={styles.inputGroup}>
                         {/* TODO: Fetch and display user's conversations from the server */}
                         <div className={styles.placeholderContent}>
@@ -306,12 +328,16 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                     </div>
                 </DropDown>
 
-                <DropDown title={
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        {t('searchConversation')}
-                        <Tooltip content={"יש לך אפשרות להוסיף נתבי שיחות שחוברו על ידי מומחים אחרים לשיחה שלך בהסתעפויות המתאימות. שם המומחה שחיבר את השיחה יופיע בתחילת כל שיחה ב-Chatbot"} />
-                    </span>
-                }>
+                <DropDown 
+                    title={
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            {t('searchConversation')}
+                            <Tooltip content={"יש לך אפשרות להוסיף נתבי שיחות שחוברו על ידי מומחים אחרים לשיחה שלך בהסתעפויות המתאימות. שם המומחה שחיבר את השיחה יופיע בתחילת כל שיחה ב-Chatbot"} />
+                        </span>
+                    }
+                    open={dropdownState.searchConversations}
+                    onToggle={() => toggleDropdown('searchConversations')}
+                >
                     <div className={styles.inputGroup}>
                         <Input
                             type="text"

@@ -1,7 +1,16 @@
+@use '../../styles/abstracts/vars' as *;
+@use '../../styles/abstracts/mixins' as *;
+
 .layout {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+}
+
+.main {
+    flex: 1;
+    height: calc(100vh - #{$header-height});
+    overflow: auto;
 }
 
 .navbar {

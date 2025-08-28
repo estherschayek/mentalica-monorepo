@@ -20,6 +20,7 @@ import { chatTopicsTranslations } from './translations/components/chatTopics';
 import { addNewFlowTranslations } from './translations/components/addNewFlow';
 import { dashboardTranslations } from './translations/pages/dashboard';
 import { profileTranslations } from './translations/pages/profile';
+import { guidanceTableTranslations } from './translations/pages/guidanceTable';
 
 i18n
   .use(LanguageDetector)
@@ -61,7 +62,8 @@ i18n
           ...chatTopicsTranslations.he,
           ...addNewFlowTranslations.he,
           ...dashboardTranslations.he,
-          ...profileTranslations.he
+          ...profileTranslations.he,
+          ...guidanceTableTranslations.he
         }
       },
       en: {
@@ -84,7 +86,8 @@ i18n
           ...chatTopicsTranslations.en,
           ...addNewFlowTranslations.en,
           ...dashboardTranslations.en,
-          ...profileTranslations.en
+          ...profileTranslations.en,
+          ...guidanceTableTranslations.en
         }
       }
     }

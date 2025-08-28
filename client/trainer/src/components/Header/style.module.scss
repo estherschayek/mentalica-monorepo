@@ -1,0 +1,53 @@
+@use '../../styles/abstracts/vars' as *;
+
+.header {
+  width: 100%;
+  height: $header-height;
+  background: $bg-secondary;
+  padding: $spacing-sm $spacing-xl;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid $border-color;
+  font-size: $font-size-sm;
+}
+
+.leftSection {
+  display: flex;
+  align-items: center;
+  gap: $spacing-xxl;
+}
+
+.welcomeText {
+  margin-left: $spacing-xl;
+  
+  &.authenticated {
+    color: $info-color;
+  }
+  
+  &.notAuthenticated {
+    color: $danger-color;
+  }
+}
+
+.navigation {
+  display: flex;
+  gap: $spacing-md;
+}
+
+.navLink {
+  text-decoration: none;
+  color: $primary-color;
+  font-weight: $font-weight-medium;
+  
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+
+
+
+
+
+

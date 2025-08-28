@@ -7,6 +7,7 @@ import TextWithLink from '../TextWithLink';
 import { authService } from '../../api/authApi';
 import useAuthStore from '../../stores/authStore';
 import { useNavigate } from 'react-router-dom';
+import OTPCodeInput from '../OTPCodeInput';
 
 const SignIn = ({ onToggleForm }) => {
   const { t } = useTranslation();
@@ -221,63 +222,6 @@ const SignIn = ({ onToggleForm }) => {
   );
 };
 
-const OTPCodeInput = ({ onSubmit, email, isLoading, error }) => {
-  const { t } = useTranslation();
-  const [code, setCode] = useState(['', '', '', '', '', '']);
-  const inputRefs = Array(6).fill(0).map(() => React.createRef());
 
-  const handleChange = (index, value) => {
-    if (value.length > 1) return; // Prevent multiple digits
-    
-    const newCode = [...code];
-    newCode[index] = value;
-    setCode(newCode);
-
-    // Move to next input if value entered
-    if (value && index < 5) {
-      inputRefs[index + 1].current.focus();
-    }
-  };
-
-  const handleKeyDown = (index, e) => {
-    // Move to previous input on backspace
-    if (e.key === 'Backspace' && !code[index] && index > 0) {
-      inputRefs[index - 1].current.focus();
-    }
-  };
-
-  const handleSubmit = () => {
-    const fullCode = code.join('');
-    if (fullCode.length === 6) {
-      onSubmit(fullCode);
-    }
-  };
-
-  const isCodeComplete = code.every(digit => digit);
-
-  return (
-    <div className={styles.smsCode}>
-      <p className={styles.phoneDisplay}>{t('codeSentTo')} {email}</p>
-      {error && <p className={styles.errorMessage}>{error}</p>}
-      <div className={styles.codeInputs}>
-        {code.map((digit, index) => (
-          <input
-            key={index}
-            ref={inputRefs[index]}
-            type="text"
-            maxLength={1}
-            value={digit}
-            onChange={(e) => handleChange(index, e.target.value)}
-            onKeyDown={(e) => handleKeyDown(index, e)}
-            className={styles.codeInput}
-          />
-        ))}
-      </div>
-      <Button onClick={handleSubmit} disabled={!isCodeComplete || isLoading}>
-        {isLoading ? t('loading') : t('confirm')}
-      </Button>
-    </div>
-  );
-};
 
 export default SignIn; 

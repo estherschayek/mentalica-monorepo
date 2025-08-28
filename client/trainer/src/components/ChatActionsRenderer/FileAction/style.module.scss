@@ -1,0 +1,62 @@
+@use '../../../styles/abstracts/vars' as *;
+
+.fileContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  min-width: 200px;
+  max-width: 400px;
+}
+
+.fileInfo {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-xs;
+  flex: 1;
+}
+
+.fileName {
+  font-size: $font-size-sm;
+  color: $text-primary;
+  font-weight: $font-weight-medium;
+  word-wrap: break-word;
+}
+
+.fileSize {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+}
+
+.downloadButton {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: $spacing-xs;
+  border-radius: $border-radius;
+  transition: $transition-base;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+.downloadIcon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.7;
+  transition: $transition-base;
+
+  &:hover {
+    opacity: 1;
+  }
+} 

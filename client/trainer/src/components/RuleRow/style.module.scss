@@ -1,0 +1,54 @@
+@import '../../styles/abstracts/vars';
+
+.ruleRow {
+    transition: all 0.2s ease;
+    
+    td {
+        padding: $spacing-md;
+        vertical-align: middle;
+        position: relative;
+        
+        // Ensure Input components look clean in table
+        .inputWrapper {
+            margin: 0;
+            
+            label {
+                display: none; // Hide labels in table since headers provide context
+            }
+            
+            .inputContainer {
+                .input {
+                    border: 1px solid rgba($border-color, 0.5);
+                    background-color: white;
+                    transition: all 0.2s ease;
+                    
+                    &:focus {
+                        border-color: $primary-color;
+                        // box-shadow: 0 0 0 2px rgba($primary-color, 0.1);
+                        outline: none;
+                    }
+                    
+                    &:hover {
+                        border-color: $primary-color;
+                    }
+                }
+            }
+        }
+        
+        // Style the buttons column
+        &:last-child {
+            text-align: center;
+            background-color: rgba($light-gray, 0.2);
+            width: 120px;
+        }
+    }
+    
+    // Row hover effects
+    &:hover {
+        td {
+            .inputWrapper .inputContainer .input {
+                border-color: $primary-color;
+            }
+        }
+    }
+}

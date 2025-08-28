@@ -1,0 +1,14 @@
+@import '../../styles/abstracts/vars';
+
+.actionBar {
+    display: flex;
+    justify-content: center;
+    margin-top: $spacing-lg;
+    padding: $spacing-md 0;
+    
+    button {
+        min-width: 150px;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-medium;
+    }
+}

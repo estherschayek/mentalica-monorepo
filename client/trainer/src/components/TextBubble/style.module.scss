@@ -1,0 +1,33 @@
+.textBubble {
+  display: flex;
+  margin: 0.5rem 0;
+  max-width: 70%;
+}
+
+.userBubble {
+  margin-left: auto;
+  justify-content: flex-end;
+  
+  .messageText {
+    background-color: #D9FDD3;
+    color: #202124;
+    border-radius: 1rem 1rem 0.25rem 1rem;
+  }
+}
+
+.botBubble {
+  margin-right: auto;
+  justify-content: flex-start;
+  
+  .messageText {
+    background-color: #D5DCF2;
+    color: #202124;
+    border-radius: 1rem 1rem 1rem 0.25rem;
+  }
+}
+
+.messageText {
+  padding: 0.75rem 1rem;
+  word-wrap: break-word;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+} 
