@@ -8,7 +8,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 import Profile from './pages/Profile';
-import GuidanceTable from './pages/GuidanceTable';
+import GuidanceTable from './pages/GuidanceTable/Index';
 
 const App = () => {
   return (
