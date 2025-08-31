@@ -2,6 +2,43 @@ version: "3.9"
 
 services:
 
+# NGINX עם HTTPS
+  nginx:
+    image: nginx:stable
+    container_name: nginx-ssl
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/lib/letsencrypt
+      - ./client:/usr/share/nginx/html
+    depends_on:
+      - client
+      - server-trainer
+      - server-agent
+      - server-video
+    networks:
+      - app-net
+    restart: always
+
+# Certbot – מתקין ומחדש SSL
+  certbot:
+    image: certbot/certbot
+    container_name: certbot
+    volumes:
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/lib/letsencrypt
+      - ./nginx/conf.d:/etc/nginx/conf.d
+    entrypoint: >
+      sh -c "trap exit TERM;
+             while :; do sleep 12h & wait $${!};
+             certbot renew --webroot -w /usr/share/nginx/html; done"
+    networks:
+      - app-net
+    restart: always
+
 # SERVER
   weaviate:
     image: semitechnologies/weaviate:1.21.2
@@ -96,6 +133,8 @@ networks:
 
 volumes:
   weaviate_data:
+  certbot-etc:
+  certbot-var:
 
 
 
