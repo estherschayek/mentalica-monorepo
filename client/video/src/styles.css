@@ -1,0 +1,546 @@
+/* =============================
+   סידור כללי + הגדרות בסיס
+   ============================= */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  color: white;
+  overflow-x: hidden;
+}
+
+/* קונטיינר כללי של האפליקציה */
+.room-container {
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  width: 100vw;
+  position: relative;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.room-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+              radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* מסך כניסה מעוצב */
+.join-screen {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  min-width: 350px;
+  z-index: 10;
+}
+
+.join-screen h2 {
+  text-align: center;
+  margin-bottom: 30px;
+  font-size: 28px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.join-screen input {
+  width: 100%;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  font-size: 16px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+}
+
+.join-screen input::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.join-screen input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #4facfe;
+  box-shadow: 0 0 20px rgba(79, 172, 254, 0.3);
+}
+
+.join-screen button {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 10px 30px rgba(79, 172, 254, 0.3);
+}
+
+.join-screen button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 40px rgba(79, 172, 254, 0.4);
+}
+
+/* =============================
+   אזור המשתתפים (וידאו גריד)
+   ============================= */
+.video-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 2;
+  transition: flex 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.room-container.chat-open .video-area {
+  flex: 0 0 70%;
+  max-width: 75%;
+}
+
+/* =============================
+   משתתפים בתוך הוידאו
+   ============================= */
+.participants-container {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+}
+
+.grid-video {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+}
+
+.participant-box {
+  position: relative;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.participant-box:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+  border-color: rgba(79, 172, 254, 0.5);
+}
+
+.participant-box.main-video {
+  width: 80vw;
+  height: 70vh;
+  max-width: 1200px;
+  max-height: 700px;
+}
+
+.participant-box.dominant-speaker {
+  border: 3px solid #4facfe;
+  box-shadow: 0 0 30px rgba(79, 172, 254, 0.5);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 30px rgba(79, 172, 254, 0.5); }
+  50% { box-shadow: 0 0 40px rgba(79, 172, 254, 0.8); }
+  100% { box-shadow: 0 0 30px rgba(79, 172, 254, 0.5); }
+}
+
+.video-thumb {
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+}
+
+.participant-name {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(10px);
+  color: white;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* =============================
+   רשימת משתתפים (צד ימין/למטה)
+   ============================= */
+.participants-list {
+  list-style: none;
+  padding: 20px;
+  margin: 20px;
+  background: rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(10px);
+  border-radius: 15px;
+}
+
+.participant-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+}
+
+.participant-list-item:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateX(-5px);
+}
+
+.participant-list-item.dominant {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  border-color: rgba(79, 172, 254, 0.5);
+  box-shadow: 0 5px 20px rgba(79, 172, 254, 0.3);
+}
+
+/* =============================
+   פאנל בקרים (מיקרופון, מצלמה וכו')
+   ============================= */
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  flex-wrap: wrap;
+  z-index: 3;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.controls button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 50px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 14px;
+  min-width: 120px;
+}
+
+.controls button:hover {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(79, 172, 254, 0.3);
+}
+
+.controls button:active {
+  transform: translateY(0);
+}
+
+/* כפתורי אמוג'י מיוחדים */
+.controls button[onclick*="sendEmoji"] {
+  font-size: 20px;
+  padding: 12px 16px;
+  min-width: auto;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+}
+
+/* =============================
+   אמוג'י מרחף מעל הווידאו
+   ============================= */
+.emoji-float-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.emoji-float {
+  position: absolute;
+  font-size: 36px;
+  bottom: 0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  animation: floatUpEnhanced 3s ease-out forwards;
+}
+
+@keyframes floatUpEnhanced {
+  0% {
+    transform: translateY(100px) scale(0.5);
+    opacity: 0;
+  }
+  10% {
+    transform: translateY(80px) scale(1);
+    opacity: 1;
+  }
+  90% {
+    transform: translateY(-500px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-600px) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* =============================
+   סרגל צ'אט צדדי - תוקן
+   ============================= */
+.chat-sidebar {
+  position: relative;
+  width: 25%;
+  min-width: 300px;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(20px);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  z-index: 999;
+  
+  /* תיקון: הסרת box-shadow שיוצר רווח מימין */
+  border-left: 2px solid rgba(79, 172, 254, 0.3);
+  
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* וידוא שהצ'אט נדבק לצד ימין */
+  margin-left: auto;
+  margin-right: 0;
+}
+
+/* רשימת ההודעות למעלה */
+.chat-sidebar .messages-list {
+  flex-grow: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-sidebar .messages-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.chat-sidebar .messages-list::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.chat-sidebar .messages-list::-webkit-scrollbar-thumb {
+  background: rgba(79, 172, 254, 0.5);
+  border-radius: 10px;
+}
+
+.messages-list > div {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  padding: 12px 16px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  animation: messageSlideIn 0.3s ease-out;
+  margin-bottom: 8px;
+}
+
+@keyframes messageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.messages-list b {
+  color: #4facfe;
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+/* שדה קלט + כפתור */
+.chat-input {
+  display: flex;
+  gap: 12px;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.3);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+}
+
+.chat-input input {
+  flex-grow: 1;
+  padding: 12px 16px;
+  border: none;
+  border-radius: 25px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+}
+
+.chat-input input::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.chat-input input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.15);
+  border-color: #4facfe;
+  box-shadow: 0 0 20px rgba(79, 172, 254, 0.2);
+}
+
+.chat-input button {
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  color: white;
+  border: none;
+  border-radius: 25px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 5px 15px rgba(79, 172, 254, 0.3);
+}
+
+.chat-input button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(79, 172, 254, 0.4);
+}
+
+/* =============================
+   רספונסיביות מובייל
+   ============================= */
+@media (max-width: 700px) {
+  .room-container {
+    flex-direction: column;
+  }
+
+  .room-container.chat-open .video-area {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 50%;
+    max-width: 100%;
+  }
+
+  .chat-sidebar {
+    width: 100%;
+    height: 50vh;
+    min-width: auto;
+    border-left: none;
+    border-top: 2px solid rgba(79, 172, 254, 0.3);
+  }
+
+  .controls {
+    padding: 15px 10px;
+    gap: 8px;
+  }
+
+  .controls button {
+    padding: 10px 16px;
+    font-size: 12px;
+    min-width: 90px;
+  }
+
+  .join-screen {
+    margin: 20px;
+    padding: 30px;
+    min-width: auto;
+  }
+
+  .grid-video {
+    grid-template-columns: 1fr;
+    padding: 10px;
+    gap: 15px;
+  }
+
+  .participant-box.main-video {
+    width: 95vw;
+    height: 60vh;
+  }
+
+  .participants-list {
+    margin: 10px;
+    padding: 15px;
+  }
+}
+
+/* אנימציות כניסה */
+.video-area {
+  animation: slideIn 0.6s ease-out;
+}
+
+.chat-sidebar {
+  animation: slideInRight 0.6s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
