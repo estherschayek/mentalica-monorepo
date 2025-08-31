@@ -7,7 +7,7 @@ services:
     image: nginx:stable
     container_name: nginx-ssl
     ports:
-      - "80:80"
+      - "81:81"
       - "443:443"
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d
@@ -118,7 +118,7 @@ services:
     env_file:
       - ./client/trainer/.env
     ports:
-      - "81:81"
+      - "80:80"
     depends_on:
       - server-trainer
       - server-agent

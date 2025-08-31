@@ -12,8 +12,8 @@ COPY ./trainer/package.json ./
 # --- END NETFREE CERT INTSALL ---
 
 # ---Disable SSL strict verification for NATIVE---
-RUN npm config set strict-ssl false
-ENV NODE_TLS_REJECT_UNAUTHORIZED=0
+# RUN npm config set strict-ssl false
+# ENV NODE_TLS_REJECT_UNAUTHORIZED=0
 # ---END disabling SSL strict verification NATIVE ---
      
 # הפעלת production
