@@ -7,13 +7,13 @@ services:
     image: nginx:stable
     container_name: nginx-ssl
     ports:
-      - "81:81"
+      - "80:80"
       - "443:443"
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d
       - certbot-etc:/etc/letsencrypt
       - certbot-var:/var/lib/letsencrypt
-      - ./client:/usr/share/nginx/html
+      - ./client/dist:/usr/share/nginx/html
     depends_on:
       - client
       - server-trainer
@@ -30,7 +30,7 @@ services:
     volumes:
       - certbot-etc:/etc/letsencrypt
       - certbot-var:/var/lib/letsencrypt
-      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./client/dist:/usr/share/nginx/html
     entrypoint: >
       sh -c "trap exit TERM;
              while :; do sleep 12h & wait $${!};
@@ -117,12 +117,12 @@ services:
     container_name: client-mentalica
     env_file:
       - ./client/trainer/.env
-    ports:
-      - "80:80"
-    depends_on:
-      - server-trainer
-      - server-agent
-      - server-video
+    # ports:
+    #   - "80:80"
+    # depends_on:
+    #   - server-trainer
+    #   - server-agent
+    #   - server-video
     restart: always
     networks:
       - app-net
