@@ -1,8 +1,8 @@
 
 # ---------------------------
-# Build stage
+# Production Build Stage
 # ---------------------------
-    FROM node:20 AS build
+FROM node:20 AS client-build
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
 # RUN cat  /home/netfree-unix-ca.sh | sh
@@ -15,7 +15,7 @@
     # RUN npm config set strict-ssl false
     # ENV NODE_TLS_REJECT_UNAUTHORIZED=0
     # ---END disabling SSL strict verification NATIVE ---
-    WORKDIR /app
+WORKDIR /app
     
     # --- Build Marketing ---
     COPY ./marketing/package*.json ./marketing/
@@ -50,15 +50,15 @@
     RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
     RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
     # ---------------------------
-    # Production NGINX stage
-    # ---------------------------
-    FROM nginx:alpine
+    # # Production NGINX stage
+    # # ---------------------------
+    # FROM nginx:alpine
     
-    # העתקת config של NGINX
-    COPY ./marketing/nginx.conf /etc/nginx/conf.d/default.conf
-    # העתקת כל התוכן של Marketing dist
-    COPY --from=build /app/marketing/dist /usr/share/nginx/html
+    # # העתקת config של NGINX
+    # COPY ./marketing/nginx.conf /etc/nginx/conf.d/default.conf
+    # # העתקת כל התוכן של Marketing dist
+    # COPY --from=build /app/marketing/dist /usr/share/nginx/html
     
-    EXPOSE 80
-    CMD ["nginx", "-g", "daemon off;"]
+    # EXPOSE 80
+    # CMD ["nginx", "-g", "daemon off;"]
     
