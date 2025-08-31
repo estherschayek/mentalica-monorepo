@@ -34,15 +34,21 @@
     RUN cd ai-agent-gen && npm install
     COPY ./ai-agent/ai-agent-gen ./ai-agent-gen
     RUN cd ai-agent-gen && npm run build
+
+     # --- Build Video ---
+    COPY ./video/package*.json ./video/
+    RUN cd video && npm install
+    COPY ./video ./video
+    RUN cd video && npm run build
     
     # ---------------------------
     # Prepare final Marketing dist
     # ---------------------------
     WORKDIR /app/marketing
-    # העתקת build של Trainer ו-Agent לתוך Marketing dist
+    # העתקת build של Trainer ו-Agent Video לתוך Marketing dist
     RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
     RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
-    
+    RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
     # ---------------------------
     # Production NGINX stage
     # ---------------------------

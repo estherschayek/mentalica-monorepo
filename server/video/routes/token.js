@@ -35,13 +35,15 @@ router.get('/', async (req, res) => {
   }
 });
 
-// נתב לבדיקת סטטוס השרת
+//  ותקינותו נתב לבדיקת סטטוס השרת
 router.get('/health', (req, res) => {
   res.json({ 
     status: 'healthy', 
     timestamp: new Date().toISOString(),
-    version: process.env.npm_package_version || '1.0.0'
+    version: process.env.npm_package_version || '1.0.0',
+    environment: process.env.NODE_ENV || 'development'
   });
 });
+
 
 module.exports = router;

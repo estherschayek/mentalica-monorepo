@@ -17,7 +17,7 @@ export async function createLocalTracks() {
 // פונקציה לקבלת טוקן מהשרת
 export async function getTokenFromServer(identity, roomName) {
   try {
-    const res = await fetch(`http://localhost:3001/token?identity=${encodeURIComponent(identity)}&room=${encodeURIComponent(roomName)}`);
+    const res = await fetch(`/video/token?identity=${encodeURIComponent(identity)}&room=${encodeURIComponent(roomName)}`);
     
     if (!res.ok) {
       throw new Error(`שרת הטוקנים החזיר שגיאה: ${res.status}`);
