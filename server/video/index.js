@@ -33,7 +33,7 @@ if (!twilioConfig.isValid) {
 console.log('✅ Twilio configuration validated successfully');
 
 // חיבור נתבים
-app.use('/video/token', tokenRoute);
+app.use('/api/video/token', tokenRoute);
 
 // // נתב בסיסי לבדיקת תקינות השרת
 // app.get('/video/health', (req, res) => {
@@ -45,7 +45,7 @@ app.use('/video/token', tokenRoute);
 // });
 
 // נתב ברירת מחדל
-app.get('/video', (req, res) => {
+app.get('/api/video', (req, res) => {
   res.json({
     message: 'Twilio Video Token Server',
     version: '1.0.0',

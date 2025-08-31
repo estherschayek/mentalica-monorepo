@@ -33,7 +33,7 @@ export function useRoom() {
       const validTracks = localTracks.filter(t => t.kind === 'audio' || t.kind === 'video');
       validTracks.push(dataTrackRef.current);
 
-      const res = await fetch(`/video/token?identity=${encodeURIComponent(identity)}&room=${encodeURIComponent(roomName)}`);
+      const res = await fetch(`/api/video/token?identity=${encodeURIComponent(identity)}&room=${encodeURIComponent(roomName)}`);
       
       if (!res.ok) {
         throw new Error(`שגיאת שרת טוקנים: ${res.status}`);
