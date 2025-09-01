@@ -30,7 +30,7 @@ services:
     volumes:
       - certbot-etc:/etc/letsencrypt
       - certbot-var:/var/lib/letsencrypt
-      - ./client/dist:/usr/share/nginx/html
+      - ./client/marketing/dist:/usr/share/nginx/html
     entrypoint: >
       sh -c "trap exit TERM;
              while :; do sleep 12h & wait $${!};
