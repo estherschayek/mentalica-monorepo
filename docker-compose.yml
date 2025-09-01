@@ -2,31 +2,16 @@ version: "3.9"
 
 services:
 
- # Marketing client (כולל Trainer + AI Agent) 
+ # Marketing client 
+#  (כולל Trainer + AI Agent) && NGINX
 
-  client-mentalica:
+  client-nginx-mentalica:
     build:
      context: ./client
      dockerfile: marketing/Dockerfile
-    container_name: client-mentalica
+    container_name: client-nginx-mentalica
     env_file:
       - ./client/trainer/.env
-    # ports:
-    #   - "80:80"
-    # depends_on:
-    #   - server-trainer
-    #   - server-agent
-    #   - server-video
-    restart: always
-    networks:
-      - app-net
-
-# NGINX עם HTTPS
-  nginx:
-    build:
-      context: ./client
-      dockerfile: marketing/Dockerfile.nginx
-    container_name: nginx-ssl
     ports:
       - "80:80"
       - "443:443"
@@ -34,14 +19,13 @@ services:
       - certbot-etc:/etc/letsencrypt
       - certbot-var:/var/lib/letsencrypt
     depends_on:
-      - client-mentalica
       - server-trainer
       - server-agent
       # - server-video
+    restart: always
     networks:
       - app-net
-    restart: always
-
+      
 # Certbot – מתקין ומחדש SSL
   certbot:
     image: certbot/certbot
