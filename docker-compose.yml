@@ -10,15 +10,15 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./client/marketing/nginx.conf /etc/nginx/conf.d/default.conf
       - certbot-etc:/etc/letsencrypt
       - certbot-var:/var/lib/letsencrypt
-      - ./client/dist:/usr/share/nginx/html
+      - ./client/marketing/dist:/usr/share/nginx/html
     depends_on:
-      - client
+      - client-mentalica
       - server-trainer
       - server-agent
-      - server-video
+      # - server-video
     networks:
       - app-net
     restart: always
@@ -94,23 +94,23 @@ services:
       - app-net 
 
 # VIDEO
-  server-video:
-    build: ./server/video
-    container_name: server-video
-    env_file:
-      - ./server/video/.env
-    environment:
-      - NODE_ENV=production
-      - PORT=3002
-    ports:
-      - "3002:3002"
-    restart: always
-    networks:
-      - app-net 
+  # server-video:
+  #   build: ./server/video
+  #   container_name: server-video
+  #   env_file:
+  #     - ./server/video/.env
+  #   environment:
+  #     - NODE_ENV=production
+  #     - PORT=3002
+  #   ports:
+  #     - "3002:3002"
+  #   restart: always
+  #   networks:
+  #     - app-net 
 
  # Marketing client (כולל Trainer + AI Agent) 
 
-  client:
+  client-mentalica:
     build:
      context: ./client
      dockerfile: marketing/Dockerfile

@@ -2,7 +2,7 @@
 # ---------------------------
 # Production Build Stage
 # ---------------------------
-FROM node:20 AS client-build
+FROM node:20 AS client
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
 # RUN cat  /home/netfree-unix-ca.sh | sh
@@ -36,10 +36,10 @@ WORKDIR /app
     RUN cd ai-agent-gen && npm run build
 
      # --- Build Video ---
-    COPY ./video/package*.json ./video/
-    RUN cd video && npm install
-    COPY ./video ./video
-    RUN cd video && npm run build
+    # COPY ./video/package*.json ./video/
+    # RUN cd video && npm install
+    # COPY ./video ./video
+    # RUN cd video && npm run build
     
     # ---------------------------
     # Prepare final Marketing dist
@@ -48,7 +48,7 @@ WORKDIR /app
     # העתקת build של Trainer ו-Agent Video לתוך Marketing dist
     RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
     RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
-    RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
+    # RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
     # ---------------------------
     # # Production NGINX stage
     # # ---------------------------
@@ -57,8 +57,8 @@ WORKDIR /app
     # # העתקת config של NGINX
     # COPY ./marketing/nginx.conf /etc/nginx/conf.d/default.conf
     # # העתקת כל התוכן של Marketing dist
-    # COPY --from=build /app/marketing/dist /usr/share/nginx/html
+    # COPY --from=client /app/marketing/dist /usr/share/nginx/html
     
-    # EXPOSE 80
+    # # EXPOSE 80
     # CMD ["nginx", "-g", "daemon off;"]
     
