@@ -49,16 +49,3 @@ WORKDIR /app
     RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
     RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
     # RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
-    # ---------------------------
-    # # Production NGINX stage
-    # # ---------------------------
-    # FROM nginx:alpine
-    
-    # # העתקת config של NGINX
-    # COPY ./marketing/nginx.conf /etc/nginx/conf.d/default.conf
-    # # העתקת כל התוכן של Marketing dist
-    # COPY --from=client /app/marketing/dist /usr/share/nginx/html
-    
-    # # EXPOSE 80
-    # CMD ["nginx", "-g", "daemon off;"]
-    
