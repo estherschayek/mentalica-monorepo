@@ -18,7 +18,7 @@ services:
     volumes:
       - client-dist:/usr/share/nginx/html
       - certbot-etc:/etc/letsencrypt
-      - certbot-var:/var/www/certbot
+      - certbot-var:/var/www/certbot/
     depends_on:
       - server-trainer
       - server-agent
@@ -37,7 +37,7 @@ services:
     volumes:
       - client-dist:/usr/share/nginx/html 
       - certbot-etc:/etc/letsencrypt
-      - certbot-var:/var/www/certbot
+      - certbot-var:/var/www/certbot/
     entrypoint: >
       sh -c "trap exit TERM;
              while :; do sleep 12h & wait $${!};
