@@ -14,13 +14,13 @@ const Profile = () => {
     { label: t('nameLabel'), value: displayName },
     { label: t('emailLabel'), value: user?.email },
     { label: t('phoneLabel'), value: user?.phone },
-    { label: t('organizationLabel'), value: user?.organization },
+    { label: t('organizationLabel'), value: user?.organisation },
     { label: t('roleLabel'), value: user?.role },
   ];
 
   const professionalFields = [
-    { label: t('specializationLabel'), value: user?.specialization },
-    { label: t('secondaryExpertiseLabel'), value: user?.secondaryExpertise },
+    { label: t('specializationLabel'), value: user?.majorSpecialization },
+    { label: t('secondaryExpertiseLabel'), value: user?.secondSpecialization },
     { label: t('educationLabel'), value: user?.education },
     { label: t('consultingMethodLabel'), value: user?.consultingMethod },
     { label: t('languagesLabel'), value: user?.languages },
