@@ -48,6 +48,10 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  yearsOfExperience: { //added by refael
+    type: Number,
+    default: null,
+  },
   consultingMethod:{
     type: String,
     default: null,

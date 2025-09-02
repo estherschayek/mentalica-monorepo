@@ -1,6 +1,7 @@
 // MongoDB connection file
 // commonServer/db.js
 require('dotenv').config();
+
 const mongoose = require('mongoose');
 
 async function connectToDB() {
