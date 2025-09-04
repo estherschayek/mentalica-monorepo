@@ -155,6 +155,7 @@ const SignUp = ({ onToggleForm }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
+            console.log('FORM DATA', formData);
             // Build data object for server, ensuring field names match the server model
             const data = {
                 email: formData.email,
@@ -224,7 +225,7 @@ const SignUp = ({ onToggleForm }) => {
                             type="text"
                             label={t('firstName')}
                             value={formData.firstName}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('firstName', e.target.value)}
                             name="firstName"
                             required
                         />
@@ -232,7 +233,7 @@ const SignUp = ({ onToggleForm }) => {
                             type="text"
                             label={t('lastName')}
                             value={formData.lastName}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('lastName', e.target.value)}
                             name="lastName"
                             required
                         />
@@ -240,7 +241,7 @@ const SignUp = ({ onToggleForm }) => {
                             type="tel"
                             label={t('phoneNumber')}
                             value={formData.phone}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('phone', e.target.value)}
                             name="phone"
                             required
                         />
@@ -248,7 +249,7 @@ const SignUp = ({ onToggleForm }) => {
                             type="email"
                             label={t('email')}
                             value={formData.email}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('email', e.target.value)}
                             name="email"
                             required
                         />
@@ -256,7 +257,7 @@ const SignUp = ({ onToggleForm }) => {
                             type={showPassword ? "text" : "password"}
                             label={t('password')}
                             value={formData.password || ''}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('password', e.target.value)}
                             name="password"
                             placeholder="לפחות אות גדולה אחת ו-2 מספרים" // Added password requirements in placeholder
                             required
@@ -277,7 +278,7 @@ const SignUp = ({ onToggleForm }) => {
                             isDropdown
                             label={t('organization')}
                             value={formData.organisation} // TODO: Server has typo 'organisation' instead of 'organization' - fix in server
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('organisation', e.target.value)}
                             name="organisation" // TODO: Server has typo 'organisation' instead of 'organization' - fix in server
                             options={[
                                 t('organizations.israeliConsultants'),
@@ -306,7 +307,7 @@ const SignUp = ({ onToggleForm }) => {
                             type="text"
                             label={t('education')}
                             value={formData.education}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('education', e.target.value)}
                             name="education"
                             required
                         />
@@ -315,7 +316,7 @@ const SignUp = ({ onToggleForm }) => {
                             type="text"
                             label={t('licenseNumber')}
                             value={formData.licenseNumber}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('licenseNumber', e.target.value)}
                             name="licenseNumber"
                             placeholder="מספר רישיון מקצועי"
                             required
@@ -325,7 +326,7 @@ const SignUp = ({ onToggleForm }) => {
                             isDropdown
                             label={t('majorSpecialization')}
                             value={formData.majorSpecialization}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('majorSpecialization', e.target.value)}
                             name="majorSpecialization"
                             options={expertiseOptions}
                             placeholder={t('selectMajorSpecialization')}
@@ -355,7 +356,7 @@ const SignUp = ({ onToggleForm }) => {
                             isDropdown
                             label={t('consultingMethod')}
                             value={formData.consultingMethod}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('consultingMethod', e.target.value)}
                             name="consultingMethod"
                             options={consultingMethods}
                             placeholder={t('selectConsultingMethod')}
@@ -385,7 +386,7 @@ const SignUp = ({ onToggleForm }) => {
                         <Input
                             type="number"
                             value={formData.fullSessionPrice}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('fullSessionPrice', e.target.value)}
                             name="fullSessionPrice"
                             placeholder={t('fullSession')}
                             required
@@ -393,7 +394,7 @@ const SignUp = ({ onToggleForm }) => {
                         <Input
                             type="number"
                             value={formData.shortSessionPrice}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('shortSessionPrice', e.target.value)}
                             name="shortSessionPrice"
                             placeholder={t('shortSession')}
                             required
@@ -403,7 +404,7 @@ const SignUp = ({ onToggleForm }) => {
                             type="checkbox"
                             label={t('videoConsulting')}
                             checked={formData.videoConsulting}
-                            onChange={handleInputChange}
+                            onChange={(e) => handleInputChange('videoConsulting', e.target.value)}
                             name="videoConsulting"
                         />
 
