@@ -3,14 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>בדיקת רישום - Mentalica</title>
+    <title>בדיקת כניסה חדשה - Mentalica</title>
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 500px;
+            max-width: 600px;
             margin: 50px auto;
             padding: 20px;
             direction: rtl;
+            background-color: #f8f9fa;
+        }
+        .section {
+            background: white;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
         .form-group {
             margin-bottom: 15px;
@@ -22,10 +30,11 @@
         }
         input, select {
             width: 100%;
-            padding: 10px;
+            padding: 12px;
             border: 1px solid #ddd;
             border-radius: 5px;
             font-size: 16px;
+            box-sizing: border-box;
         }
         button {
             background: #007bff;
@@ -40,11 +49,17 @@
         button:hover {
             background: #0056b3;
         }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
         .result {
             margin-top: 20px;
             padding: 15px;
             border-radius: 5px;
             white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 14px;
         }
         .success {
             background: #d4edda;
@@ -56,167 +71,186 @@
             border: 1px solid #f5c6cb;
             color: #721c24;
         }
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .step {
+            display: none;
+        }
+        .step.active {
+            display: block;
+        }
+        .step-indicator {
+            text-align: center;
+            margin: 20px 0;
+            font-weight: bold;
+            color: #007bff;
+        }
     </style>
 </head>
 <body>
-    <h1>🎯 בדיקת מערכת Mentalica</h1>
+    <h1>בדיקת מערכת כניסה חדשה - Mentalica</h1>
     
-    <!-- רישום משתמש -->
-    <h2>👤 רישום משתמש חדש</h2>
-    <form id="registerForm">
-        
+    <!-- שלב 1: הזנת מייל -->
+    <div class="section step active" id="step1">
+        <div class="step-indicator">שלב 1: הזנת מייל</div>
+        <h2>כניסה למערכת</h2>
         <div class="form-group">
-            <label for="name">שם:</label>
-            <input type="text" id="name" required value="תמר כהן">
+            <label for="email">כתובת מייל:</label>
+            <input type="email" id="email" required value="test@example.com" placeholder="הכנס את המייל שלך">
         </div>
+        <button onclick="sendCode()">שלח קוד אימות</button>
+        
+        <div class="info result">
+            <strong>איך זה עובד:</strong><br>
+            1. הכנס מייל<br>
+            2. יישלח קוד אימות (יופיע בתגובה)<br>
+            3. אמת קוד<br>
+            4. מלא פרטים<br>
+            5. אם המשתמש קיים - כניסה, אם לא - רישום חדש
+        </div>
+    </div>
+
+    <!-- שלב 2: אימות קוד -->
+    <div class="section step" id="step2">
+        <div class="step-indicator">שלב 2: אימות קוד</div>
+        <h2>הזנת קוד אימות</h2>
+        <div class="form-group">
+            <label for="verificationCode">קוד אימות (6 ספרות):</label>
+            <input type="text" id="verificationCode" maxlength="6" placeholder="הכנס את הקוד שקיבלת">
+        </div>
+        <button onclick="verifyCode()">אמת קוד</button>
+        <button onclick="resendCode()">שלח קוד חדש</button>
+        <button onclick="goBack(1)">חזור</button>
+    </div>
+
+    <!-- שלב 3: מילוי פרטים -->
+    <div class="section step" id="step3">
+        <div class="step-indicator">שלב 3: השלמת פרטים</div>
+        <h2>פרטים אישיים</h2>
         
         <div class="form-group">
-            <label for="email">מייל:</label>
-            <input type="email" id="email" required value="tamar@example.com">
+            <label for="name">שם מלא:</label>
+            <input type="text" id="name" required value="דני לוי" placeholder="השם המלא שלך">
         </div>
         
         <div class="form-group">
             <label for="gender">מין:</label>
             <select id="gender" required>
-                <option value="">בחר...</option>
+                <option value="">בחר מין</option>
                 <option value="male">זכר</option>
-                <option value="female" selected>נקבה</option>
+                <option value="female">נקבה</option>
+                <option value="other">אחר</option>
             </select>
         </div>
         
         <div class="form-group">
             <label for="birthYear">שנת לידה:</label>
-            <input type="number" id="birthYear" required min="1920" max="2010" value="1990">
+            <input type="number" id="birthYear" required min="1920" max="2010" value="1995" placeholder="למשל: 1990">
         </div>
         
-        <button type="submit">📝 רישום</button>
-    </form>
-
-    <!-- כניסה למערכת -->
-    <h2>🔐 כניסה למערכת</h2>
-    <form id="loginForm">
         <div class="form-group">
-            <label for="loginEmail">מייל:</label>
-            <input type="email" id="loginEmail" required value="tamar@example.com">
+            <label for="preferredLanguage">שפה מועדפת:</label>
+            <select id="preferredLanguage" required>
+                <option value="hebrew">עברית</option>
+                <option value="english">אנגלית</option>
+                <option value="arabic">ערבית</option>
+                <option value="russian">רוסית</option>
+            </select>
         </div>
-        <button type="submit">🚪 כניסה</button>
-    </form>
-
-    <!-- אישור החלפת מכשיר -->
-    <div id="deviceConfirmation" style="display:none;">
-        <h2>⚠️ אישור החלפת מכשיר</h2>
-        <p>זוהתה כניסה חשודה. האם החלפת מכשיר?</p>
-        <button onclick="confirmDevice(true)">✅ כן, החלפתי מכשיר</button>
-        <button onclick="confirmDevice(false)">❌ לא, זה לא אני</button>
+        
+        <button onclick="completeProfile()">השלם רישום</button>
+        <button onclick="goBack(2)">חזור</button>
     </div>
 
-    <!-- אימות קוד -->
-    <div id="codeVerification" style="display:none;">
-        <h2>🔑 הזנת קוד אימות</h2>
-        <div class="form-group">
-            <label for="verifyCode">קוד (6 ספרות):</label>
-            <input type="text" id="verifyCode" maxlength="6" placeholder="123456">
+    <!-- שלב 4: סיום -->
+    <div class="section step" id="step4">
+        <div class="step-indicator">שלב 4: סיום</div>
+        <h2>בברכה למערכת!</h2>
+        <div id="finalResult" class="result success">
+            ברוך הבא! אתה יכול להתחיל לצ'אט עכשיו.
         </div>
-        <button onclick="verifyCode()">✅ אמת קוד</button>
-        <button onclick="resendCode()">📧 שלח קוד חדש</button>
+        <button onclick="goToChat()">עבור לצ'אט</button>
+        <button onclick="startOver()">התחל מחדש</button>
     </div>
 
     <!-- תוצאות -->
-    <div id="result"></div>
+    <div class="section">
+        <h3>תגובת השרת:</h3>
+        <div id="result"></div>
+    </div>
 
     <script>
-        let currentUserId = null;
         const API_URL = 'http://localhost:5000/api';
+        let currentEmail = '';
+        let currentTempData = null;
+        let currentUser = null;
 
-        // רישום משתמש
-        document.getElementById('registerForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
+        // הצגת תוצאות
+        function showResult(data, isSuccess = true) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${isSuccess ? 'success' : 'error'}`;
+            resultDiv.textContent = JSON.stringify(data, null, 2);
+        }
+
+        // מעבר בין שלבים
+        function showStep(stepNumber) {
+            document.querySelectorAll('.step').forEach(step => step.classList.remove('active'));
+            document.getElementById(`step${stepNumber}`).classList.add('active');
+        }
+
+        function goBack(stepNumber) {
+            showStep(stepNumber);
+        }
+
+        function startOver() {
+            currentEmail = '';
+            currentTempData = null;
+            currentUser = null;
+            document.getElementById('email').value = 'test@example.com';
+            document.getElementById('verificationCode').value = '';
+            showStep(1);
+        }
+
+        // שלב 1: שליחת קוד אימות
+        async function sendCode() {
+            const email = document.getElementById('email').value.trim();
             
-            const data = {
-                name: document.getElementById('name').value,
-                email: document.getElementById('email').value,
-                gender: document.getElementById('gender').value,
-                birthYear: parseInt(document.getElementById('birthYear').value)
-            };
-
-            try {
-                const response = await fetch(`${API_URL}/users/register`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(data)
-                });
-
-                const result = await response.json();
-                showResult(result, response.ok);
-                
-            } catch (error) {
-                showResult({ message: 'שגיאת רשת: ' + error.message }, false);
+            if (!email) {
+                showResult({ message: 'נדרש להכניס כתובת מייל' }, false);
+                return;
             }
-        });
-
-        // כניסה למערכת
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const email = document.getElementById('loginEmail').value;
 
             try {
                 const response = await fetch(`${API_URL}/users/login`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'x-test-ip': '192.168.1.999' 
                     },
                     body: JSON.stringify({ email })
                 });
 
                 const result = await response.json();
                 
-                if (result.action === 'confirm_device_change') {
-                    currentUserId = result.userId;
-                    document.getElementById('deviceConfirmation').style.display = 'block';
+                if (result.success) {
+                    currentEmail = email;
+                    currentTempData = result.tempData;
+                    showResult(result);
+                    showStep(2);
+                } else {
+                    showResult(result, false);
                 }
-                
-                showResult(result, response.ok);
-                
-            } catch (error) {
-                showResult({ message: 'שגיאת רשת: ' + error.message }, false);
-            }
-        });
-
-        // אישור החלפת מכשיר
-        async function confirmDevice(confirmed) {
-            try {
-                const response = await fetch(`${API_URL}/users/confirm-device`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ 
-                        userId: currentUserId, 
-                        confirmed: confirmed 
-                    })
-                });
-
-                const result = await response.json();
-                
-                if (result.success && confirmed) {
-                    document.getElementById('deviceConfirmation').style.display = 'none';
-                    document.getElementById('codeVerification').style.display = 'block';
-                }
-                
-                showResult(result, response.ok);
                 
             } catch (error) {
                 showResult({ message: 'שגיאת רשת: ' + error.message }, false);
             }
         }
 
-        // אימות קוד
+        // שלב 2: אימות קוד
         async function verifyCode() {
-            const code = document.getElementById('verifyCode').value;
+            const code = document.getElementById('verificationCode').value.trim();
             
             if (!code || code.length !== 6) {
                 showResult({ message: 'נא להזין קוד של 6 ספרות' }, false);
@@ -230,18 +264,20 @@
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({ 
-                        userId: currentUserId, 
-                        code: code 
+                        email: currentEmail,
+                        code: code,
+                        tempData: currentTempData
                     })
                 });
 
                 const result = await response.json();
                 
-                if (result.success) {
-                    document.getElementById('codeVerification').style.display = 'none';
+                if (result.success && result.action === 'complete_profile') {
+                    showResult(result);
+                    showStep(3);
+                } else {
+                    showResult(result, false);
                 }
-                
-                showResult(result, response.ok);
                 
             } catch (error) {
                 showResult({ message: 'שגיאת רשת: ' + error.message }, false);
@@ -256,22 +292,82 @@
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ userId: currentUserId })
+                    body: JSON.stringify({ email: currentEmail })
                 });
 
                 const result = await response.json();
-                showResult(result, response.ok);
+                
+                if (result.success) {
+                    currentTempData = result.tempData;
+                    showResult(result);
+                } else {
+                    showResult(result, false);
+                }
                 
             } catch (error) {
                 showResult({ message: 'שגיאת רשת: ' + error.message }, false);
             }
         }
 
-        // הצגת תוצאות
-        function showResult(data, isSuccess) {
-            const resultDiv = document.getElementById('result');
-            resultDiv.className = `result ${isSuccess ? 'success' : 'error'}`;
-            resultDiv.textContent = JSON.stringify(data, null, 2);
+        // שלב 3: השלמת פרטים
+        async function completeProfile() {
+            const name = document.getElementById('name').value.trim();
+            const gender = document.getElementById('gender').value;
+            const birthYear = document.getElementById('birthYear').value;
+            const preferredLanguage = document.getElementById('preferredLanguage').value;
+            
+            if (!name || !gender || !birthYear) {
+                showResult({ message: 'נדרש למלא את כל השדות הנדרשים' }, false);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/users/complete-profile`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        email: currentEmail,
+                        name,
+                        gender,
+                        birthYear: parseInt(birthYear),
+                        preferredLanguage
+                    })
+                });
+
+                const result = await response.json();
+                
+                if (result.success && result.action === 'login_complete') {
+                    currentUser = result.user;
+                    showResult(result);
+                    
+                    const finalDiv = document.getElementById('finalResult');
+                    finalDiv.innerHTML = `
+                        <h3>${result.message}</h3>
+                        <p><strong>שם:</strong> ${result.user.name}</p>
+                        <p><strong>מייל:</strong> ${result.user.email}</p>
+                        <p><strong>שפה:</strong> ${result.user.preferredLanguage}</p>
+                        <p><strong>סטטוס:</strong> ${result.isNewUser ? 'משתמש חדש' : 'משתמש קיים'}</p>
+                    `;
+                    
+                    showStep(4);
+                } else {
+                    showResult(result, false);
+                }
+                
+            } catch (error) {
+                showResult({ message: 'שגיאת רשת: ' + error.message }, false);
+            }
+        }
+
+        // מעבר לצ'אט
+        function goToChat() {
+            if (currentUser) {
+                window.location.href = `/test-chat.html?userId=${currentUser.id}`;
+            } else {
+                alert('אין משתמש מחובר');
+            }
         }
     </script>
 </body>

@@ -1,60 +1,10 @@
 import User from '../models/userModel.js';
 import { generateVerificationCode, sendVerificationEmail } from '../services/verificationService.js';
 
-// רישום משתמש חדש
-export const registerUser = async (req, res) => {
-  try {
-    const { name, email, gender, birthYear } = req.body;
-    const ip = req.ip;
-
-    console.log('Attempting to register user:', { name, email, gender, birthYear, ip });
-
-    // בדיקה שהמייל לא קיים
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ 
-        success: false,
-        message: 'כתובת המייל כבר רשומה במערכת' 
-      });
-    }
-
-    // יצירת משתמש חדש
-    const user = await User.create({
-      name,
-      email,
-      gender,
-      birthYear,
-      ip
-    });
-
-    console.log('User registered successfully:', user._id);
-
-    res.status(201).json({
-      success: true,
-      message: 'נרשמת בהצלחה למערכת!',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email
-      }
-    });
-
-  } catch (error) {
-    console.error('Registration error:', error);
-    res.status(500).json({ 
-      success: false,
-      message: 'שגיאה ברישום, אנא נסה שוב' 
-    });
-  }
-};
-
-// כניסה למערכת
+// כניסה - תמיד מבקש קוד אימות
 export const loginUser = async (req, res) => {
   try {
     const { email } = req.body;
-    const currentIP = req.ip;
-
-    console.log('Login attempt:', { email, currentIP });
 
     if (!email) {
       return res.status(400).json({
@@ -63,42 +13,24 @@ export const loginUser = async (req, res) => {
       });
     }
 
-    // חיפוש המשתמש לפי מייל
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'המשתמש לא קיים במערכת',
-        action: 'register'
-      });
-    }
-
-    // בדיקה אם ה-IP השתנה
-    if (user.ip !== currentIP) {
-      console.log('Suspicious login detected:', { oldIP: user.ip, newIP: currentIP });
-      
-      // מעדכן שיש כניסה חשודה
-      user.suspiciousLogin = true;
-      await user.save();
-
-      return res.status(403).json({
-        success: false,
-        message: 'זיהינו כניסה חשודה למערכת עם כתובת המייל שלך. אנחנו חייבים לקבל את אישורך שהחלפת מכשיר.',
-        action: 'confirm_device_change',
-        userId: user._id
-      });
-    }
-
-    // כניסה רגילה
-    console.log('Normal login successful for user:', user._id);
+    // יוצר קוד אימות (לא שומר משתמש עדיין)
+    const verificationCode = generateVerificationCode();
     
+    // שליחת קוד למייל
+    await sendVerificationEmail(email, 'משתמש', verificationCode);
+
+    console.log(`Verification code sent to ${email}: ${verificationCode}`);
+
     res.json({
       success: true,
-      message: 'התחברת בהצלחה למערכת',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email
+      message: 'נשלח קוד אימות למייל שלך. הקוד תקף למשך 10 דקות.',
+      action: 'enter_verification_code',
+      email: email,
+      verificationCode: verificationCode, // בפיתוח בלבד - בפרודקשן להסיר
+      tempData: {
+        email,
+        code: verificationCode,
+        expiry: new Date(Date.now() + 10 * 60 * 1000)
       }
     });
 
@@ -111,164 +43,153 @@ export const loginUser = async (req, res) => {
   }
 };
 
-// אישור החלפת מכשיר
-export const confirmDeviceChange = async (req, res) => {
-  try {
-    const { userId, confirmed } = req.body;
-
-    console.log('Device change confirmation:', { userId, confirmed });
-
-    if (!userId || confirmed === undefined) {
-      return res.status(400).json({
-        success: false,
-        message: 'נתונים חסרים'
-      });
-    }
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'משתמש לא נמצא'
-      });
-    }
-
-    if (!confirmed) {
-      return res.status(403).json({
-        success: false,
-        message: 'הגישה נדחתה. אם זה לא היית אתה, צור קשר עם התמיכה.'
-      });
-    }
-
-    // יצירת קוד אימות
-    const verificationCode = generateVerificationCode();
-    const codeExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 דקות
-
-    user.verificationCode = verificationCode;
-    user.codeExpiry = codeExpiry;
-    await user.save();
-
-    console.log('Verification code generated:', verificationCode);
-
-    // שליחת המייל
-    await sendVerificationEmail(user.email, user.name, verificationCode);
-
-    res.json({
-      success: true,
-      message: 'נשלח קוד אימות למייל שלך. הקוד תקף למשך 10 דקות.',
-      action: 'enter_verification_code',
-      userId: user._id
-    });
-
-  } catch (error) {
-    console.error('Device change confirmation error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'שגיאה באישור החלפת מכשיר'
-    });
-  }
-};
-
-// אימות הקוד והעדכון של IP
+// אימות קוד - בדיקה אם משתמש קיים
 export const verifyCode = async (req, res) => {
   try {
-    const { userId, code } = req.body;
-    const currentIP = req.ip;
+    const { email, code, tempData } = req.body;
 
-    console.log('Code verification attempt:', { userId, code: code ? 'provided' : 'missing', currentIP });
-
-    if (!userId || !code) {
-      return res.status(400).json({
-        success: false,
-        message: 'נדרש להזין את הקוד שנשלח למייל'
-      });
-    }
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'משתמש לא נמצא'
-      });
+    if (!email || !code) {
+      return res.status(400).json({ success: false, message: 'נדרש להזין את הקוד שנשלח למייל' });
     }
 
     // בדיקת הקוד
-    if (!user.verificationCode || user.verificationCode !== code) {
-      return res.status(400).json({
-        success: false,
-        message: 'קוד אימות שגוי'
+    if (tempData && tempData.code !== code) {
+      return res.status(400).json({ success: false, message: 'קוד אימות שגוי' });
+    }
+
+    if (tempData && new Date() > new Date(tempData.expiry)) {
+      return res.status(400).json({ success: false, message: 'קוד האימות פג תוקף. אנא בקש קוד חדש.' });
+    }
+
+    // עדכון המשתמש אם קיים
+    let user = await User.findOne({ email });
+
+    if (user) {
+      user.isVerified = true;
+      user.verificationCode = null;
+      user.codeExpiry = null;
+      await user.save();
+
+      // משתמש קיים - מעבר ישיר לצ'אט
+      return res.json({
+        success: true,
+        message: `ברוך הבא חזרה ${user.name}!`,
+        action: 'start_chat',
+        isExistingUser: true,
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          gender: user.gender,
+          birthYear: user.birthYear,
+          preferredLanguage: user.preferredLanguage || 'hebrew'
+        }
       });
     }
 
-    // בדיקת תוקף הקוד
-    if (!user.codeExpiry || new Date() > user.codeExpiry) {
-      return res.status(400).json({
-        success: false,
-        message: 'קוד האימות פג תוקף. אנא בקש קוד חדש.'
-      });
-    }
-
-    // הכל תקין - עדכון ה-IP וניקוי הדגלים
-    user.ip = currentIP;
-    user.suspiciousLogin = false;
-    user.verificationCode = null;
-    user.codeExpiry = null;
-    await user.save();
-
-    console.log('Code verified successfully, IP updated for user:', user._id);
-
+    // משתמש לא קיים - ישלח ליצירת פרופיל
     res.json({
       success: true,
-      message: 'המכשיר אומת בהצלחה! כעת תוכל להמשיך להשתמש במערכת.',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email
-      }
+      message: 'אימות הצליח! אנא מלא את הפרטים האישיים',
+      action: 'complete_profile',
+      email: email
     });
 
   } catch (error) {
     console.error('Code verification error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'שגיאה באימות הקוד'
-    });
+    res.status(500).json({ success: false, message: 'שגיאה באימות הקוד' });
   }
 };
 
-// שליחת קוד חדש (במקרה שפג תוקף)
-export const resendCode = async (req, res) => {
+// השלמת פרטים - שמירה רק אם המשתמש לא קיים
+// השלמת פרטים - רק למשתמשים חדשים
+export const completeProfile = async (req, res) => {
   try {
-    const { userId } = req.body;
+    const { email, name, gender, birthYear, preferredLanguage } = req.body;
+    const currentIP = req.ip;
 
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'משתמש לא נמצא'
-      });
-    }
+    console.log('Completing profile for new user:', email, { name, gender, birthYear, preferredLanguage });
 
-    if (!user.suspiciousLogin) {
+    if (!email || !name || !gender || !birthYear) {
       return res.status(400).json({
         success: false,
-        message: 'אין צורך בקוד אימות'
+        message: 'נדרש למלא את כל השדות הנדרשים'
       });
     }
 
-    // יצירת קוד חדש
-    const verificationCode = generateVerificationCode();
-    const codeExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    // בדיקה נוספת שהמשתמש לא קיים (בטיחות)
+    const existingUser = await User.findOne({ email });
+    
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: 'משתמש כבר קיים במערכת'
+      });
+    }
 
-    user.verificationCode = verificationCode;
-    user.codeExpiry = codeExpiry;
-    await user.save();
+    // יצירת משתמש חדש
+    const newUser = await User.create({
+      email,
+      name,
+      gender,
+      birthYear: parseInt(birthYear),
+      preferredLanguage: preferredLanguage || 'hebrew',
+      ip: currentIP,
+      isVerified: true,
+      isProfileComplete: true
+    });
 
-    await sendVerificationEmail(user.email, user.name, verificationCode);
+    console.log('New user created:', newUser._id);
 
     res.json({
       success: true,
-      message: 'נשלח קוד אימות חדש למייל שלך'
+      message: `ברוך הבא ${name}! נרשמת בהצלחה למערכת`,
+      action: 'start_chat',
+      isNewUser: true,
+      user: {
+        id: newUser._id,
+        name: newUser.name,
+        email: newUser.email,
+        gender: newUser.gender,
+        birthYear: newUser.birthYear,
+        preferredLanguage: newUser.preferredLanguage
+      }
+    });
+
+  } catch (error) {
+    console.error('Complete profile error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'שגיאה בשמירת הפרטים'
+    });
+  }
+};
+// שליחת קוד חדש
+export const resendCode = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'נדרש כתובת מייל'
+      });
+    }
+
+    const verificationCode = generateVerificationCode();
+    await sendVerificationEmail(email, 'משתמש', verificationCode);
+
+    console.log(`Resent verification code to ${email}: ${verificationCode}`);
+
+    res.json({
+      success: true,
+      message: 'נשלח קוד אימות חדש למייל שלך',
+      verificationCode: verificationCode, // בפיתוח בלבד
+      tempData: {
+        email,
+        code: verificationCode,
+        expiry: new Date(Date.now() + 10 * 60 * 1000)
+      }
     });
 
   } catch (error) {

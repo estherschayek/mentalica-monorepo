@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>בדיקת צ'אט - Mentalica</title>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .chat { border: 1px solid #ddd; height: 300px; padding: 15px; overflow-y: scroll; margin: 20px 0; }
+        .message { margin: 10px 0; padding: 8px; border-radius: 10px; }
+        .user { background: #007bff; color: white; margin-left: 50px; text-align: right; }
+        .bot { background: #f1f1f1; margin-right: 50px; }
+        input[type="text"] { width: 70%; padding: 10px; }
+        button { padding: 10px 15px; margin: 5px; }
+        .setup { background: #e3f2fd; padding: 15px; margin: 15px 0; border-radius: 5px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>בדיקת צ'אט פשוט</h1>
+    
+    <!-- התחלת שיחה -->
+    <div class="setup">
+        <h3>התחלת שיחה</h3>
+        <input type="text" id="userId" placeholder="מזהה משתמש">
+        <button onclick="startChat()">התחל שיחה</button>
+        <div id="status"></div>
+    </div>
+    
+    <!-- אזור שיחה -->
+    <div id="chatSection" style="display: none;">
+        <div class="chat" id="chatMessages"></div>
+        <div>
+            <input type="text" id="messageInput" placeholder="כתוב הודעה..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()">שלח</button>
+            <button onclick="endChat()">סיים</button>
+        </div>
+        <div id="wordCount" style="text-align: center; color: #666; margin-top: 10px;">מילים: 0 / 500</div>
+    </div>
+
+    <script>
+        let currentChatId = null;
+        const API_BASE = 'http://localhost:5000/api/chats';
+
+        function showStatus(message, type = 'success') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+        }
+
+        async function startChat() {
+            const userId = document.getElementById('userId').value.trim();
+            if (!userId) {
+                showStatus('נדרש מזהה משתמש', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    currentChatId = data.data.chatId;
+                    showStatus(`שיחה התחילה! שלום ${data.data.userName}`);
+                    document.getElementById('chatSection').style.display = 'block';
+                    displayMessages(data.data.messages);
+                } else {
+                    showStatus(data.message, 'error');
+                }
+            } catch (error) {
+                showStatus('שגיאת רשת', 'error');
+                console.error(error);
+            }
+        }
+
+        async function sendMessage() {
+            const messageText = document.getElementById('messageInput').value.trim();
+            if (!messageText || !currentChatId) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/message`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chatId: currentChatId, message: messageText })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    displayMessages(data.data.messages);
+                    document.getElementById('messageInput').value = '';
+                    document.getElementById('wordCount').textContent = `מילים: ${data.data.totalWords} / 500`;
+                    
+                    if (data.data.isEnded) {
+                        showStatus('השיחה הסתיימה (500 מילים)', 'error');
+                        document.getElementById('messageInput').disabled = true;
+                    }
+                } else {
+                    showStatus(data.message, 'error');
+                }
+            } catch (error) {
+                showStatus('שגיאה בשליחה', 'error');
+            }
+        }
+
+        async function endChat() {
+            if (!currentChatId) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/end`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chatId: currentChatId })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showStatus('השיחה הסתיימה');
+                    document.getElementById('messageInput').disabled = true;
+                }
+            } catch (error) {
+                showStatus('שגיאה בסיום', 'error');
+            }
+        }
+
+        function displayMessages(messages) {
+            const chatDiv = document.getElementById('chatMessages');
+            chatDiv.innerHTML = '';
+            
+            messages.forEach(msg => {
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `message ${msg.sender}`;
+                msgDiv.textContent = msg.text;
+                chatDiv.appendChild(msgDiv);
+            });
+            
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+    </script>
+</body>
+</html>
