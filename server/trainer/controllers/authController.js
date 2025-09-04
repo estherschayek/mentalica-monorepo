@@ -3,6 +3,7 @@ const User = require("../../commonServer/models/User");
 const mongoose = require("mongoose"); 
 const jwt = require("jsonwebtoken");
 const sendMail = require("../../commonServer/utils/mailer");
+const { therapistSchema, userSchema } = require("../../../shared/validationSchemas/usersSchemas");
 
 // Check if user exists by email
 exports.checkUserExists = async (req, res) => {

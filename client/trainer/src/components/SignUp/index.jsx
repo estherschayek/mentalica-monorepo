@@ -183,6 +183,7 @@ const SignUp = ({ onToggleForm }) => {
             const response = await authService.register(data);
             if (response.success) {
                 setIsSubmitted(true);
+                console.log('Registration successful');
             } else {
                 alert(response.message || 'Registration failed');
             }
