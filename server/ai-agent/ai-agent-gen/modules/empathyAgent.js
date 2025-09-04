@@ -29,7 +29,7 @@
 //
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage } from "@langchain/core/messages";
-import { connectMongo, saveSummary, getSummary } from './summaryStore.js';
+import { connectMongo } from './summaryStore.js';
 import {
     createNewConversation,
     addMessageToConversation,
@@ -538,8 +538,15 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
             }
         }
 
-        // קביעת שלב השיחה הנוכחי
-        let conversationStep = getConversationStep(messageObj, emotionAnalysis, previousStep);
+        // קביעת שלב השיחה הנוכחי - עם העברת כל הקונטקסט המתקדם
+        const contextForDecision = {
+            personalContext,
+            lastConversationsSummary,
+            currentConversationMessages,
+            conversation,
+            professionalContext
+        };
+        let conversationStep = await getConversationStep(messageObj, emotionAnalysis, previousStep, contextForDecision);
 
         // שלב 5: ניתוב לסוכן המתאים - כל סוכן מקבל userMessage, emotionAnalysis, personalContext, lastConversationsSummary, currentConversationMessages
         // הערה: כל סוכן מקבל את כל הקונטקסט, ומשתמש בו לפי שיקול דעתו בלבד

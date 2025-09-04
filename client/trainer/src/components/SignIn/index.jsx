@@ -7,6 +7,7 @@ import TextWithLink from '../TextWithLink';
 import { authService } from '../../api/authApi';
 import useAuthStore from '../../stores/authStore';
 import { useNavigate } from 'react-router-dom';
+import OTPCodeInput from '../OTPCodeInput';
 
 const SignIn = ({ onToggleForm }) => {
   const { t } = useTranslation();
@@ -32,18 +33,28 @@ const SignIn = ({ onToggleForm }) => {
     setError('');
     try {
       if (loginType === 'otp') {
+        console.log('Sending OTP to:', email);
         await authService.sendOtp(email);
         setStep('code');
+        console.log('OTP sent successfully, moving to code step.');
       } else {
+        console.log('Attempting login with email and password:', email);
         const response = await authService.loginWithPassword(email, password);
+        console.log('Server response:', response);
+  
         // Use user data from server response if available
         const userData = response.user || { email: email };
+        console.log('Extracted user data:', userData);
+  
         login(userData); // רק נתוני משתמש, הטוקן בcookies
+        console.log('User logged in successfully, navigating to dashboard.');
+  
         // Navigate to dashboard after successful login
         navigate('/dashboard');
+        console.log('Navigation to dashboard triggered.');
       }
     } catch (err) {
-      // Handle specific error messages
+      console.error('Error during login:', err); // Log the full error object for debugging
       const errorMessage = err.message;
       if (errorMessage.includes('Therapist not found') || errorMessage.includes('User not found')) {
         setError(t('therapistNotFound'));
@@ -54,9 +65,10 @@ const SignIn = ({ onToggleForm }) => {
       }
     } finally {
       setLoading(false);
+      console.log('Loading state set to false.');
     }
   };
-
+  
   const handleCodeSubmit = async (code) => {
     setLoading(true);
     setError('');
@@ -221,63 +233,6 @@ const SignIn = ({ onToggleForm }) => {
   );
 };
 
-const OTPCodeInput = ({ onSubmit, email, isLoading, error }) => {
-  const { t } = useTranslation();
-  const [code, setCode] = useState(['', '', '', '', '', '']);
-  const inputRefs = Array(6).fill(0).map(() => React.createRef());
 
-  const handleChange = (index, value) => {
-    if (value.length > 1) return; // Prevent multiple digits
-    
-    const newCode = [...code];
-    newCode[index] = value;
-    setCode(newCode);
-
-    // Move to next input if value entered
-    if (value && index < 5) {
-      inputRefs[index + 1].current.focus();
-    }
-  };
-
-  const handleKeyDown = (index, e) => {
-    // Move to previous input on backspace
-    if (e.key === 'Backspace' && !code[index] && index > 0) {
-      inputRefs[index - 1].current.focus();
-    }
-  };
-
-  const handleSubmit = () => {
-    const fullCode = code.join('');
-    if (fullCode.length === 6) {
-      onSubmit(fullCode);
-    }
-  };
-
-  const isCodeComplete = code.every(digit => digit);
-
-  return (
-    <div className={styles.smsCode}>
-      <p className={styles.phoneDisplay}>{t('codeSentTo')} {email}</p>
-      {error && <p className={styles.errorMessage}>{error}</p>}
-      <div className={styles.codeInputs}>
-        {code.map((digit, index) => (
-          <input
-            key={index}
-            ref={inputRefs[index]}
-            type="text"
-            maxLength={1}
-            value={digit}
-            onChange={(e) => handleChange(index, e.target.value)}
-            onKeyDown={(e) => handleKeyDown(index, e)}
-            className={styles.codeInput}
-          />
-        ))}
-      </div>
-      <Button onClick={handleSubmit} disabled={!isCodeComplete || isLoading}>
-        {isLoading ? t('loading') : t('confirm')}
-      </Button>
-    </div>
-  );
-};
 
 export default SignIn; 

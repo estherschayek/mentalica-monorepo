@@ -3,6 +3,7 @@ const User = require("../../commonServer/models/User");
 const mongoose = require("mongoose"); 
 const jwt = require("jsonwebtoken");
 const sendMail = require("../../commonServer/utils/mailer");
+
 // Check if user exists by email
 exports.checkUserExists = async (req, res) => {
   try {
@@ -75,7 +76,7 @@ exports.loginTherapist = async (req, res) => {
       // Set JWT in httpOnly cookie
       res.cookie('auth_token', token, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: false, // Set to true in production with HTTPS
         sameSite: 'lax',
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
       });
@@ -110,6 +111,10 @@ exports.loginTherapist = async (req, res) => {
   }
 };
 
+
+
+
+
 // Register new user (therapist or patient)
 exports.register = async (req, res) => {
   
@@ -121,33 +126,72 @@ exports.register = async (req, res) => {
     let {
       email,
       password,
+      phone,
+      organisation,
+      education,
+      consultingMethod,
+      languages,
+      fullSessionPrice,
+      shortSessionPrice,
+      videoConsulting,
+      manageCallRouter,
+      profileImage,
       role = "patient",
       fullName,
       licenseNumber,
-      specialization,
+      majorSpecialization,
+      secondSpecialization,
+     
+
     } = req.body || {};
 
     
     if (typeof email === 'string') email = email.trim().toLowerCase();
     // Validate input
     console.log(`🟦 [${reqId}] Step 0: validating input...`);
-    if (!email || !password) {
-      console.warn(`🟨 [${reqId}] Missing email/password`);
+    if (!email 
+      || !password 
+      || ! phone
+      || !fullName 
+      
+      ) {
+      console.warn(`🟨 [${reqId}] Missing field`);
       return res.status(400).json({
         success: false,
-        message: "Email and password are required",
+        message: "Field(s) missing",
       });
     }
     // Additional validation for therapists
     if (role === "therapist") {
-      if (!fullName || !specialization) {
-        console.warn(`🟨 [${reqId}] Missing therapist fields (fullName/specialization)`);
+      if (  ! organisation 
+        || ! education 
+        || !consultingMethod 
+        || !languages 
+        || !fullSessionPrice 
+        || !shortSessionPrice 
+        || !fullName 
+        || !licenseNumber 
+        || !majorSpecialization
+        || !secondSpecialization) {
+        console.warn(`🟨 [${reqId}] Missing therapist fields`);
         return res.status(400).json({
           success: false,
           message: "Therapist details are required",
         });
       }
     }
+
+    // Upload profile image
+
+  if (req.file) try{
+    const filePath = req.file.path; // הנתיב של הקובץ
+    console.log(`🟦 [${reqId}] Profile image uploaded:`, filePath);
+    profileImage = filePath; // שמירת הנתיב במסד הנתונים
+    res.status(200).send("Profile image uploaded successfully");
+  } catch (err) {
+    res.status(500).send("Error uploading profile image");
+  }
+
     // Check if user already exists
      // 1) בדיקה אם המשתמש קיים
      console.log(`🟦 [${reqId}] Step 1: checking if user exists...`, email);
@@ -164,16 +208,27 @@ exports.register = async (req, res) => {
     // 2) בניית אובייקט משתמש ושמירה ל-DB
     console.log(`🟦 [${reqId}] Step 2: creating user in DB...`);
     const userData = {
+      fullName,
       email,
+      phone,
       password,
+      profileImage,
       role,
     };
     // Add therapist specific fields if role is therapist
     if (role === "therapist") {
       Object.assign(userData, {
-        fullName,
-        licenseNumber,
-        specialization,
+      organisation,
+      education,
+      consultingMethod,
+      languages,
+      fullSessionPrice,
+      shortSessionPrice,
+      videoConsulting,
+      manageCallRouter,
+      licenseNumber,
+      majorSpecialization,
+      secondSpecialization, 
       });
     }
     const user = new User(userData);
@@ -216,7 +271,7 @@ exports.register = async (req, res) => {
     // Set JWT in httpOnly cookie
     res.cookie('auth_token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: false, // Set to true in production with HTTPS
       sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
@@ -247,9 +302,22 @@ exports.register = async (req, res) => {
           : "User registered successfully",
       user: {
         email: user.email,
-        role: user.role,
+        password:user.password,
+        phone: user.phone,
+        organisation: user.organisation,
+        education: user.education,
+        consultingMethod: user.consultingMethod,
+        languages: user.languages,
+        fullSessionPrice: user.fullSessionPrice,
+        shortSessionPrice: user.shortSessionPrice,
+        videoConsulting: user.videoConsulting,
+        manageCallRouter: user.manageCallRouter,
+        profileImage: user.profileImage,
+        role : user.role,
         fullName: user.fullName,
-        specialization: user.specialization,
+        licenseNumber: user.licenseNumber,
+        majorSpecialization: user.majorSpecialization,
+        secondSpecialization: user.secondSpecialization,
       },
     });
 
@@ -315,10 +383,23 @@ exports.getCurrentUser = async (req, res) => {
       authenticated: true,
       user: {
         email: user.email,
-        role: user.role,
+        password:user.password,
+        phone: user.phone,
+        organisation: user.organisation,
+        education: user.education,
+        consultingMethod: user.consultingMethod,
+        languages: user.languages,
+        fullSessionPrice: user.fullSessionPrice,
+        shortSessionPrice: user.shortSessionPrice,
+        videoConsulting: user.videoConsulting,
+        manageCallRouter: user.manageCallRouter,
+        profileImage: user.profileImage,
+        role : user.role,
         fullName: user.fullName,
-        specialization: user.specialization,
-        profileImage: user.profileImage
+        licenseNumber: user.licenseNumber,
+        majorSpecialization: user.majorSpecialization,
+        secondSpecialization: user.secondSpecialization,
+        
       },
     });
   } catch (error) {

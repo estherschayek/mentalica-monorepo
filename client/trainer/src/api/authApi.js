@@ -12,57 +12,65 @@ const api = axios.create({
 export const authService = {
   // Request one-time password (OTP) via email
   async sendOtp(email) {
+    console.log('SEND OTP: Sending OTP for email:', email);
     try {
-      // Send OTP code to email
       const response = await api.post('/otp/send', { email });
+      console.log('SEND OTP: Response:', response.data);
       return response.data;
     } catch (error) {
-      console.error('SEND OTP ERROR:', error.response?.data);
+      console.error('SEND OTP ERROR:', error.response?.data || error.message);
       throw new Error(error.response?.data?.message || error.message || 'Failed to send OTP');
     }
   },
 
   // Verify OTP and log in
   async verifyOtp(email, code) {
+    console.log('VERIFY OTP: Verifying OTP for email:', email, 'with code:', code);
     try {
-      // Verify OTP code
       const response = await api.post('/otp/verify', { email, code });
+      console.log('VERIFY OTP: Response:', response.data);
       return response.data;
     } catch (error) {
-      console.error('VERIFY OTP ERROR:', error.response?.data);
+      console.error('VERIFY OTP ERROR:', error.response?.data || error.message);
       throw new Error(error.response?.data?.message || error.message || 'OTP verification failed');
     }
   },
 
   // Log in with email and password
   async loginWithPassword(email, password) {
+    console.log('LOGIN: Logging in with email:', email);
     try {
-      // Login with password
       const response = await api.post('/auth/login-therapist', { email, password });
+      console.log('LOGIN: Response:', response.data);
       return response.data;
     } catch (error) {
-      console.error('LOGIN ERROR:', error.response?.data);
+      console.error('LOGIN ERROR:', error.response?.data || error.message);
       throw new Error(error.response?.data?.message || error.message || 'Login failed');
     }
   },
 
   // Log out user
   async logout() {
+    console.log('LOGOUT: Logging out user');
     try {
       const response = await api.post('/auth/logout');
+      console.log('LOGOUT: Response:', response.data);
       return response.data;
     } catch (error) {
-      console.error('LOGOUT ERROR:', error.response?.data);
+      console.error('LOGOUT ERROR:', error.response?.data || error.message);
       throw new Error(error.response?.data?.message || error.message || 'Logout failed');
     }
   },
 
   // Check if user is authenticated (based on cookies)
   async checkAuth() {
+    console.log('CHECK AUTH: Checking authentication status');
     try {
       const response = await api.get('/auth/me');
+      console.log('CHECK AUTH: Response:', response.data);
       return response.data;
     } catch (error) {
+      console.error('CHECK AUTH ERROR:', error.response?.data || error.message);
       // If not authenticated, just return not authenticated
       return { success: false, authenticated: false };
     }
@@ -70,15 +78,16 @@ export const authService = {
 
   // Register new user
   async register(data) {
+    console.log('REGISTER: Registering user with data:', data);
     try {
-      // Register
       const response = await api.post('/auth/register', data);
+      console.log('REGISTER: Response:', response.data);
       return response.data;
     } catch (error) {
-      console.error('REGISTER ERROR:', error.response?.data);
+      console.error('REGISTER ERROR:', error.response?.data || error.message);
       throw new Error(error.response?.data?.message || error.message || 'Registration failed');
     }
-  }
+  },
 };
 
-export default api; 
+export default api;

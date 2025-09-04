@@ -32,6 +32,11 @@ const Dashboard = () => {
             <h3>{t('flowBuilder')}</h3>
             <p>{t('flowBuilderDesc')}</p>
           </Link>
+          
+          <Link to="/guidance-table" className={styles.navItem}>
+            <h3>{t('guidanceTable')}</h3>
+            <p>{t('guidanceTableDesc')}</p>
+          </Link>
         </main>
 
         <div className={styles.logoutSection}>

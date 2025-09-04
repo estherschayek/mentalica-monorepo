@@ -66,6 +66,21 @@ async function updateFlowService(flowId, updateData) {
     return updatedFlow;
 }
 
+async function getAllUserFlows(userId) {
+    if (!userId) throw new Error('חסר User ID');
+
+    // חיפוש כל ה-Flows לפי createdBy
+    const userFlows = await Flow.find({ createdBy: userId });
+
+    if (userFlows.length === 0) {
+        console.log(`לא נמצאו Flows עבור המשתמש ${userId}`);
+        return { message: 'לא נמצאו Flows עבור המשתמש', flows: [] };
+    }
+
+    console.log(`✅ נמצאו ${userFlows.length} Flows עבור המשתמש ${userId}`);
+    return { message: 'Flows נמצאו בהצלחה', flows: userFlows };
+}
+
 async function getAllFlowsService(page = 1, limit = 10) {
     const pageNum = Math.max(1, parseInt(page));
     const limitNum = Math.min(50, Math.max(1, parseInt(limit)));
@@ -170,6 +185,7 @@ module.exports = {
     createFlowService,
     getFlowService,
     updateFlowService,
+    getAllUserFlows,
     getAllFlowsService,
     deleteFlowService,
     validateActionsStructure,

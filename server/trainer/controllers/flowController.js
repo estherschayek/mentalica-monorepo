@@ -20,16 +20,23 @@ const searchFlows = async (req, res) => {
  */
 const createFlow = async (req, res) => {
   try {
-    const newFlow = await flowService.createFlowService(req.body);
+    // Extract user ID from req.user (populated by authentication middleware)
+    const userId = req.user._id;
+
+    // Add createdBy to the flow data
+    const flowData = {
+      ...req.body,
+      createdBy: userId
+    };
+    const newFlow = await flowService.createFlowService(flowData);
     res.status(201).json({ success: true, message: 'Flow נשמר בהצלחה', data: newFlow });
   } catch (error) {
     console.error('❌ שגיאה ביצירת Flow:', error.message);
     res.status(400).json({ success: false, error: error.message });
   }
 };
-
 /**
- * 📄 שליפת שיחה לפי ID
+ * 📄 שליפת שיחה לפי ID של השיחה
  */
 const getFlowById = async (req, res) => {
   try {
@@ -54,8 +61,9 @@ const updateFlow = async (req, res) => {
   }
 };
 
+
 /**
- * 🗑️ מחיקת שיחה
+ * 🗑️ מחיקת נתב  שיחה
  */
 const deleteFlow = async (req, res) => {
   try {
@@ -84,11 +92,81 @@ const getAllFlows = async (req, res) => {
   }
 };
 
+/**
+ * 🧠 שליפת כל  השיחות שיצר המשתמש
+ */
+const getFlowsByUser = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const result = await flowService.getAllUserFlows(userId);
+    res.status(200).json({ success: true, message: result.message, data: result.flows });
+  } catch (error) {
+    console.error('❌ שגיאה בשליפת שיחות המשתמש:', error.message);
+    res.status(500).json({ success: false, error: error.message });
+  }
+ }
+
+// 🧪 ולידציה של מבנה ה-Flow
+const validate = async (req, res) => {
+
+    try {
+      const flowData = req.body;
+  
+      if (!flowData.name || !flowData.description || !flowData.audience || !flowData.topic || !flowData.subTopic) {
+        return res.status(400).json({
+          success: false,
+          error: 'חסרים שדות חובה: name, description, audience, topic, subTopic'
+        });
+      }
+  
+      if (!flowData.id) {
+        flowData.id = "validation-temp-" + Date.now();
+      }
+  
+      if (!Array.isArray(flowData.actions)) {
+        return res.status(400).json({
+          success: false,
+          error: 'חסר מערך actions'
+        });
+      }
+  
+      flowService.validateActionsStructure(flowData.actions);
+      flowService.validateHybridStructure(flowData.actions);
+  
+      const choiceActions = flowData.actions.filter(a => a.type === 'choice');
+      const totalBranchActions = choiceActions.reduce((count, choice) => {
+        if (choice.branches) {
+          return count + Object.values(choice.branches).reduce((branchCount, branch) => {
+            return branchCount + (Array.isArray(branch) ? branch.length : 0);
+          }, 0);
+        }
+        return count;
+      }, 0);
+  
+      res.status(200).json({
+        success: true,
+        message: 'מבנה ה-Flow תקין',
+        details: {
+          totalActions: flowData.actions.length,
+          choiceActions: choiceActions.length,
+          totalBranchActions,
+          structureType: totalBranchActions > 0 ? 'hybrid' : 'linear'
+        }
+      });
+    } catch (error) {
+      console.error('❌ שגיאה בולידציה:', error.message);
+      res.status(400).json({ success: false, error: error.message });
+    }
+  }
+
+
 module.exports = {
   searchFlows,
   createFlow,
   getFlowById,
   updateFlow,
   deleteFlow,
-  getAllFlows
+  getAllFlows,
+  getFlowsByUser,
+  validate
 };

@@ -1,0 +1,140 @@
+@import '../../styles/abstracts/vars';
+
+.chatActionsRenderer {
+  width: 100%;
+  margin: 1rem 0;
+  transition: all 0.3s ease;
+  
+  &.animate {
+    animation: messageAppear 0.3s ease-in-out;
+  }
+}
+
+@keyframes messageAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateY(-2px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+// Typing indicator
+.typingContainer {
+  display: flex;
+  justify-content: flex-end; // Use flex-end for left alignment in RTL
+  width: 100%;
+  margin: 8px 0;
+}
+
+.typingBubble {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  background-color: $bg-secondary;
+  border-radius: $border-radius-xl $border-radius-xl $border-radius-xl $border-radius-sm;
+  max-width: 80px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.typingDots {
+  display: flex;
+  gap: 3px;
+  
+  span {
+    width: 6px;
+    height: 6px;
+    background-color: $text-secondary;
+    border-radius: 50%;
+    animation: typingDot 1.4s infinite ease-in-out;
+    
+    &:nth-child(1) { animation-delay: -0.32s; }
+    &:nth-child(2) { animation-delay: -0.16s; }
+    &:nth-child(3) { animation-delay: 0s; }
+  }
+}
+
+@keyframes typingDot {
+  0%, 80%, 100% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.messageAction,
+.choiceAction,
+.fileUploadAction,
+.imageUploadAction,
+.openQuestionAction,
+.linkAction,
+.chatGPTAction,
+.endConversationAction,
+.linkToExistingConversationAction,
+.unknownAction {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid #e0e0e0;
+  background-color: #fafafa;
+}
+
+.messageAction {
+  background-color: #e3f2fd;
+  border-color: #2196f3;
+}
+
+.choiceAction {
+  background-color: #f3e5f5;
+  border-color: #9c27b0;
+}
+
+.fileUploadAction {
+  background-color: #e8f5e8;
+  border-color: #4caf50;
+}
+
+// .imageUploadAction {
+//   background-color: #fff3e0;
+//   border-color: #ff9800;
+// }
+
+.openQuestionAction {
+  background-color: #fce4ec;
+  border-color: #e91e63;
+}
+
+.linkAction {
+  background-color: #e0f2f1;
+  border-color: #009688;
+}
+
+.chatGPTAction {
+  background-color: #f1f8e9;
+  border-color: #8bc34a;
+}
+
+.endConversationAction {
+  background-color: #ffebee;
+  border-color: #f44336;
+}
+
+.linkToExistingConversationAction {
+  background-color: #e8eaf6;
+  border-color: #3f51b5;
+}
+
+.unknownAction {
+  background-color: #f5f5f5;
+  border-color: #9e9e9e;
+} 

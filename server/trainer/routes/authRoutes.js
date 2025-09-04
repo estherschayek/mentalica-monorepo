@@ -3,11 +3,13 @@ const express = require("express");
 const router = express.Router();
 const authController = require("../controllers/authController");
 const authMiddleware = require("../../commonServer/middleware/authMiddleware");
+const upload = require("../../commonServer/middleware/uploadMiddleware");
+
 
 // Check if user exists
 router.post("/check-user", authController.checkUserExists);
 // Register new user
-router.post("/register", authController.register);
+router.post("/register",upload.single("profileImage"), authController.register);
 // Login therapist
 router.post("/login-therapist", authController.loginTherapist);
 // Logout user

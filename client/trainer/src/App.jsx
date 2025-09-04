@@ -8,6 +8,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 import Profile from './pages/Profile';
+import GuidanceTable from './pages/GuidanceTable/Index';
 
 const App = () => {
   return (
@@ -26,6 +27,7 @@ const App = () => {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="home" element={<Home />} />
           <Route path="flow-builder" element={<FlowBuilder />} />
+          <Route path="guidance-table" element={<GuidanceTable />} />
           <Route path="tests/*" element={<Tests />} />
           <Route path="profile" element={<Profile />} />
         </Route>

@@ -2,6 +2,56 @@ version: "3.9"
 
 services:
 
+ # Marketing client 
+#  (כולל Trainer + AI Agent) && NGINX
+
+  client-nginx-mentalica:
+    build:
+     context: ./client
+     dockerfile: marketing/Dockerfile
+    container_name: client-nginx-mentalica
+    env_file:
+      - ./client/trainer/.env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - client-dist:/usr/share/nginx/html
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/www/certbot
+    depends_on:
+      - server-trainer
+      - server-agent
+      # - server-video
+    restart: always
+    networks:
+      - app-net
+
+# Certbot – מתקין ומחדש SSL
+  certbot:
+    depends_on:
+      - client-nginx-mentalica
+
+    image: certbot/certbot
+    container_name: certbot
+    volumes:
+      - client-dist:/usr/share/nginx/html 
+      - certbot-etc:/etc/letsencrypt
+      - certbot-var:/var/www/certbot
+    entrypoint: >
+      sh -c "trap exit TERM;
+             while :; do sleep 12h & wait $${!};
+             certbot renew --webroot -w /usr/share/nginx/html; done"
+    command: > 
+      while [ ! -d /usr/share/nginx/html ]; do
+          echo "Waiting for /usr/share/nginx/html..."
+      sleep 2
+      done
+      certbot certonly --webroot -w /usr/share/nginx/html -d example.com
+    networks:
+      - app-net
+    restart: always
+
 # SERVER
   weaviate:
     image: semitechnologies/weaviate:1.21.2
@@ -38,7 +88,7 @@ services:
       - app-net
 
   # TRAINER  
-  server:
+  server-trainer:
     build:
       context: ./server
       dockerfile: trainer/Dockerfile
@@ -54,32 +104,32 @@ services:
       - "3000:3000"
     restart: always
     networks:
-      - app-net  
+      - app-net 
 
- # Marketing client (כולל Trainer + AI Agent) 
-
-  client:
-    build:
-     context: ./client
-     dockerfile: marketing/Dockerfile
-    container_name: client-mentalica
-    env_file:
-      - ./client/trainer/.env
-    ports:
-      - "80:80"
-    depends_on:
-      - server
-      - server-agent
-    restart: always
-    networks:
-      - app-net
+# VIDEO
+  # server-video:
+  #   build: ./server/video
+  #   container_name: server-video
+  #   env_file:
+  #     - ./server/video/.env
+  #   environment:
+  #     - NODE_ENV=production
+  #     - PORT=3002
+  #   ports:
+  #     - "3002:3002"
+  #   restart: always
+  #   networks:
+  #     - app-net 
 
 networks:
     app-net:
       driver: bridge
 
 volumes:
+  client-dist:
   weaviate_data:
+  certbot-etc:
+  certbot-var:
 
 
 
