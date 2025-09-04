@@ -22,16 +22,18 @@ const SignUp = ({ onToggleForm }) => {
         lastName: '',
         phone: '',
         email: '',
-        // Professional Details
-        academicDegree: '',
+        password: '',
+        // Professional Details - aligned with server model
+        organisation: '',
         education: '',
-        experience: '',
-        primaryExpertise: '',
-        secondaryExpertise: [],
+        licenseNumber: '',
+        majorSpecialization: '',
+        secondSpecialization: [], // This will be an array for multi-select UI
         consultingMethod: '',
-        languages: [],
+        languages: [], // This will be an array for multi-select UI
+        fullSessionPrice: '',
+        shortSessionPrice: '',
         videoConsulting: false,
-        chatDataPermission: false,
         profileImage: null
     });
 
@@ -76,7 +78,7 @@ const SignUp = ({ onToggleForm }) => {
         formData.lastName.trim() &&
         formData.phone.trim() &&
         formData.email.trim() &&
-        formData.password &&
+        formData.password && // Added password validation
         !passwordError;
 
     const handleInputChange = (field, value) => {
@@ -96,19 +98,19 @@ const SignUp = ({ onToggleForm }) => {
         }
     };
 
-    const handleSecondaryExpertise = (expertise) => {
-        if (!formData.secondaryExpertise.includes(expertise) && formData.secondaryExpertise.length < 3) {
+    const handleSecondSpecialization = (specialization) => {
+        if (!formData.secondSpecialization.includes(specialization) && formData.secondSpecialization.length < 3) {
             setFormData(prev => ({
                 ...prev,
-                secondaryExpertise: [...prev.secondaryExpertise, expertise]
+                secondSpecialization: [...prev.secondSpecialization, specialization]
             }));
         }
     };
 
-    const removeSecondaryExpertise = (expertiseToRemove) => {
+    const removeSecondSpecialization = (specializationToRemove) => {
         setFormData(prev => ({
             ...prev,
-            secondaryExpertise: prev.secondaryExpertise.filter(exp => exp !== expertiseToRemove)
+            secondSpecialization: prev.secondSpecialization.filter(spec => spec !== specializationToRemove)
         }));
     };
 
@@ -153,43 +155,28 @@ const SignUp = ({ onToggleForm }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            // TODO: CRITICAL - Update server endpoint, DB model, and API to support all therapist fields
-            // Currently only sending basic fields, but form collects much more data:
-            // Missing fields: phone, organization, education, secondaryExpertise, consultingMethod, 
-            // languages, fullSessionPrice, shortSessionPrice, videoConsulting, chatDataPermission
-            // 
-            // Server changes needed:
-            // 1. Update /auth/register endpoint to accept all therapist fields
-            // 2. Update DB model/schema to store all therapist data
-            // 3. Update /auth/me endpoint to return all therapist data
-            // 4. Update Profile page to display all fields
-            
-            // Build data object for server
+            // Build data object for server, ensuring field names match the server model
             const data = {
                 email: formData.email,
-                password: formData.password, // required
+                password: formData.password,
                 role: 'therapist',
-                fullName: formData.firstName + ' ' + formData.lastName,
-                specialization: formData.primaryExpertise
+                fullName: `${formData.firstName} ${formData.lastName}`,
+                phone: formData.phone,
+                organisation: formData.organisation,
+                education: formData.education,
+                licenseNumber: formData.licenseNumber,
+                consultingMethod: formData.consultingMethod,
+                languages: formData.languages, // Server expects an array of strings
+                fullSessionPrice: formData.fullSessionPrice,
+                shortSessionPrice: formData.shortSessionPrice,
+                videoConsulting: formData.videoConsulting,
+                majorSpecialization: formData.majorSpecialization,
+                secondSpecialization: formData.secondSpecialization.join(', '), // Server expects a string
             };
-            if (formData.licenseNumber) {
-                data.licenseNumber = formData.licenseNumber;
-            }
+            
             if (imageUrl) {
                 data.profileImage = imageUrl;
             }
-            
-            // TODO: Add these fields once server supports them:
-            // data.phone = formData.phone;
-            // data.organization = formData.organization;
-            // data.education = formData.education;
-            // data.secondaryExpertise = formData.secondaryExpertise;
-            // data.consultingMethod = formData.consultingMethod;
-            // data.languages = formData.languages;
-            // data.fullSessionPrice = formData.fullSessionPrice;
-            // data.shortSessionPrice = formData.shortSessionPrice;
-            // data.videoConsulting = formData.videoConsulting;
-            // data.chatDataPermission = formData.chatDataPermission;
             
             console.log('REGISTER DATA', data);
             // Send registration request
@@ -270,6 +257,7 @@ const SignUp = ({ onToggleForm }) => {
                             value={formData.password || ''}
                             onChange={handleInputChange}
                             name="password"
+                            placeholder="לפחות אות גדולה אחת ו-2 מספרים" // Added password requirements in placeholder
                             required
                             rightElement={
                                 <button
@@ -287,9 +275,9 @@ const SignUp = ({ onToggleForm }) => {
                         <Input
                             isDropdown
                             label={t('organization')}
-                            value={formData.organization}
+                            value={formData.organisation} // TODO: Server has typo 'organisation' instead of 'organization' - fix in server
                             onChange={handleInputChange}
-                            name="organization"
+                            name="organisation" // TODO: Server has typo 'organisation' instead of 'organization' - fix in server
                             options={[
                                 t('organizations.israeliConsultants'),
                                 t('organizations.israeliCoaches'),
@@ -323,13 +311,23 @@ const SignUp = ({ onToggleForm }) => {
                         />
 
                         <Input
-                            isDropdown
-                            label={t('primaryExpertise')}
-                            value={formData.primaryExpertise}
+                            type="text"
+                            label={t('licenseNumber')}
+                            value={formData.licenseNumber}
                             onChange={handleInputChange}
-                            name="primaryExpertise"
+                            name="licenseNumber"
+                            placeholder="מספר רישיון מקצועי"
+                            required
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('majorSpecialization')}
+                            value={formData.majorSpecialization}
+                            onChange={handleInputChange}
+                            name="majorSpecialization"
                             options={expertiseOptions}
-                            placeholder={t('selectPrimaryExpertise')}
+                            placeholder={t('selectMajorSpecialization')}
                             icon={circleIcon}
                             required
                         />
@@ -338,15 +336,15 @@ const SignUp = ({ onToggleForm }) => {
                             isDropdown
                             label={t('secondaryExpertise')}
                             value=""
-                            onChange={(name, value) => handleSecondaryExpertise(value)}
-                            name="secondaryExpertise"
+                            onChange={(name, value) => handleSecondSpecialization(value)}
+                            name="secondSpecialization"
                             options={expertiseOptions}
-                            placeholder={t('selectSecondaryExpertise')}
+                            placeholder={t('selectSecondarySpecialization')}
                             icon={circleIcon}
                         />
                         <div className={styles.tags}>
-                            {formData.secondaryExpertise.map((expertise, index) => (
-                                <span key={index} className={styles.tag} onClick={() => removeSecondaryExpertise(expertise)}>
+                            {formData.secondSpecialization.map((expertise, index) => (
+                                <span key={index} className={styles.tag} onClick={() => removeSecondSpecialization(expertise)}>
                                     {expertise}
                                 </span>
                             ))}
@@ -406,15 +404,6 @@ const SignUp = ({ onToggleForm }) => {
                             checked={formData.videoConsulting}
                             onChange={handleInputChange}
                             name="videoConsulting"
-                        />
-
-                        <Input
-                            type="checkbox"
-                            label={t('chatDataPermission')}
-                            checked={formData.chatDataPermission}
-                            onChange={handleInputChange}
-                            name="chatDataPermission"
-                            tooltip={t('chatDataPermissionTooltip')}
                         />
 
                         <FileUpload
