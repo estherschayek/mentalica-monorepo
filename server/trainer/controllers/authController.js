@@ -3,7 +3,11 @@ const User = require("../../commonServer/models/User");
 const mongoose = require("mongoose"); 
 const jwt = require("jsonwebtoken");
 const sendMail = require("../../commonServer/utils/mailer");
-const { therapistSchema, userSchema } = require("../../../shared/validationSchemas/usersSchemas");
+const path = require("path");
+// Docker: shared היא אחות של trainer → ../../
+// Local: shared היא בתיקיית האב → ../../..
+const sharedPath = path.join(__dirname, "../../shared/validationSchemas/usersSchemas");
+const { therapistSchema, userSchema } = require(path.join(sharedPath));
 
 // Check if user exists by email
 exports.checkUserExists = async (req, res) => {
