@@ -35,7 +35,7 @@ const userSchema = new mongoose.Schema({
     trim: true,
     validate: {
       validator: function (v) {
-        return /^\+?[1-9]\d{1,14}$/.test(v); // E.164 format
+        return /^(?:\+972\d{8,9}|05\d{8})$/.test(v);
       },
       message: "Invalid phone number format",
     },
