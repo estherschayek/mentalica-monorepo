@@ -123,10 +123,24 @@ export async function createNewConversation(userId, title = null) {
             status: 'active',
             messages: [],
             summary: {
+                // תקציר השיחה
                 dominantEmotion: null,
                 mainTopics: [],
                 keyInsights: [],
-                messageCount: 0
+                messageCount: 0,
+
+                // רקע על הבעיה הספציפית בשיחה זו
+                currentIssue: {
+                    primaryProblem: "",
+                    problemDuration: null,
+                    severity: null,
+                    triggers: [],
+                    copingStrategies: [],
+                    previousTreatments: [],
+                    goals: [],
+                    progressMarkers: [],
+                    sessionBackground: ""
+                }
             },
             metadata: {
                 totalProcessingTime: 0,
@@ -384,12 +398,33 @@ export async function getUserProfile(userId) {
                 userId,
                 createdAt: new Date(),
                 profile: {
+                    // נתונים טכניים
                     totalConversations: 0,
                     totalMessages: 0,
-                    dominantEmotions: [],
-                    chronicTopics: [],
-                    therapeuticProgress: "",
-                    lastActive: new Date()
+                    lastActive: new Date(),
+
+                    // מידע אישי כללי
+                    personalInfo: {
+                        age: null,
+                        maritalStatus: null,
+                        occupation: null,
+                        location: null,
+                        hasChildren: null,
+                        livingArrangement: null,
+                        backgroundNotes: ""
+                    },
+
+                    // מעקב טיפולי כללי
+                    therapeuticTracking: {
+                        dominantEmotions: [],
+                        chronicTopics: [],
+                        therapeuticProgress: "",
+                        emotionalPatterns: [],
+                        behavioralChanges: [],
+                        cognitiveShifts: [],
+                        relationshipDynamics: [],
+                        lifeEvents: []
+                    }
                 },
                 conversationHistory: [],
                 preferences: {
