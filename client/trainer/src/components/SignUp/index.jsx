@@ -470,13 +470,7 @@ import eyeOpen from '../../assets/eyeOpen.svg';
 import eyeClosed from '../../assets/eyeClosed.svg';
 import { uploadService } from '../../api/uploadApi';
 import { authService } from '../../api/authApi';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-import {userSchema} from path.join(__dirname,'../../../../../shared/validationSchemas/usersSchemas');
+import {userSchema, therapistSchema} from '@shared/validationSchemas/usersSchemas';
 
 const SignUp = ({ onToggleForm }) => {
   const [showPassword, setShowPassword] = useState(false);

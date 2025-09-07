@@ -26,6 +26,8 @@ RUN cd marketing && npm run build
 # --- Build Trainer ---
 COPY ./trainer/package*.json ./trainer/
 RUN cd trainer && npm install
+# --- העתקת קבצים משותפים
+COPY shared ./shared
 COPY ./trainer ./trainer
 RUN cd trainer && npm run build
 
@@ -35,7 +37,6 @@ RUN cd ai-agent-gen && npm install
 COPY ./ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
 
-COPY shared ./shared
 
 # --- Build Video ---
 # COPY ./video/package*.json ./video/
