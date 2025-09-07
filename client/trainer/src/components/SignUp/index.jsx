@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import DropDown from '../DropDown';
 import Input from '../Input';
@@ -155,7 +155,7 @@ const SignUp = ({ onToggleForm }) => {
     useEffect(() => {
         console.log('UPDATED FORM DATA', formData);
       }, [formData]);
-      
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
