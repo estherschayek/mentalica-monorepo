@@ -470,7 +470,7 @@ import eyeOpen from '../../assets/eyeOpen.svg';
 import eyeClosed from '../../assets/eyeClosed.svg';
 import { uploadService } from '../../api/uploadApi';
 import { authService } from '../../api/authApi';
-import schemas from '@shared/validationSchemas/usersSchemas';
+import * as schemas from '@shared/validationSchemas/usersSchemas';
 
 
 const SignUp = ({ onToggleForm }) => {
