@@ -26,6 +26,7 @@ const SignUp = ({ onToggleForm }) => {
         // Professional Details - aligned with server model
         organisation: '',
         education: '',
+        yearsOfExperience: '', 
         licenseNumber: '',
         majorSpecialization: '',
         secondSpecialization: [], // This will be an array for multi-select UI
@@ -82,9 +83,15 @@ const SignUp = ({ onToggleForm }) => {
         !passwordError;
 
     const handleInputChange = (field, value) => {
+    let newValue = value;
+          // המרה למספר בשדות מחירים
+    if (field === "fullSessionPrice" || field === "shortSessionPrice" || field === "yearsOfExperience") {
+        newValue = Number(value);
+    }
+
         setFormData(prev => ({
             ...prev,
-            [field]: value
+            [field]: newValue
         }));
         if (field === 'password') {
             // Simple client-side validation for tooltip
@@ -313,6 +320,15 @@ const SignUp = ({ onToggleForm }) => {
                             value={formData.education}
                             onChange={handleInputChange}
                             name="education"
+                            required
+                        />
+
+                        <Input
+                            type="text"
+                            label={t('yearsOfExperience')}
+                            value={formData.yearsOfExperience}
+                            onChange={handleInputChange}
+                            name="yearsOfExperience"
                             required
                         />
 
