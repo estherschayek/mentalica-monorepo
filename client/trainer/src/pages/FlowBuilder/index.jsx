@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { v4 as uuid } from 'uuid';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
-import Input from '../../components/Input';
+import Input from '../../../../commonClient/components/Input';
 import ActionRenderer from '../../components/ActionRenderer/Index';
 import SubHeader from '../../components/SubHeader';
 import NavigationSidebar from '../../components/NavigationSidebar';
-import divider from '../../assets/dividerPointer.svg';
-import sideBar from '../../assets/sideBar.svg';
-import circleIcon from "../../assets/circle.svg"
+import divider from '../../../../commonClient/assets/dividerPointer.svg';
+import sideBar from '../../../../commonClient/assets/sideBar.svg';
+import circleIcon from "../../../../commonClient/assets/circle.svg"
 import { useFlowActions } from '../../actions/useFlowActions';
 import AddNewFlow from '../../components/AddNewFlow';
 

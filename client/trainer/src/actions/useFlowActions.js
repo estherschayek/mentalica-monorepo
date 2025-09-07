@@ -1,7 +1,7 @@
 // 🪝 Hook לניהול Actions של Flow
 
 import { useState, useTransition } from 'react';
-import { flowService } from '../api/flowApi';
+import { flowService } from '../../../commonClient/api/flowApi';
 
 export const useFlowActions = () => {
   const [isPending, startTransition] = useTransition();

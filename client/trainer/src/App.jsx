@@ -3,7 +3,7 @@ import Layout from './components/Layout/Layout';
 import Home from './pages/Home/Home';
 import FlowBuilder from './pages/FlowBuilder';
 import Tests from './pages/Test';
-import './styles/main.scss';
+import '../../commonClient/styles/main.scss';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import ProtectedRoute from './components/ProtectedRoute';

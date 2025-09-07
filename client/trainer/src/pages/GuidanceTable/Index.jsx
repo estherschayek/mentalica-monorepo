@@ -4,7 +4,7 @@ import RulesTable from '../../components/RulesTable';
 import ConversationsList from '../../components/ConversationsList';
 import styles from './style.module.scss';
 import ActionBar from '../../components/ActionBar';
-import Button from '../../components/Button/Button';
+import Button from '../../../../commonClient/components/Button/Button';
 
 // TODO: Create API service for guidance rules (CRUD operations)
 // TODO: Add error handling and user feedback system

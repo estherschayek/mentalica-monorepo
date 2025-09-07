@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import DropDown from '../DropDown';
-import Input from '../Input';
+import DropDown from '../../../../commonClient/components/DropDown';
+import Input from '../../../../commonClient/components/Input';
 import styles from './style.module.scss';
-import circleIcon from '../../assets/circle.svg';
-import uploadIcon from '../../assets/uploadIcon.svg';
-import TextWithLink from '../TextWithLink';
-import { authService } from '../../api/authApi';
-import Button from '../Button/Button';
-import eyeOpen from '../../assets/eyeOpen.svg';
-import eyeClosed from '../../assets/eyeClosed.svg';
-import FileUpload from '../FileUpload';
-import { uploadService } from '../../api/uploadApi';
+import circleIcon from '../../../../commonClient/assets/circle.svg';
+import uploadIcon from '../../../../commonClient/assets/uploadIcon.svg';
+import TextWithLink from '../../../../commonClient/components/TextWithLink';
+import { authService } from '../../../../commonClient/api/authApi';
+import Button from '../../../../commonClient/components/Button/Button';
+import eyeOpen from '../../../../commonClient/assets/eyeOpen.svg';
+import eyeClosed from '../../../../commonClient/assets/eyeClosed.svg';
+import FileUpload from '../../../../commonClient/components/FileUpload';
+import { uploadService } from '../../../../commonClient/api/uploadApi';
 
 const SignUp = ({ onToggleForm }) => {
     const { t } = useTranslation();

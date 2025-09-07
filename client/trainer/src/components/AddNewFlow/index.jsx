@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import DropDown from '../DropDown';
-import Input from '../Input';
-import Button from '../Button/Button';
+import DropDown from '../../../../commonClient/components/DropDown';
+import Input from '../../../../commonClient/components/Input';
+import Button from '../../../../commonClient/components/Button/Button';
 import styles from './style.module.scss';
-import circleIcon from '../../assets/circle.svg';
+import circleIcon from '../../../../commonClient/assets/circle.svg';
 import { useFlowActions } from '../../actions/useFlowActions';
-import Tooltip from '../Tooltip';
+import Tooltip from '../../../../commonClient/components/Tooltip';
 
 const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
     const { t } = useTranslation();

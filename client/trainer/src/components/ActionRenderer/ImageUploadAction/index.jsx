@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Input from '../../Input';
-import Button from '../../Button/Button';
-import FileUpload from '../../FileUpload';
-import { uploadService } from '../../../api/uploadApi';
+import Input from '../../../../../commonClient/components/Input';
+import Button from '../../../../../commonClient/components/Button/Button';
+import FileUpload from '../../../../../commonClient/components/FileUpload';
+import { uploadService } from '../../../../../commonClient/api/uploadApi';
 import styles from './style.module.scss';
 
 // TODO: Modify the whole style of this component

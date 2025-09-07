@@ -1,5 +1,5 @@
-@use '../../styles/abstracts/vars' as *;
-@use '../../styles/abstracts/mixins' as *;
+@use '../../../../commonClient/styles/abstracts/vars' as *;
+@use '../../../../commonClient/styles/abstracts/mixins' as *;
 
 .layout {
     min-height: 100vh;
