@@ -90,7 +90,7 @@ services:
   # TRAINER  
   server-trainer:
     build:
-      context: ./mentalica-monorepo
+      context: ./
       dockerfile: server/trainer/Dockerfile
     container_name: server-trainer
     env_file:
