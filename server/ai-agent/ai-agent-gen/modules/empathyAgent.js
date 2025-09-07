@@ -281,14 +281,8 @@ async function getUserPersonalContext(userId, currentConversationId = null) {
             context += `\n`;
         }
 
-        // שיחות אחרונות (תקציר)
-        if (conversations.length > 0) {
-            context += `📚 תקציר שיחות אחרונות:\n`;
-            conversations.slice(0, 3).forEach((conv, index) => {
-                const date = new Date(conv.lastAccessedAt).toLocaleDateString('he-IL');
-                context += `${index + 1}. ${conv.title} (${date}) - ${conv.summary.messageCount} הודעות, רגש: ${conv.summary.dominantEmotion || 'לא זוהה'}\n`;
-            });
-        }
+        // הערה: תקציר שיחות קודמות יועבר בנפרד בפרמטר lastConversationsSummary
+        // כדי למנוע כפילויות, לא נכלול אותו כאן
 
         return context;
     } catch (error) {
@@ -299,6 +293,8 @@ async function getUserPersonalContext(userId, currentConversationId = null) {
 
 // פונקציה מתקדמת לניתוח רגש עם GPT-4o + Advanced Local Analysis
 async function analyzeEmotion(message) {
+    console.log('[analyzeEmotion] מתחיל ניתוח רגש להודעה:', message ? `"${message.substring(0, 50)}..."` : 'NULL');
+
     const emotionPrompt = `נתח בעומק את הרגש והנושאים בהודעה הבאה:
 "${message}"
 
@@ -314,17 +310,19 @@ async function analyzeEmotion(message) {
 }`;
 
     try {
-        console.log("🤖 מנסה ניתוח רגש עם GPT-4o...");
+        console.log("[analyzeEmotion] 🤖 מנסה ניתוח רגש עם GPT-4o...");
         const response = await llm.call([
             new HumanMessage(emotionPrompt)
         ]);
 
         // חילוץ JSON מהתגובה
         const content = response.content;
+        console.log('[analyzeEmotion] תגובה גולמית מה-AI:', content ? content.substring(0, 200) + '...' : 'NULL');
         const jsonMatch = content.match(/\{[\s\S]*\}/);
 
         if (jsonMatch) {
             const analysis = JSON.parse(jsonMatch[0]);
+            console.log('[analyzeEmotion] JSON שחולץ בהצלחה:', JSON.stringify(analysis, null, 2));
 
             // וולידציה ותיקון אם נדרש
             const gptResult = {
@@ -337,6 +335,8 @@ async function analyzeEmotion(message) {
                 confidence: typeof analysis.confidence === 'number' ? analysis.confidence : 0.7,
                 source: 'gpt-4o'
             };
+
+            console.log('[analyzeEmotion] תוצאה סופית:', JSON.stringify(gptResult, null, 2));
 
             console.log(`✅ GPT-4o ניתוח הצליח: ${gptResult.dominant_emotion} (${gptResult.confidence})`);
             return gptResult;
@@ -499,10 +499,15 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         }
 
         // שלב 2: ניתוח רגשי
+        console.log('[AGENT] מתחיל ניתוח רגשי...');
         const emotionAnalysis = await analyzeEmotion(userMessage);
+        console.log('[AGENT] ניתוח רגשי הושלם:', emotionAnalysis ? `רגש: ${emotionAnalysis.dominant_emotion}, נושאים: ${emotionAnalysis.topics ? emotionAnalysis.topics.join(',') : 'ללא'}` : 'NULL');
 
         // שלב 3: קבלת קונטקסט אישי, תקציר שיחות קודמות, וכל השיחה הנוכחית
+        console.log('[AGENT] מתחיל לבנות קונטקסט אישי...');
         const personalContext = await getUserPersonalContext(userId, currentConversationId);
+        console.log('[AGENT] personalContext נבנה, אורך:', personalContext ? personalContext.length : 0);
+
         const knowledgeSearch = await emotionAwareSearch(
             userMessage,
             emotionAnalysis.dominant_emotion,
@@ -511,14 +516,52 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         );
         const professionalContext = generateKnowledgeSummary(knowledgeSearch);
 
-        // שלב 3.1: תקציר שיחות קודמות (לסוכן)
+        // שלב 3.1: תקציר שיחות קודמות (לסוכן) - תקציר מלא ועשיר
+        console.log('[AGENT] מתחיל לבנות תקציר שיחות קודמות...');
         const lastConversations = await getUserConversations(userId, 3);
-        const lastConversationsSummary = lastConversations && lastConversations.length > 0
-            ? lastConversations.map((conv, idx) => `${idx + 1}. ${conv.title} (${new Date(conv.lastAccessedAt).toLocaleDateString('he-IL')}) - ${conv.summary.messageCount} הודעות, רגש: ${conv.summary.dominantEmotion || 'לא זוהה'}`).join('\n')
-            : '';
+        let lastConversationsSummary = '';
+
+        if (lastConversations && lastConversations.length > 0) {
+            lastConversationsSummary = lastConversations.map((conv, idx) => {
+                const date = new Date(conv.lastAccessedAt).toLocaleDateString('he-IL');
+                const summary = conv.summary;
+
+                let convSummary = `${idx + 1}. שיחה מ-${date}:\n`;
+                convSummary += `   כותרת: ${summary.title || conv.title || 'ללא כותרת'}\n`;
+                convSummary += `   נושא מרכזי: ${summary.mainTopic || 'לא צוין'}\n`;
+                convSummary += `   רגש דומיננטי: ${summary.dominantEmotion || 'לא זוהה'}\n`;
+                convSummary += `   מספר הודעות: ${summary.messageCount || 0}\n`;
+
+                if (summary.collectedInfo && summary.collectedInfo.trim()) {
+                    convSummary += `   מידע שנאסף: ${summary.collectedInfo}\n`;
+                }
+
+                if (summary.keyInsights && summary.keyInsights.length > 0) {
+                    convSummary += `   תובנות מפתח: ${summary.keyInsights.join(', ')}\n`;
+                }
+
+                if (summary.advice && summary.advice.trim()) {
+                    convSummary += `   ייעוץ שניתן: ${summary.advice}\n`;
+                }
+
+                if (summary.currentIssue && summary.currentIssue.primaryProblem) {
+                    convSummary += `   בעיה עיקרית: ${summary.currentIssue.primaryProblem}\n`;
+                    if (summary.currentIssue.triggers && summary.currentIssue.triggers.length > 0) {
+                        convSummary += `   טריגרים: ${summary.currentIssue.triggers.join(', ')}\n`;
+                    }
+                }
+
+                return convSummary;
+            }).join('\n');
+        } else {
+            lastConversationsSummary = 'אין שיחות קודמות';
+        }
+
+        console.log('[AGENT] lastConversationsSummary נבנה, אורך:', lastConversationsSummary ? lastConversationsSummary.length : 0);
 
         // שלב 3.2: כל השיחה הנוכחית (אם זו המשך שיחה)
         const currentConversationMessages = conversation && conversation.messages ? conversation.messages : [];
+        console.log('[AGENT] currentConversationMessages נבנה, מספר הודעות:', currentConversationMessages.length);
 
         // שלב 4: זיהוי שלב השיחה (Listener/Investigator/Advisor) - כולל רצף שלבים
         // נבנה אובייקט הודעה מלא עבור getConversationStep
@@ -552,6 +595,15 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         // הערה: כל סוכן מקבל את כל הקונטקסט, ומשתמש בו לפי שיקול דעתו בלבד
         // לוג שלב שיחה
         console.log(`[AGENT] שלב שיחה: ${conversationStep} (userId: ${userId})`);
+
+        // לוג נתונים שנשלחים לסוכן
+        console.log('[AGENT] נתונים שנשלחים לסוכן:');
+        console.log('- userMessage:', userMessage ? `"${userMessage.substring(0, 50)}..."` : 'NULL');
+        console.log('- emotionAnalysis:', emotionAnalysis ? `רגש: ${emotionAnalysis.dominant_emotion}, נושאים: ${emotionAnalysis.topics ? emotionAnalysis.topics.join(',') : 'NULL'}` : 'NULL');
+        console.log('- personalContext length:', personalContext ? personalContext.length : 0);
+        console.log('- lastConversationsSummary length:', lastConversationsSummary ? lastConversationsSummary.length : 0);
+        console.log('- currentConversationMessages count:', currentConversationMessages ? currentConversationMessages.length : 0);
+
         let agentResponse = '';
         switch (conversationStep) {
             case 'listener':
@@ -656,11 +708,32 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         await updateConversationSummary(currentConversationId, summaryObj);
 
         // עדכון פרופיל משתמש
+        const currentProfile = await getUserProfile(userId);
+        const currentTotalMessages = currentProfile.profile.totalMessages || 0;
+        const currentTotalConversations = currentProfile.profile.totalConversations || 0;
+
+        console.log('[AGENT] עדכון פרופיל - לפני:', {
+            currentTotalMessages,
+            currentTotalConversations,
+            isNewConversation
+        });
+
+        // נספור את השיחות בפועל במקום להסתמך על המונה
+        const actualConversations = await getUserConversations(userId, 100); // נביא את כל השיחות
+        const actualConversationCount = actualConversations ? actualConversations.length : 0;
+
         await updateUserProfile(userId, {
-            totalMessages: (await getUserProfile(userId)).profile.totalMessages + 2,
+            totalMessages: currentTotalMessages + 2,
+            totalConversations: Math.max(actualConversationCount, currentTotalConversations + (isNewConversation ? 1 : 0)),
             lastActive: new Date(),
-            dominantEmotions: [emotionAnalysis.dominant_emotion],
-            chronicTopics: emotionAnalysis.topics
+            'therapeuticTracking.dominantEmotions': [emotionAnalysis.dominant_emotion],
+            'therapeuticTracking.chronicTopics': emotionAnalysis.topics
+        });
+
+        console.log('[AGENT] עדכון פרופיל - אחרי:', {
+            newTotalMessages: currentTotalMessages + 2,
+            newTotalConversations: Math.max(actualConversationCount, currentTotalConversations + (isNewConversation ? 1 : 0)),
+            actualConversationCount
         });
 
 
