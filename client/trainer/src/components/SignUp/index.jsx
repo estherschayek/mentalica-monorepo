@@ -176,6 +176,7 @@ const SignUp = ({ onToggleForm }) => {
                 phone: formData.phone,
                 organisation: formData.organisation,
                 education: formData.education,
+                yearsOfExperience: formData.yearsOfExperience,
                 licenseNumber: formData.licenseNumber,
                 consultingMethod: formData.consultingMethod,
                 languages: formData.languages, // Server expects an array of strings
