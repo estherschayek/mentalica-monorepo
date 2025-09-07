@@ -18,23 +18,23 @@ FROM node:20 AS client
 WORKDIR /app
 
 # --- Build Marketing ---
-COPY ./marketing/package*.json ./marketing/
+COPY client/marketing/package*.json ./marketing/
 RUN cd marketing && npm install
-COPY ./marketing ./marketing
+COPY client/marketing ./marketing
 RUN cd marketing && npm run build
 
 # --- Build Trainer ---
-COPY ./trainer/package*.json ./trainer/
+COPY client/trainer/package*.json ./trainer/
 RUN cd trainer && npm install
 # --- העתקת קבצים משותפים
 COPY shared ./shared
-COPY ./trainer ./trainer
+COPY client/trainer ./trainer
 RUN cd trainer && npm run build
 
 # --- Build AI Agent ---
-COPY ./ai-agent/ai-agent-gen/package*.json ./ai-agent-gen/
+COPY client/ai-agent/ai-agent-gen/package*.json ./ai-agent-gen/
 RUN cd ai-agent-gen && npm install
-COPY ./ai-agent/ai-agent-gen ./ai-agent-gen
+COPY client/ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
 
 

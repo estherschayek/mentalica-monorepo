@@ -7,8 +7,8 @@ services:
 
   client-nginx-mentalica:
     build:
-     context: ./client
-     dockerfile: marketing/Dockerfile
+     context: ./
+     dockerfile: client/marketing/Dockerfile
     container_name: client-nginx-mentalica
     env_file:
       - ./client/trainer/.env
