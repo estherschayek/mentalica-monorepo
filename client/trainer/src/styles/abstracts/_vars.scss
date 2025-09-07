@@ -15,7 +15,7 @@ $border-color: #C2C2C2;
 
 // Background Colors
 $bg-primary: #ffffff;
-$bg-secondary: #f8f9fa;
+$bg-secondary: #F8F7FD;
 $bg-dark: #343a40;
 
 // Text Colors
@@ -63,4 +63,7 @@ $border-radius-lg: 12px;
 $border-radius-xl: 40px;
 
 // Transitions
-$transition-base: all 0.2s ease-in-out; 
+$transition-base: all 0.2s ease-in-out;
+
+// Layout Dimensions
+$header-height: 80px; 

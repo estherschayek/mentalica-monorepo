@@ -55,6 +55,8 @@ function Header() {
           <li><Link smooth to="/#mission">{t('mission')}</Link></li>
           <li><Link smooth to="/#quiz">{t('quiz')}</Link></li>
           <li><Link smooth to="/faq">{t('faq')}</Link></li>
+          <li><a href={`${window.location.origin}/ai-agent-gen/`}>My Metali Bot</a></li>
+          <li><a href={`${window.location.origin}/video/`}>צ'אט וידאו</a></li>
           <li><a href={`${window.location.origin}/trainer/`}>{t('therapists')}</a></li>
           <LanguageSwitcher />
         </ul>
@@ -77,6 +79,8 @@ function Header() {
           <li><Link smooth to="/#mission" onClick={handleLinkClick}>{t('mission')}</Link></li>
           <li><Link smooth to="/#quiz" onClick={handleLinkClick}>{t('quiz')}</Link></li>
           <li><Link smooth to="/faq" onClick={handleLinkClick}>{t('faq')}</Link></li>
+          <li><a href={`${window.location.origin}/ai-agent-gen/`}>My Metali Bot</a></li>
+          <li><a href={`${window.location.origin}/video/`}>צ'אט וידאו</a></li>
           <li><a href={`${window.location.origin}/trainer/`} onClick={handleLinkClick}>{t('therapists')}</a></li>
           <LanguageSwitcher />
         </ul>

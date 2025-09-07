@@ -75,7 +75,7 @@ async function startServer() {
       console.log("⚠️ המערכת פועלת במצב פשוט");
     }
 
-    app.listen(PORT, () => {
+    app.listen(PORT,'0.0.0.0', () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`📊 Health check: http://localhost:${PORT}/health`);
 
@@ -89,7 +89,7 @@ async function startServer() {
   } catch (error) {
     console.error("❌ שגיאה בהפעלת השרת:", error);
     // גם אם יש שגיאה, נדליק את השרת במצב בסיסי
-    app.listen(PORT, () => {
+    app.listen(PORT,'0.0.0.0', () => {
       console.log(`🚀 Server running on port ${PORT} (basic mode)`);
     });
   }

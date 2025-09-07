@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import DropDown from '../DropDown';
 import Input from '../Input';
@@ -22,16 +22,19 @@ const SignUp = ({ onToggleForm }) => {
         lastName: '',
         phone: '',
         email: '',
-        // Professional Details
-        academicDegree: '',
+        password: '',
+        // Professional Details - aligned with server model
+        organisation: '',
         education: '',
-        experience: '',
-        primaryExpertise: '',
-        secondaryExpertise: [],
+        yearsOfExperience: '', 
+        licenseNumber: '',
+        majorSpecialization: '',
+        secondSpecialization: [], // This will be an array for multi-select UI
         consultingMethod: '',
-        languages: [],
+        languages: [], // This will be an array for multi-select UI
+        fullSessionPrice: '',
+        shortSessionPrice: '',
         videoConsulting: false,
-        chatDataPermission: false,
         profileImage: null
     });
 
@@ -76,13 +79,19 @@ const SignUp = ({ onToggleForm }) => {
         formData.lastName.trim() &&
         formData.phone.trim() &&
         formData.email.trim() &&
-        formData.password &&
+        formData.password && // Added password validation
         !passwordError;
 
     const handleInputChange = (field, value) => {
+    let newValue = value;
+          // המרה למספר בשדות מחירים
+    if (field === "fullSessionPrice" || field === "shortSessionPrice" || field === "yearsOfExperience") {
+        newValue = Number(value);
+    }
+
         setFormData(prev => ({
             ...prev,
-            [field]: value
+            [field]: newValue
         }));
         if (field === 'password') {
             // Simple client-side validation for tooltip
@@ -96,19 +105,19 @@ const SignUp = ({ onToggleForm }) => {
         }
     };
 
-    const handleSecondaryExpertise = (expertise) => {
-        if (!formData.secondaryExpertise.includes(expertise) && formData.secondaryExpertise.length < 3) {
+    const handleSecondSpecialization = (specialization) => {
+        if (!formData.secondSpecialization.includes(specialization) && formData.secondSpecialization.length < 3) {
             setFormData(prev => ({
                 ...prev,
-                secondaryExpertise: [...prev.secondaryExpertise, expertise]
+                secondSpecialization: [...prev.secondSpecialization, specialization]
             }));
         }
     };
 
-    const removeSecondaryExpertise = (expertiseToRemove) => {
+    const removeSecondSpecialization = (specializationToRemove) => {
         setFormData(prev => ({
             ...prev,
-            secondaryExpertise: prev.secondaryExpertise.filter(exp => exp !== expertiseToRemove)
+            secondSpecialization: prev.secondSpecialization.filter(spec => spec !== specializationToRemove)
         }));
     };
 
@@ -150,28 +159,44 @@ const SignUp = ({ onToggleForm }) => {
         setUploadError(null);
     };
 
+    useEffect(() => {
+        console.log('UPDATED FORM DATA', formData);
+      }, [formData]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            // Build data object for server
+           
+            // Build data object for server, ensuring field names match the server model
             const data = {
                 email: formData.email,
-                password: formData.password, // required
+                password: formData.password,
                 role: 'therapist',
-                fullName: formData.firstName + ' ' + formData.lastName,
-                specialization: formData.primaryExpertise
+                fullName: `${formData.firstName} ${formData.lastName}`,
+                phone: formData.phone,
+                organisation: formData.organisation,
+                education: formData.education,
+                yearsOfExperience: formData.yearsOfExperience,
+                licenseNumber: formData.licenseNumber,
+                consultingMethod: formData.consultingMethod,
+                languages: formData.languages, // Server expects an array of strings
+                fullSessionPrice: formData.fullSessionPrice,
+                shortSessionPrice: formData.shortSessionPrice,
+                videoConsulting: formData.videoConsulting,
+                majorSpecialization: formData.majorSpecialization,
+                secondSpecialization: formData.secondSpecialization.join(', '), // Server expects a string
             };
-            if (formData.licenseNumber) {
-                data.licenseNumber = formData.licenseNumber;
-            }
+            
             if (imageUrl) {
                 data.profileImage = imageUrl;
             }
+            
             console.log('REGISTER DATA', data);
             // Send registration request
             const response = await authService.register(data);
             if (response.success) {
                 setIsSubmitted(true);
+                console.log('Registration successful');
             } else {
                 alert(response.message || 'Registration failed');
             }
@@ -246,6 +271,7 @@ const SignUp = ({ onToggleForm }) => {
                             value={formData.password || ''}
                             onChange={handleInputChange}
                             name="password"
+                            placeholder="לפחות אות גדולה אחת ו-2 מספרים" // Added password requirements in placeholder
                             required
                             rightElement={
                                 <button
@@ -263,9 +289,9 @@ const SignUp = ({ onToggleForm }) => {
                         <Input
                             isDropdown
                             label={t('organization')}
-                            value={formData.organization}
+                            value={formData.organisation} // TODO: Server has typo 'organisation' instead of 'organization' - fix in server
                             onChange={handleInputChange}
-                            name="organization"
+                            name="organisation" // TODO: Server has typo 'organisation' instead of 'organization' - fix in server
                             options={[
                                 t('organizations.israeliConsultants'),
                                 t('organizations.israeliCoaches'),
@@ -299,13 +325,32 @@ const SignUp = ({ onToggleForm }) => {
                         />
 
                         <Input
-                            isDropdown
-                            label={t('primaryExpertise')}
-                            value={formData.primaryExpertise}
+                            type="number"
+                            label={t('yearsOfExperience')}
+                            value={formData.yearsOfExperience}
                             onChange={handleInputChange}
-                            name="primaryExpertise"
+                            name="yearsOfExperience"
+                            required
+                        />
+
+                        <Input
+                            type="text"
+                            label={t('licenseNumber')}
+                            value={formData.licenseNumber}
+                            onChange={handleInputChange}
+                            name="licenseNumber"
+                            placeholder="מספר רישיון מקצועי"
+                            required
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('majorSpecialization')}
+                            value={formData.majorSpecialization}
+                            onChange={handleInputChange}
+                            name="majorSpecialization"
                             options={expertiseOptions}
-                            placeholder={t('selectPrimaryExpertise')}
+                            placeholder={t('selectMajorSpecialization')}
                             icon={circleIcon}
                             required
                         />
@@ -314,15 +359,15 @@ const SignUp = ({ onToggleForm }) => {
                             isDropdown
                             label={t('secondaryExpertise')}
                             value=""
-                            onChange={(name, value) => handleSecondaryExpertise(value)}
-                            name="secondaryExpertise"
+                            onChange={(name, value) => handleSecondSpecialization(value)}
+                            name="secondSpecialization"
                             options={expertiseOptions}
-                            placeholder={t('selectSecondaryExpertise')}
+                            placeholder={t('selectSecondarySpecialization')}
                             icon={circleIcon}
                         />
                         <div className={styles.tags}>
-                            {formData.secondaryExpertise.map((expertise, index) => (
-                                <span key={index} className={styles.tag} onClick={() => removeSecondaryExpertise(expertise)}>
+                            {formData.secondSpecialization.map((expertise, index) => (
+                                <span key={index} className={styles.tag} onClick={() => removeSecondSpecialization(expertise)}>
                                     {expertise}
                                 </span>
                             ))}
@@ -382,15 +427,6 @@ const SignUp = ({ onToggleForm }) => {
                             checked={formData.videoConsulting}
                             onChange={handleInputChange}
                             name="videoConsulting"
-                        />
-
-                        <Input
-                            type="checkbox"
-                            label={t('chatDataPermission')}
-                            checked={formData.chatDataPermission}
-                            onChange={handleInputChange}
-                            name="chatDataPermission"
-                            tooltip={t('chatDataPermissionTooltip')}
                         />
 
                         <FileUpload

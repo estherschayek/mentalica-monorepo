@@ -1,23 +1,17 @@
-FROM python:3.11
+FROM node:18-alpine
 
 WORKDIR /app
+# Copy package files
+COPY package*.json ./
 
-COPY requirements.txt ./
-# --- NETFREE CERT INTSALL ---
-# ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
-# RUN cat  /home/netfree-unix-ca.sh | sh
-# ENV NODE_EXTRA_CA_CERTS=/etc/ca-bundle.crt
-# ENV REQUESTS_CA_BUNDLE=/etc/ca-bundle.crt
-# ENV SSL_CERT_FILE=/etc/ca-bundle.crt
-# --- END NETFREE CERT INTSALL ---
+# Install dependencies
+RUN npm install
 
-# ---Disable SSL strict verification for NATIVE---
-    RUN npm config set strict-ssl false
-# ---END disabling SSL strict verification NATIVE ---
-RUN pip install -r requirements.txt
-
+# Copy source code
 COPY . .
 
-EXPOSE 8000
+# Expose port
+EXPOSE 3002
 
-CMD ["python", "app.py"]
+# Start the application
+CMD ["npm", "start"]

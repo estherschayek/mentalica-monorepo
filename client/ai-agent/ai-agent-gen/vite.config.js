@@ -4,6 +4,10 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+
+     // 👇 חשוב מאוד – אומר ל־Vite שכל הנתיבים צריכים להיות תחת /ai-agent-ge
+  base: '/ai-agent-gen/',    
+
   server: {
     proxy: {
       '/api': 'http://localhost:3001',

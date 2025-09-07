@@ -13,6 +13,7 @@ const App = () => {
     const [lastSavedSession, setLastSavedSession] = useState(null); // שמירת אובייקט השיחה האחרון
     const chatEndRef = useRef(null);
 
+    
     const scrollToBottom = () => {
         chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
@@ -135,16 +136,22 @@ const App = () => {
         try {
             const endpoint = currentConversationId
                 ? `/api/chat/continue/${userId}/${currentConversationId}`
-                : '/api/chat/send';
+                : `/api/chat/send`;
 
             // לוג כתובת API
             console.log('[CLIENT] API endpoint:', endpoint);
 
-            const res = await axios.post(endpoint, { userId, message: userMessage });
-
-            // לוג תגובת שרת
-            console.log('[CLIENT] תגובת שרת:', res.data);
-
+            // שליחת ההודעה לשרת
+                const res = await axios.post(endpoint, { userId, message: userMessage });
+                // לוג תגובת שרת
+                if (res.data.success) {
+                    console.log('[CLIENT] תגובת שרת:', res.data);
+                }
+                else {
+                   console.error('Error connecting to server:', err.message); 
+                }
+                
+             
             // נניח שהשרת מחזיר גם agentName (listener/investigator/advisor)
             const aiResponse = res.data.response || 'מצטער, לא הצלחתי לעבד את ההודעה';
             const agentName = res.data.agentName || 'סוכן לא ידוע';

@@ -2,7 +2,7 @@ FROM node:20
 
 WORKDIR /app
 
-COPY ./trainer/package.json ./
+COPY server/trainer/package.json ./package.json
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
 # RUN cat  /home/netfree-unix-ca.sh | sh
@@ -12,20 +12,21 @@ COPY ./trainer/package.json ./
 # --- END NETFREE CERT INTSALL ---
 
 # ---Disable SSL strict verification for NATIVE---
-RUN npm config set strict-ssl false
-ENV NODE_TLS_REJECT_UNAUTHORIZED=0
+# RUN npm config set strict-ssl false
+# ENV NODE_TLS_REJECT_UNAUTHORIZED=0
 # ---END disabling SSL strict verification NATIVE ---
      
 # הפעלת production
 ENV NODE_ENV=production
 
 # Ensure package-lock.json is copied
-COPY ./trainer/package-lock.json ./
+COPY server/trainer/package-lock.json ./package-lock.json
 # התקנה מדויקת
 RUN npm ci --omit=dev
 
-COPY ./trainer ./trainer
-COPY ./commonServer ./commonServer
+COPY server/trainer ./trainer
+COPY server/commonServer ./commonServer
+COPY shared ./shared
 
 
 # התקנת PM2 גלובלית

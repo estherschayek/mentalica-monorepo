@@ -42,6 +42,7 @@
   
     &:hover:not(:disabled) {
       background-color: darken($primary-color, 5%);
+      color: white;
     }
     
     &:disabled {
