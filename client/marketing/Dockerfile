@@ -35,6 +35,8 @@ RUN cd ai-agent-gen && npm install
 COPY ./ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
 
+COPY shared ./shared
+
 # --- Build Video ---
 # COPY ./video/package*.json ./video/
 # RUN cd video && npm install
