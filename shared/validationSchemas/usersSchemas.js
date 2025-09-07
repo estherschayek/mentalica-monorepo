@@ -17,7 +17,7 @@ export const userSchema = z.object({
   password: passwordSchema,
   phone: z
     .string()
-    .regex(/^\+?[1-9]\d{1,14}$/, "Invalid phone number format"),
+    .regex(/^(?:\+972\d{8,9}|05\d{8})$/, "Invalid phone number format"),
   fullName: z.string().min(2, "Full name must have at least 2 characters"),
 
   role: z.enum(["therapist", "patient"]).default("patient"),

@@ -325,7 +325,7 @@ const SignUp = ({ onToggleForm }) => {
                         />
 
                         <Input
-                            type="text"
+                            type="number"
                             label={t('yearsOfExperience')}
                             value={formData.yearsOfExperience}
                             onChange={handleInputChange}

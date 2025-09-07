@@ -17,6 +17,7 @@
     "mongoose": "^8.17.0",
     "multer": "^2.0.2",
     "nodemailer": "^7.0.5",
-    "twilio-video": "^2.32.1"
+    "twilio-video": "^2.32.1",
+    "zod": "^4.1.5"
   }
 }
