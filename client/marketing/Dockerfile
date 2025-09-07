@@ -59,7 +59,7 @@ RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
 FROM nginx:alpine
 
 # העתקת config של NGINX
-COPY ./marketing/nginx.conf /etc/nginx/conf.d/default.conf
+COPY client/marketing/nginx.conf /etc/nginx/conf.d/default.conf
 # העתקת כל התוכן של Marketing dist
 COPY --from=client /app/marketing/dist /usr/share/nginx/html
 
