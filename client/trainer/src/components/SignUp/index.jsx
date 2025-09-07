@@ -470,7 +470,8 @@ import eyeOpen from '../../assets/eyeOpen.svg';
 import eyeClosed from '../../assets/eyeClosed.svg';
 import { uploadService } from '../../api/uploadApi';
 import { authService } from '../../api/authApi';
-import {userSchema, therapistSchema} from '@shared/validationSchemas/usersSchemas';
+import schemas from '@shared/validationSchemas/usersSchemas';
+
 
 const SignUp = ({ onToggleForm }) => {
   const [showPassword, setShowPassword] = useState(false);
@@ -478,7 +479,7 @@ const SignUp = ({ onToggleForm }) => {
   const [imageUrl, setImageUrl] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState(null);
-
+  const { userSchema} = schemas;
   const {
     register,
     handleSubmit,
