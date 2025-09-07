@@ -1,4 +1,4 @@
-import { z } from "zod";
+const { z } =require ("zod");
 
 // פונקציה לולידציית סיסמה
 const passwordSchema = z
@@ -12,7 +12,7 @@ const passwordSchema = z
   });
 
 // סכמת ולידציה ראשית ל־User
-export const userSchema = z.object({
+const userSchema = z.object({
   email: z.string().email("Invalid email format"),
   password: passwordSchema,
   phone: z
@@ -38,7 +38,7 @@ export const userSchema = z.object({
 });
 
 // סכמת ולידציה מורחבת ל־Therapist בלבד
-export const therapistSchema = userSchema.refine(
+const therapistSchema = userSchema.refine(
   (data) => {
     if (data.role === "therapist") {
       const requiredFields = [
@@ -62,3 +62,8 @@ export const therapistSchema = userSchema.refine(
     message: "All therapist fields are required when role is therapist",
   }
 );
+
+module.exports = {
+  userSchema,
+  therapistSchema,
+};
