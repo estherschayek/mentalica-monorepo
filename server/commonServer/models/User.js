@@ -72,10 +72,6 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
-  manageCallRouter:{
-    type: Boolean,
-    default: false,
-  },
   profileImage: {
     type: String,
     default: null,
@@ -116,7 +112,6 @@ userSchema.pre("validate", function (next) {
       "consultingMethod",
       "languages",
       "videoConsulting",
-      "manageCallRouter",
       "fullSessionPrice",
       "shortSessionPrice",
       "licenseNumber",
