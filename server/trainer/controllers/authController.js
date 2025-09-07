@@ -155,12 +155,12 @@ exports.register = async (req, res) => {
     res.cookie("auth_token", token, { httpOnly: true, sameSite: "lax", secure: false, // Set to true in production with HTTPS
      maxAge: 24 * 60 * 60 * 1000 });
 
-    // 4) שליחת מייל
-    console.log(`🟦 [${reqId}] Step 4: sending welcome email to ${email}...`);
+    // שליחת מייל
+    console.log(`🟦 [${reqId}] Step : sending welcome email to ${parsedData.email}...`);
     const subject = "Registration Successful - Mentalica Platform";
     const title = "Welcome to Mentalica Platform!";
     const fullName = parsedData.fullName;
-    const message1 = `Hi ${parsedData.fullName || "User"},\n\nThank you for registering as a ${role}. We're excited to have you on board!`;
+    const message1 = `Hi ${parsedData.fullName || "User"},\n\nThank you for registering as a ${parsedData.role}. We're excited to have you on board!`;
     const message2 =`\nIf you have any questions or need assistance, feel free to reach out to our support team.\n\nBest regards,\nMentalica Team`;
     
     try {
