@@ -1,35 +1,106 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import Login from './pages/Login';
+import Dashboard from './pages/Dashboard';
+import Therapists from './pages/data-tables/Therapists';
+import Organizations from './pages/data-tables/Organizations';
+import ActionTypes from './pages/data-tables/ActionTypes';
+import Languages from './pages/data-tables/Languages';
+import Genders from './pages/data-tables/Genders';
+import CancelReasons from './pages/data-tables/CancelReasons';
+import OrgUsers from './pages/data-tables/OrgUsers';
+import FixedTexts from './pages/texts/FixedTexts';
+import Statistics from './pages/stats/Statistics';
+import './styles/App.css';
+
+// Protected Route Component
+const ProtectedRoute = ({ children }) => {
+  const token = sessionStorage.getItem('access_token');
+  return token ? children : <Navigate to="/" replace />;
+};
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+    <Router>
+      <div className="App">
+        <Routes>
+          {/* Public Route */}
+          <Route path="/" element={<Login />} />
+          
+          {/* Protected Routes */}
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          } />
+          
+          {/* Data Tables Routes */}
+          <Route path="/therapists" element={
+            <ProtectedRoute>
+              <Therapists />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/organizations" element={
+            <ProtectedRoute>
+              <Organizations />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/action-types" element={
+            <ProtectedRoute>
+              <ActionTypes />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/languages" element={
+            <ProtectedRoute>
+              <Languages />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/genders" element={
+            <ProtectedRoute>
+              <Genders />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/cancel-reasons" element={
+            <ProtectedRoute>
+              <CancelReasons />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/org-users" element={
+            <ProtectedRoute>
+              <OrgUsers />
+            </ProtectedRoute>
+          } />
+          
+          {/* Texts Route */}
+          <Route path="/fixed-texts" element={
+            <ProtectedRoute>
+              <FixedTexts />
+            </ProtectedRoute>
+          } />
+          
+          {/* Statistics Route */}
+          <Route path="/statistics" element={
+            <ProtectedRoute>
+              <Statistics />
+            </ProtectedRoute>
+          } />
+          
+          {/* Redirect any other path to dashboard if authenticated, login if not */}
+          <Route path="*" element={
+            sessionStorage.getItem('access_token') ? 
+            <Navigate to="/dashboard" replace /> : 
+            <Navigate to="/" replace />
+          } />
+        </Routes>
       </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    </Router>
+  );
 }
 
-export default App
+export default App;
