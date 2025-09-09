@@ -1,7 +1,7 @@
 // 🪝 Hook לניהול Actions של Conversations
 
 import { useState, useTransition } from 'react';
-import { flowService } from '../../commonClient/api/flowApi';
+import { flowService } from '../api/flowApi';
 
 export const useConversationsActions = () => {
   const [isPending, startTransition] = useTransition();

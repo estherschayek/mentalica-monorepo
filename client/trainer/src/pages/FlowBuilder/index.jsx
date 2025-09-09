@@ -26,6 +26,9 @@ const FlowBuilder = () => {
     isInBranch: false
   });
   
+  // Pointer to active action for direct rendering
+  const [activeActionPointer, setActiveActionPointer] = useState(null);
+  
 
   
   // Actions Hook
@@ -94,6 +97,67 @@ const FlowBuilder = () => {
 
   // Generic function to add new action to conversation flow
   const addNewAction = (actionType, actionData) => {
+    // Smart guard: allow adding only at the tail of the current context and not after endConversation
+    try {
+      // Resolve current context array (main or current branch)
+      let contextArray = conversationFlow.actions;
+      const inBranchCtx = currentPath.isInBranch && currentPath.choiceStack.length > 0;
+      if (inBranchCtx) {
+        // Traverse to deepest branch array
+        let current = conversationFlow.actions;
+        for (let i = 0; i < currentPath.choiceStack.length; i++) {
+          const { actionId, optionIndex } = currentPath.choiceStack[i];
+          const choice = current.find(a => a.id === actionId);
+          if (!choice) break;
+          const optionId = choice.content?.options?.[optionIndex]?.id;
+          if (!optionId) break;
+          current = choice.branches?.[optionId] || [];
+        }
+        contextArray = current;
+      }
+
+      const lastIndex = contextArray.length - 1;
+      const lastActionInContext = lastIndex >= 0 ? contextArray[lastIndex] : null;
+      // Do not allow adding after endConversation
+      if (lastActionInContext && lastActionInContext.type === 'endConversation') {
+        console.warn('Blocked: cannot add after endConversation');
+        return;
+      }
+      // In main context: if last action is a choice and all its branches are completed, treat as flow-ended
+      if (!inBranchCtx && lastActionInContext && lastActionInContext.type === 'choice') {
+        if (areAllChoiceBranchesCompleted(lastActionInContext)) {
+          console.warn('Blocked: all branches of last choice are completed; no need for additional endConversation');
+          return;
+        }
+      }
+      // If a specific action is selected, ensure it's the last in its context
+      if (activeActionPointer) {
+        if (activeActionPointer.type === 'main') {
+          if (activeActionPointer.actionIndex < lastIndex) {
+            console.warn('Blocked: cannot insert between existing actions in main flow');
+            return;
+          }
+        } else if (activeActionPointer.type === 'branch') {
+          // Find the branch array and index for the pointed action
+          let current = conversationFlow.actions;
+          for (let i = 0; i < (activeActionPointer.branchPath?.length || 0); i++) {
+            const { actionId, optionIndex } = activeActionPointer.branchPath[i];
+            const choice = current.find(a => a.id === actionId);
+            if (!choice) break;
+            const optionId = choice.content?.options?.[optionIndex]?.id;
+            if (!optionId) break;
+            current = choice.branches?.[optionId] || [];
+          }
+          const idx = current.findIndex(a => a.id === activeActionPointer.actionId);
+          if (idx >= 0 && idx < current.length - 1) {
+            console.warn('Blocked: cannot insert between existing actions in branch');
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Guard check failed, proceeding safely', e);
+    }
     let actionContent;
     
     // Switch statement to handle different action types
@@ -212,31 +276,9 @@ const FlowBuilder = () => {
 
     // Update conversationFlow based on current context
     setConversationFlow(prev => {
-      const updatedActions = [...prev.actions];
-      
-      if (currentPath.isInBranch && currentPath.choiceStack.length > 0) {
-        // We're in a branch - add to the appropriate branch
-        const { actionId: choiceId, optionIndex } = currentPath.choiceStack[currentPath.choiceStack.length - 1];
-        const choiceActionIndex = updatedActions.findIndex(a => a.id === choiceId);
-        
-        if (choiceActionIndex !== -1) {
-          const choiceAction = updatedActions[choiceActionIndex];
-          const optionId = choiceAction.content.options[optionIndex].id;
-          
-          const updatedChoiceAction = {
-            ...choiceAction,
-            branches: {
-              ...choiceAction.branches,
-              [optionId]: [...choiceAction.branches[optionId], newAction]
-            }
-          };
-          
-          updatedActions[choiceActionIndex] = updatedChoiceAction;
-        }
-      } else {
-        // Add to main flow
-        updatedActions.push(newAction);
-      }
+      const updatedActions = currentPath.isInBranch && currentPath.choiceStack.length > 0
+        ? insertActionAtCurrentPath(prev.actions, currentPath.choiceStack, newAction)
+        : [...prev.actions, newAction];
       
       const updatedFlow = {
         ...prev,
@@ -258,6 +300,58 @@ const FlowBuilder = () => {
           choiceStack: [...currentPath.choiceStack, { actionId, optionIndex: 0 }],
           isInBranch: true
         });
+      }, 0);
+    } else if (currentPath.isInBranch && actionType === 'endConversation') {
+      // After ending a branch, find the next incomplete branch in the hierarchy
+      setTimeout(() => {
+        const findNextIncompleteBranch = (stack) => {
+          // Work backwards through the stack to find the deepest incomplete choice
+          for (let depth = stack.length - 1; depth >= 0; depth--) {
+            const { actionId, optionIndex } = stack[depth];
+            
+            // Find the choice action at this depth
+            let choiceAction = null;
+            if (depth === 0) {
+              choiceAction = conversationFlow.actions.find(a => a.id === actionId);
+            } else {
+              // Navigate to the correct nested choice
+              const parentPath = stack.slice(0, depth);
+              let current = conversationFlow.actions;
+              for (const pathItem of parentPath) {
+                const choice = current.find(a => a.id === pathItem.actionId);
+                if (!choice) return null;
+                const optionId = choice.content.options[pathItem.optionIndex]?.id;
+                if (!optionId) return null;
+                current = choice.branches[optionId] || [];
+              }
+              choiceAction = current.find(a => a.id === actionId);
+            }
+            
+            if (!choiceAction) continue;
+            const totalOptions = choiceAction.content?.options?.length || 0;
+            const nextOptionIndex = optionIndex + 1;
+            
+            if (nextOptionIndex < totalOptions) {
+              // Found next option at this level
+              const newStack = [...stack];
+              newStack[depth] = { actionId, optionIndex: nextOptionIndex };
+              // Remove all deeper levels (they're completed)
+              return newStack.slice(0, depth + 1);
+            }
+            // This level is complete, continue checking parent levels
+          }
+          return null; // All branches completed
+        };
+        
+        const nextPath = findNextIncompleteBranch(currentPath.choiceStack);
+        if (nextPath) {
+          setCurrentPath({ choiceStack: nextPath, isInBranch: true });
+          setActiveActionPointer(null);
+        } else {
+          // All branches completed - exit branch mode
+          setCurrentPath({ choiceStack: [], isInBranch: false });
+          setActiveActionPointer(null);
+        }
       }, 0);
     }
     
@@ -282,26 +376,96 @@ const FlowBuilder = () => {
     return optionId ? choiceAction.branches[optionId] || [] : [];
   };
 
+  // Insert a new action into a nested branch path (supports arbitrarily deep nesting)
+  const insertActionAtCurrentPath = (actionsArray, choiceStack, newAction) => {
+    if (!choiceStack || choiceStack.length === 0) {
+      return [...actionsArray, newAction];
+    }
+    
+    const recur = (arr, depth) => {
+      const { actionId, optionIndex } = choiceStack[depth];
+      const idx = arr.findIndex(a => a.id === actionId);
+      if (idx === -1) {
+        return arr; // Path invalid; return original
+      }
+      const choiceNode = arr[idx];
+      const optionId = choiceNode.content.options[optionIndex]?.id;
+      if (!optionId) return arr;
+      const branchArr = choiceNode.branches[optionId] || [];
+      
+      if (depth === choiceStack.length - 1) {
+        const newBranchArr = [...branchArr, newAction];
+        const updatedChoice = {
+          ...choiceNode,
+          branches: {
+            ...choiceNode.branches,
+            [optionId]: newBranchArr
+          }
+        };
+        const newArr = [...arr];
+        newArr[idx] = updatedChoice;
+        return newArr;
+      }
+      
+      const updatedBranchArr = recur(branchArr, depth + 1);
+      if (updatedBranchArr === branchArr) return arr;
+      const updatedChoice = {
+        ...choiceNode,
+        branches: {
+          ...choiceNode.branches,
+          [optionId]: updatedBranchArr
+        }
+      };
+      const newArr = [...arr];
+      newArr[idx] = updatedChoice;
+      return newArr;
+    };
+    
+    return recur(actionsArray, 0);
+  };
+
   // Helper function to get the last action in a branch
   const getLastActionInBranch = (choiceAction, optionIndex) => {
     const branchActions = getBranchActions(choiceAction, optionIndex);
     return branchActions.length > 0 ? branchActions[branchActions.length - 1] : null;
   };
 
-  // Helper function to get current action context for rendering
-  const getCurrentActionContext = () => {
-    if (currentPath.isInBranch && currentPath.choiceStack.length > 0) {
-      const { actionId, optionIndex } = currentPath.choiceStack[currentPath.choiceStack.length - 1];
-      const choiceAction = conversationFlow.actions.find(a => a.id === actionId);
-      
-      if (choiceAction) {
-        const lastBranchAction = getLastActionInBranch(choiceAction, optionIndex);
-        return lastBranchAction || choiceAction;
-      }
+  // Resolve action node by pointer
+  const resolveActionByPointer = (pointer) => {
+    if (!pointer) return null;
+    if (pointer.type === 'main') {
+      return conversationFlow.actions[pointer.actionIndex] || null;
     }
-    
-    // Return last main flow action
-    return conversationFlow.actions[conversationFlow.actions.length - 1] || null;
+    if (pointer.type === 'branch') {
+      if (!pointer.branchPath || pointer.branchPath.length === 0) return null;
+      const last = pointer.branchPath[pointer.branchPath.length - 1];
+      const choiceAction = conversationFlow.actions.find(a => a.id === last.actionId);
+      if (!choiceAction) return null;
+      const actionsInBranch = getBranchActions(choiceAction, last.optionIndex);
+      return actionsInBranch.find(a => a.id === pointer.actionId) || null;
+    }
+    return null;
+  };
+
+  // Get previous action in the same context (for History column)
+  const getPreviousActionForPointer = (pointer) => {
+    if (!pointer) return null;
+    if (pointer.type === 'main') {
+      const prevIndex = (pointer.actionIndex || 0) - 1;
+      return prevIndex >= 0 ? conversationFlow.actions[prevIndex] : null;
+    }
+    if (pointer.type === 'branch') {
+      if (!pointer.branchPath || pointer.branchPath.length === 0) return null;
+      const last = pointer.branchPath[pointer.branchPath.length - 1];
+      const choiceAction = conversationFlow.actions.find(a => a.id === last.actionId);
+      if (!choiceAction) return null;
+      const actionsInBranch = getBranchActions(choiceAction, last.optionIndex);
+      const idx = actionsInBranch.findIndex(a => a.id === pointer.actionId);
+      if (idx > 0) return actionsInBranch[idx - 1];
+      // If first in branch, show the choice action itself as history
+      return choiceAction;
+    }
+    return null;
   };
 
   // Helper function to get all actions in chronological order (main flow only for navigation)
@@ -415,47 +579,99 @@ const FlowBuilder = () => {
   const leftStep = mainFlowActions[leftStepIndex] || null;
   const rightStep = mainFlowActions[rightStepIndex] || null;
 
-  // Check if conversation has ended
+  // Check if conversation has ended - only for the ENTIRE flow, not individual branches
   const hasConversationEnded = () => {
-    if (currentPath.isInBranch && currentPath.choiceStack.length > 0) {
-      const { actionId, optionIndex } = currentPath.choiceStack[currentPath.choiceStack.length - 1];
-      const choiceAction = conversationFlow.actions.find(a => a.id === actionId);
-      
-      if (choiceAction) {
-        const lastBranchAction = getLastActionInBranch(choiceAction, optionIndex);
-        return lastBranchAction?.type === 'endConversation';
+    if (conversationFlow.actions.length === 0) return false;
+    
+    // If we're NOT in branch mode, check if the main flow has ended
+    if (!currentPath.isInBranch) {
+      const lastAction = conversationFlow.actions[conversationFlow.actions.length - 1];
+      if (lastAction.type === 'choice') {
+        return areAllChoiceBranchesCompleted(lastAction);
+      }
+      return lastAction.type === 'endConversation';
+    }
+    
+    // If we're in branch mode, the conversation hasn't ended (we can always continue in parent branches)
+    return false;
+  };
+  
+  // Check if the current specific branch has ended (for showing "move to next branch" button)
+  const hasCurrentBranchEnded = () => {
+    if (!currentPath.isInBranch || currentPath.choiceStack.length === 0) return false;
+    
+    const { actionId, optionIndex } = currentPath.choiceStack[currentPath.choiceStack.length - 1];
+    const choiceAction = conversationFlow.actions.find(a => a.id === actionId);
+    if (!choiceAction) return false;
+    const lastBranchAction = getLastActionInBranch(choiceAction, optionIndex);
+    if (lastBranchAction?.type === 'choice') return false;
+    return lastBranchAction?.type === 'endConversation';
+  };
+  
+  // Check if we can add actions at the current position (not after endConversation)
+  const canAddActionsAtCurrentPosition = () => {
+    // Compute context (main or current branch)
+    let contextArray = conversationFlow.actions;
+    const inBranchCtx = currentPath.isInBranch && currentPath.choiceStack.length > 0;
+    if (inBranchCtx) {
+      let current = conversationFlow.actions;
+      for (let i = 0; i < currentPath.choiceStack.length; i++) {
+        const { actionId, optionIndex } = currentPath.choiceStack[i];
+        const choice = current.find(a => a.id === actionId);
+        if (!choice) break;
+        const optionId = choice.content?.options?.[optionIndex]?.id;
+        if (!optionId) break;
+        current = choice.branches?.[optionId] || [];
+      }
+      contextArray = current;
+    }
+    const lastIndex = contextArray.length - 1;
+    const lastAction = lastIndex >= 0 ? contextArray[lastIndex] : null;
+    if (lastAction && lastAction.type === 'endConversation') return false;
+    // In main context: if last action is a completed choice, block adding (flow ended)
+    if (!inBranchCtx && lastAction && lastAction.type === 'choice' && areAllChoiceBranchesCompleted(lastAction)) {
+      return false;
+    }
+
+    // If pointer exists, only allow when pointing at last action in its context
+    if (activeActionPointer) {
+      if (activeActionPointer.type === 'main') {
+        return activeActionPointer.actionIndex >= lastIndex; // last or empty
+      }
+      if (activeActionPointer.type === 'branch') {
+        let current = conversationFlow.actions;
+        for (let i = 0; i < (activeActionPointer.branchPath?.length || 0); i++) {
+          const { actionId, optionIndex } = activeActionPointer.branchPath[i];
+          const choice = current.find(a => a.id === actionId);
+          if (!choice) return false;
+          const optionId = choice.content?.options?.[optionIndex]?.id;
+          if (!optionId) return false;
+          current = choice.branches?.[optionId] || [];
+        }
+        const idx = current.findIndex(a => a.id === activeActionPointer.actionId);
+        return idx === current.length - 1 || current.length === 0;
       }
     }
     
-    if (conversationFlow.actions.length === 0) return false;
-    
-    const lastAction = conversationFlow.actions[conversationFlow.actions.length - 1];
-    
-    // If last action is a choice, check if ALL branches have ended
-    if (lastAction.type === 'choice') {
-      return areAllChoiceBranchesCompleted(lastAction);
+    // No pointer: allow only when we are at tail (rightStep is null in main, or building mode in branch)
+    if (inBranchCtx) {
+      return true; // in branch building mode, we append at tail
     }
-    
-    // Otherwise, check if it's an end conversation
-    return lastAction.type === 'endConversation';
+    // main flow: allow only at last pair tail
+    return rightStep === null; // when there's no right step, we're at tail of pair
   };
 
   // Helper function to check if all branches of a choice action are completed
   const areAllChoiceBranchesCompleted = (choiceAction) => {
-    if (!choiceAction.content?.options || !choiceAction.branches) {
-      return false;
-    }
-    
-    // Check each option - all must have at least one action and end with endConversation
+    if (!choiceAction.content?.options || !choiceAction.branches) return false;
+    // Each option's branch must end with endConversation; if last action is a nested choice, it's not complete
     for (let i = 0; i < choiceAction.content.options.length; i++) {
       const branchActions = getBranchActions(choiceAction, i);
-      
-      // Branch must have actions and the last one must be endConversation
-      if (branchActions.length === 0 || branchActions[branchActions.length - 1]?.type !== 'endConversation') {
-        return false;
-      }
+      if (branchActions.length === 0) return false;
+      const last = branchActions[branchActions.length - 1];
+      if (last.type === 'choice') return false;
+      if (last.type !== 'endConversation') return false;
     }
-    
     return true;
   };
 
@@ -521,38 +737,31 @@ const FlowBuilder = () => {
     }
   };
 
-  // Handle navigation from sidebar - updated to handle branch navigation
-  const handleSidebarStepClick = (pairIndex, stepIndex, branchInfo = null) => {
-    console.log('=== SIDEBAR STEP CLICK ===');
-    console.log('pairIndex:', pairIndex, 'stepIndex:', stepIndex, 'branchInfo:', branchInfo);
-    console.log('Current branch before navigation:', currentPath);
-    
-    setCurrentPairIndex(pairIndex);
+  // Handle navigation from sidebar - updated to handle deep navigation
+  const handleSidebarStepClick = (nav) => {
+    // nav can be: {type:'main', actionIndex, pairIndex} |
+    //             {type:'option', branchPath, choiceId, optionIndex, choicePairIndex, actionIndex} |
+    //             {type:'branchAction', branchPath, actionId}
     setSelectedOption(null);
     
-    // If this is a branch option click, enter branch mode
-    if (branchInfo) {
-      console.log('Entering branch mode for option:', branchInfo);
+    if (nav.type === 'main') {
+      setCurrentPairIndex(nav.pairIndex);
+      setCurrentPath({ choiceStack: [], isInBranch: false });
+      setActiveActionPointer({ type: 'main', actionIndex: nav.actionIndex });
+    } else if (nav.type === 'option') {
+      const newPath = {
+        choiceStack: nav.branchPath.map(p => ({ actionId: p.actionId, optionIndex: p.optionIndex })),
+        isInBranch: true
+      };
+      setCurrentPath(newPath);
+      setCurrentPairIndex(nav.choicePairIndex);
+      setActiveActionPointer(null);
+    } else if (nav.type === 'branchAction') {
       setCurrentPath({
-        choiceStack: [{ actionId: branchInfo.actionId, optionIndex: branchInfo.optionIndex }],
+        choiceStack: nav.branchPath.map(p => ({ actionId: p.actionId, optionIndex: p.optionIndex })),
         isInBranch: true
       });
-    } else if (stepIndex >= 0 && stepIndex < mainFlowActions.length) {
-      // Valid main flow action
-      const targetAction = mainFlowActions[stepIndex];
-      console.log('Navigating to main flow action:', targetAction);
-      
-      // Reset to main flow navigation (exit branch mode when clicking on main actions)
-      setCurrentPath({
-        choiceStack: [],
-        isInBranch: false
-            });
-          } else {
-      // Invalid stepIndex or branch action - reset to main flow
-      setCurrentPath({
-        choiceStack: [],
-        isInBranch: false
-      });
+      setActiveActionPointer({ type: 'branch', branchPath: nav.branchPath, actionId: nav.actionId });
     }
     
     // Close sidebar on mobile after navigation
@@ -589,7 +798,16 @@ const FlowBuilder = () => {
   };
 
   const inBranchBuildingMode = currentPath.isInBranch;
-  let historyAction = leftStep;
+  let historyAction = null;
+
+  // Prefer history relative to an explicitly selected action
+  const pointed = resolveActionByPointer(activeActionPointer);
+  if (pointed) {
+    historyAction = getPreviousActionForPointer(activeActionPointer);
+  } else {
+    // Fallbacks to previous logic
+    historyAction = leftStep;
+  }
 
   if (inBranchBuildingMode && currentPath.choiceStack.length > 0) {
     const activeBranch = currentPath.choiceStack[currentPath.choiceStack.length - 1];
@@ -598,12 +816,13 @@ const FlowBuilder = () => {
     if (choiceAction) {
       const branchActions = getBranchActions(choiceAction, activeBranch.optionIndex);
       
-      if (branchActions.length > 0) {
-        // Show the last action in the current branch as history
-        historyAction = branchActions[branchActions.length - 1];
-      } else {
-        // No actions in this branch yet, show the choice action itself
-        historyAction = choiceAction;
+      if (!pointed) {
+        // Only when not explicitly pointing to an action, use the old fallback
+        if (branchActions.length > 0) {
+          historyAction = branchActions[branchActions.length - 1];
+        } else {
+          historyAction = choiceAction;
+        }
       }
     }
   }
@@ -662,6 +881,7 @@ const FlowBuilder = () => {
                 currentPairIndex={currentPairIndex}
                 onStepClick={handleSidebarStepClick}
                 currentPath={currentPath}
+                activeActionPointer={activeActionPointer}
               />
             </div>
             
@@ -691,32 +911,78 @@ const FlowBuilder = () => {
               
               {/* Right column*/}
               <div className={styles.activeColumn}>
-                {rightStep && !inBranchBuildingMode ? (
-                  //if is there a right step, show it
-                  <div className={styles.preview}>
-                      {/* after save, show the chosen question and answers */}
-                    <ActionRenderer 
-                      action={rightStep.type} 
-                      onSave={() => {}} // no action needed in disabled mode
-                      conversationFlow={conversationFlow}
-                      isDisabled={true}
-                      initialData={rightStep.content}
-                    />
-                  </div>
-                ) : (
-                  //show the dropdown or form (only if we can add new actions - not viewing existing content or in branch mode)
-                  !hasConversationEnded() && (!isViewingExistingContent || inBranchBuildingMode) ? (
+                {(() => {
+                  // If there is an explicit active pointer, render exactly that action
+                  const pointed = resolveActionByPointer(activeActionPointer);
+                  if (pointed) {
+                    return (
+                      <div className={styles.preview}>
+                        <ActionRenderer 
+                          action={pointed.type} 
+                          onSave={() => {}} // no action needed in disabled mode
+                          conversationFlow={conversationFlow}
+                          isDisabled={true}
+                          initialData={pointed.content}
+                        />
+                      </div>
+                    );
+                  }
+                  
+                  // Fallback: show right step in main flow when not in branch mode
+                  if (rightStep && !inBranchBuildingMode) {
+                    return (
+                      <div className={styles.preview}>
+                        <ActionRenderer 
+                          action={rightStep.type} 
+                          onSave={() => {}} // no action needed in disabled mode
+                          conversationFlow={conversationFlow}
+                          isDisabled={true}
+                          initialData={rightStep.content}
+                        />
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+                {
+                  // Show the dropdown or form strictly based on tail-position and endConversation rules
+                  canAddActionsAtCurrentPosition() ? (
                     <div className={styles.formContainer}>
                       {/* כותרת להמשך עבור תשובה מסוימת */}
                       {currentPath.isInBranch && currentPath.choiceStack.length > 0 && (() => {
-                        const { actionId, optionIndex } = currentPath.choiceStack[currentPath.choiceStack.length - 1];
-                        const choiceAction = conversationFlow.actions.find(a => a.id === actionId);
-                        const currentOption = choiceAction?.content?.options[optionIndex];
+                        // Show the full path for nested branches
+                        const pathLabels = [];
+                        for (let i = 0; i < currentPath.choiceStack.length; i++) {
+                          const { actionId, optionIndex } = currentPath.choiceStack[i];
+                          let choiceAction = null;
+                          
+                          if (i === 0) {
+                            choiceAction = conversationFlow.actions.find(a => a.id === actionId);
+                          } else {
+                            // Navigate to nested choice
+                            const parentPath = currentPath.choiceStack.slice(0, i);
+                            let current = conversationFlow.actions;
+                            for (const pathItem of parentPath) {
+                              const choice = current.find(a => a.id === pathItem.actionId);
+                              if (!choice) break;
+                              const optionId = choice.content.options[pathItem.optionIndex]?.id;
+                              if (!optionId) break;
+                              current = choice.branches[optionId] || [];
+                            }
+                            choiceAction = current.find(a => a.id === actionId);
+                          }
+                          
+                          const currentOption = choiceAction?.content?.options[optionIndex];
+                          if (currentOption?.label) {
+                            pathLabels.push(currentOption.label);
+                          }
+                        }
                         
-                        if (currentOption && currentOption.label) {
+                        if (pathLabels.length > 0) {
+                          const pathText = pathLabels.join(' → ');
                           return (
                             <div className={styles.branchHeader}>
-                              <h3>{t('continueForAnswer', { answerText: currentOption.label })}</h3>
+                              <h3>{t('continueForAnswer', { answerText: pathText })}</h3>
                             </div>
                           );
                         }
@@ -752,34 +1018,17 @@ const FlowBuilder = () => {
                         />
                       )}
                     </div>
+                  ) : hasCurrentBranchEnded() ? (
+                    <div className={styles.conversationEndedMessage}>
+                      <p>{t('branchCompletedMessage')}</p>
+                      <p>{t('moveToNextBranchMessage')}</p>
+                    </div>
                   ) : hasConversationEnded() ? (
                     <div className={styles.conversationEndedMessage}>
                       <p>{t('conversationEndedMessage')}</p>
-                      
-                      {/* כפתור למעבר לתשובה הבאה אם נדרש */}
-                      {hasConversationEnded() && currentPath.isInBranch && currentPath.choiceStack.length > 0 && (() => {
-                        const { actionId, optionIndex } = currentPath.choiceStack[currentPath.choiceStack.length - 1];
-                        const choiceAction = conversationFlow.actions.find(a => a.id === actionId);
-                        return choiceAction && optionIndex + 1 < choiceAction.content.options.length;
-                      })() ? (
-                        <div className={styles.nextOptionContainer}>
-                          <p>{t('branchCompletedMessage')}</p>
-                          <button 
-                            onClick={moveToNextOption}
-                            className={styles.nextOptionButton}
-                          >
-                            {(() => {
-                              const nextAnswerNumber = currentPath.choiceStack[currentPath.choiceStack.length - 1].optionIndex + 2;
-                              const answerName = t(`answerNumbers.${nextAnswerNumber}`) || `${nextAnswerNumber}`;
-                              return t('continueToNextAnswer', { answerName });
-                            })()}
-                          </button>
-                        </div>
-                      ) : null}
                     </div>
                   ) : null
-                  //not showing anything if we are not in the last pair, and there is no right step
-                )}
+                }
               </div>
             </div>
           </div>
