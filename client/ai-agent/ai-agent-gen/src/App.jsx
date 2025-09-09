@@ -11,9 +11,10 @@ const App = () => {
     const [currentConversationId, setCurrentConversationId] = useState(null);
     const [userId, setUserId] = useState('user3_3chat'); // ניתן לשנות למזהה משתמש ייחודי
     const [lastSavedSession, setLastSavedSession] = useState(null); // שמירת אובייקט השיחה האחרון
+    const [agentDecisions, setAgentDecisions] = useState([]); // החלטות הסוכן המתאם
     const chatEndRef = useRef(null);
 
-    
+
     const scrollToBottom = () => {
         chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
     };
@@ -46,6 +47,27 @@ const App = () => {
             }
         } catch (error) {
             console.error('Error loading session history:', error);
+        }
+    };
+
+    // טוען החלטות הסוכן עבור שיחה נוכחית
+    const loadAgentDecisions = async (conversationId) => {
+        if (!conversationId) {
+            setAgentDecisions([]);
+            return;
+        }
+
+        try {
+            const res = await axios.get(`/api/agent-decisions/conversation/${conversationId}`);
+            if (res.data.success) {
+                // תמיכה גם במבנה ישן וגם חדש
+                const decisionsArr = res.data.decisions || res.data.data?.decisions || [];
+                setAgentDecisions(decisionsArr);
+                console.log('[CLIENT] החלטות סוכן נטענו:', decisionsArr);
+            }
+        } catch (error) {
+            console.error('Error loading agent decisions:', error);
+            setAgentDecisions([]);
         }
     };
 
@@ -86,6 +108,9 @@ const App = () => {
                 console.log('[CLIENT] אובייקט שיחה (המשך):', res.data.conversation);
                 setLastSavedSession(res.data.conversation);
                 console.log(`[CLIENT] מזהה שיחה עודכן (המשך): ${conversationId}`);
+
+                // טעינת החלטות הסוכן עבור השיחה
+                loadAgentDecisions(conversationId);
             }
         } catch (error) {
             console.error('Error loading conversation for continuation:', error);
@@ -98,6 +123,7 @@ const App = () => {
     const startNewConversation = () => {
         setCurrentConversationId(null);
         setHistory([]);
+        setAgentDecisions([]); // איפוס החלטות הסוכן
     };
 
     // שליחת הודעה לסוכן, הצגת שם הסוכן, ושמירת אובייקט השיחה המלא בלוג
@@ -142,16 +168,16 @@ const App = () => {
             console.log('[CLIENT] API endpoint:', endpoint);
 
             // שליחת ההודעה לשרת
-                const res = await axios.post(endpoint, { userId, message: userMessage });
-                // לוג תגובת שרת
-                if (res.data.success) {
-                    console.log('[CLIENT] תגובת שרת:', res.data);
-                }
-                else {
-                   console.error('Error connecting to server:', err.message); 
-                }
-                
-             
+            const res = await axios.post(endpoint, { userId, message: userMessage });
+            // לוג תגובת שרת
+            if (res.data.success) {
+                console.log('[CLIENT] תגובת שרת:', res.data);
+            }
+            else {
+                console.error('Error connecting to server:', err.message);
+            }
+
+
             // נניח שהשרת מחזיר גם agentName (listener/investigator/advisor)
             const aiResponse = res.data.response || 'מצטער, לא הצלחתי לעבד את ההודעה';
             const agentName = res.data.agentName || 'סוכן לא ידוע';
@@ -207,6 +233,9 @@ const App = () => {
             if (res.data.conversationId) {
                 setCurrentConversationId(res.data.conversationId);
                 console.log('[CLIENT] מזהה שיחה עודכן:', res.data.conversationId);
+
+                // טעינת החלטות הסוכן המעודכנות
+                loadAgentDecisions(res.data.conversationId);
             }
 
             // הצגת אובייקט השיחה המלא בלוג (אם קיים)
@@ -250,6 +279,31 @@ const App = () => {
         });
     };
 
+    // פונקציה לקבלת צבע בהתאם להחלטת הסוכן
+    const getDecisionColor = (decision) => {
+        switch (decision) {
+            case 'listener': return '#4CAF50'; // ירוק - הקשבה
+            case 'investigator': return '#FF9800'; // כתום - חקירה
+            case 'advisor': return '#2196F3'; // כחול - ייעוץ
+            default: return '#666';
+        }
+    };
+
+    // פונקציה לתרגום החלטה לעברית
+    const translateDecision = (decision) => {
+        switch (decision) {
+            case 'listener': return 'מקשיב';
+            case 'investigator': return 'חוקר';
+            case 'advisor': return 'יועץ';
+            default: return decision;
+        }
+    };
+
+    // פונקציה לקבלת החלטת הסוכן עבור הודעה ספציפית
+    const getDecisionForMessage = (messageIndex) => {
+        return agentDecisions.find(decision => decision.messageIndex === messageIndex);
+    };
+
     const formatDate = (timestamp) => {
         return new Date(timestamp).toLocaleDateString('he-IL', {
             day: '2-digit',
@@ -277,6 +331,9 @@ const App = () => {
     };
 
     const summaryObj = getCurrentSummary();
+
+    console.log('history:', history);
+    console.log('agentDecisions:', agentDecisions);
 
     return (
         <div className="app-container">
@@ -486,97 +543,182 @@ const App = () => {
                         </div>
                     )}
 
-                    {history.map((msg, idx) => (
-                        <div key={idx} className="message-group">
-                            <div className="message user-message">
-                                <div className="message-content">
-                                    <span className="message-text">{msg.user}</span>
-                                    <span className="message-time">{formatTime(msg.timestamp)}</span>
-                                </div>
-                                <div className="message-avatar user-avatar">👤</div>
-                            </div>
-
-                            {/* תשובת הסוכן */}
-                            {msg.ai !== null ? (
-                                <div className="message ai-message">
-                                    <div className="message-avatar ai-avatar">🧠</div>
-                                    <div className="message-content">
-                                        {/* שם הסוכן בראש ההודעה */}
-                                        <div className="agent-name" style={{ fontWeight: 'bold', color: '#2a7', marginBottom: 2 }}>
-                                            {(() => {
-                                                const step = msg.agentMessageObj && msg.agentMessageObj.metadata && msg.agentMessageObj.metadata.step;
-                                                if (step === 'listener') return 'מקשיב';
-                                                if (step === 'investigator') return 'חוקר';
-                                                if (step === 'advisor') return 'יועץ';
-                                                return 'סוכן לא ידוע';
-                                            })()}
+                    {history.map((msg, idx) => {
+                        const agentDecision = getDecisionForMessage(idx);
+                        return (
+                            <div key={idx} className="message-group">
+                                {/* הצגת החלטת הסוכן המתאם */}
+                                {agentDecision && (
+                                    <div style={{
+                                        background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+                                        border: `2px solid ${getDecisionColor(agentDecision.decision)}`,
+                                        borderRadius: '12px',
+                                        padding: '12px',
+                                        margin: '8px 0 4px 0',
+                                        fontSize: '0.85em',
+                                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                                    }}>
+                                        <div style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            marginBottom: '8px',
+                                            fontWeight: 'bold',
+                                            color: getDecisionColor(agentDecision.decision)
+                                        }}>
+                                            <span style={{ fontSize: '1.2em', marginRight: '8px' }}>🤖</span>
+                                            <span>החלטת הסוכן המתאם: {translateDecision(agentDecision.decision)}</span>
+                                            <span style={{
+                                                marginRight: '8px',
+                                                background: getDecisionColor(agentDecision.decision),
+                                                color: 'white',
+                                                padding: '2px 8px',
+                                                borderRadius: '12px',
+                                                fontSize: '0.8em'
+                                            }}>
+                                                ביטחון: {Math.round((agentDecision.confidence || 0) * 100)}%
+                                            </span>
                                         </div>
-                                        <span className="message-text">{msg.ai}</span>
+
+                                        {/* נימוק ההחלטה */}
+                                        <div style={{
+                                            background: 'rgba(255,255,255,0.7)',
+                                            padding: '8px',
+                                            borderRadius: '6px',
+                                            marginBottom: '8px',
+                                            fontStyle: 'italic'
+                                        }}>
+                                            <strong>נימוק:</strong> {agentDecision.reasoning}
+                                        </div>
+
+                                        {/* קריטריונים למעבר */}
+                                        {agentDecision.criteriaAnalysis && (
+                                            <div style={{ fontSize: '0.8em', color: '#666' }}>
+                                                <strong>קריטריונים ({agentDecision.criteriaCount}/5):</strong>
+                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.emotionalDisclosure ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                        {agentDecision.criteriaAnalysis.emotionalDisclosure ? '✅' : '❌'} רגש
+                                                    </span>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.eventOrContext ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                        {agentDecision.criteriaAnalysis.eventOrContext ? '✅' : '❌'} אירוע
+                                                    </span>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.opennessScore ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                        {agentDecision.criteriaAnalysis.opennessScore ? '✅' : '❌'} פתיחות
+                                                    </span>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.readinessForGuidance ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                        {agentDecision.criteriaAnalysis.readinessForGuidance ? '✅' : '❌'} מוכנות
+                                                    </span>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.silenceOrExhaustion ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                        {agentDecision.criteriaAnalysis.silenceOrExhaustion ? '✅' : '❌'} מיצוי
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* מעבר שלב */}
+                                        {agentDecision.stepTransition && agentDecision.stepTransition !== 'stay' && (
+                                            <div style={{
+                                                marginTop: '6px',
+                                                fontSize: '0.8em',
+                                                color: agentDecision.stepTransition === 'forward' ? '#28a745' : '#dc3545',
+                                                fontWeight: 'bold'
+                                            }}>
+                                                {agentDecision.stepTransition === 'forward' ? '⬆️ התקדמות' : '⬇️ חזרה אחורה'}
+                                                {agentDecision.previousStep && ` מ${translateDecision(agentDecision.previousStep)}`}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                <div className="message user-message">
+                                    <div className="message-content">
+                                        <span className="message-text">{msg.user}</span>
                                         <span className="message-time">{formatTime(msg.timestamp)}</span>
                                     </div>
+                                    <div className="message-avatar user-avatar">👤</div>
                                 </div>
-                            ) : (
-                                <div className="message ai-message">
-                                    <div className="message-avatar ai-avatar">🧠</div>
-                                    <div className="message-content typing">
-                                        <div className="typing-indicator">
-                                            <span></span>
-                                            <span></span>
-                                            <span></span>
+
+                                {/* תשובת הסוכן */}
+                                {msg.ai !== null ? (
+                                    <div className="message ai-message">
+                                        <div className="message-avatar ai-avatar">🧠</div>
+                                        <div className="message-content">
+                                            {/* שם הסוכן בראש ההודעה */}
+                                            <div className="agent-name" style={{ fontWeight: 'bold', color: '#2a7', marginBottom: 2 }}>
+                                                {(() => {
+                                                    const step = msg.agentMessageObj && msg.agentMessageObj.metadata && msg.agentMessageObj.metadata.step;
+                                                    if (step === 'listener') return 'מקשיב';
+                                                    if (step === 'investigator') return 'חוקר';
+                                                    if (step === 'advisor') return 'יועץ';
+                                                    return 'סוכן לא ידוע';
+                                                })()}
+                                            </div>
+                                            <span className="message-text">{msg.ai}</span>
+                                            <span className="message-time">{formatTime(msg.timestamp)}</span>
                                         </div>
                                     </div>
-                                </div>
-                            )}
+                                ) : (
+                                    <div className="message ai-message">
+                                        <div className="message-avatar ai-avatar">🧠</div>
+                                        <div className="message-content typing">
+                                            <div className="typing-indicator">
+                                                <span></span>
+                                                <span></span>
+                                                <span></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
 
-                            {/* הצגת כל האובייקטים שנשמרו/עודכנו במסד הנתונים - מתחת להודעות */}
-                            {msg.ai !== null && (
-                                <div style={{ background: '#f7f7f7', border: '1px solid #eee', margin: '8px 0 16px 0', padding: '12px', borderRadius: '8px', fontSize: '0.9em', direction: 'ltr', textAlign: 'left', width: '100%' }}>
-                                    <div style={{ fontWeight: 'bold', marginBottom: 8, color: '#666' }}>📊 מטא-דאטה של ההודעה:</div>
-                                    {/* תצוגה חמודה של כל האובייקטים */}
-                                    {msg.userMessageObj && (
-                                        <div style={{ marginTop: 4, marginBottom: 6 }}>
-                                            <strong>הודעת משתמש:</strong>
-                                            <div>⏰ {msg.userMessageObj.timestamp ? new Date(msg.userMessageObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                            <div>📝 תוכן: {msg.userMessageObj.content || '—'}</div>
-                                            <div>🎭 רגש: {msg.userMessageObj.metadata?.emotion || msg.userMessageObj.emotion || '—'}</div>
-                                            <div>🏷️ נושאים: {(msg.userMessageObj.metadata?.topics || msg.userMessageObj.topics || []).join(', ') || '—'}</div>
-                                            <div>🧑‍💼 שלב: {msg.userMessageObj.metadata?.step || msg.userMessageObj.step || '—'}</div>
-                                        </div>
-                                    )}
-                                    {msg.agentMessageObj && (
-                                        <div style={{ marginTop: 4, marginBottom: 6 }}>
-                                            <strong>הודעת סוכן:</strong>
-                                            <div>⏰ {msg.agentMessageObj.timestamp ? new Date(msg.agentMessageObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                            <div>📝 תוכן: {msg.agentMessageObj.content || '—'}</div>
-                                            <div>🎭 רגש: {msg.agentMessageObj.metadata?.emotion || msg.agentMessageObj.emotion || '—'}</div>
-                                            <div>🏷️ נושאים: {(msg.agentMessageObj.metadata?.topics || msg.agentMessageObj.topics || []).join(', ') || '—'}</div>
-                                            <div>🧑‍💼 שלב: {msg.agentMessageObj.metadata?.step || msg.agentMessageObj.step || '—'}</div>
-                                        </div>
-                                    )}
-                                    {msg.profileObj && (
-                                        <div style={{ marginTop: 4, marginBottom: 6 }}>
-                                            <strong>פרופיל (profileObj):</strong>
-                                            <div>⏰ {msg.profileObj.timestamp ? new Date(msg.profileObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                            <div>📝 {msg.profileObj.content}</div>
-                                            <div>🎭 רגש: {msg.profileObj.emotion || '—'}</div>
-                                            <div>🏷️ נושאים: {(msg.profileObj.topics || []).join(', ') || '—'}</div>
-                                            <div>🧑‍💼 שלב: {msg.profileObj.step || '—'}</div>
-                                        </div>
-                                    )}
-                                    {msg.saveStateObj && (
-                                        <div style={{ marginTop: 4, marginBottom: 2 }}>
-                                            <strong>סטייט (saveStateObj):</strong>
-                                            <div>⏰ {msg.saveStateObj.timestamp ? new Date(msg.saveStateObj.timestamp).toLocaleString('he-IL') : '—'}</div>
-                                            <div>📝 {msg.saveStateObj.content}</div>
-                                            <div>🎭 רגש: {msg.saveStateObj.emotion || '—'}</div>
-                                            <div>🏷️ נושאים: {(msg.saveStateObj.topics || []).join(', ') || '—'}</div>
-                                            <div>🧑‍💼 שלב: {msg.saveStateObj.step || '—'}</div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    ))}
+                                {/* הצגת כל האובייקטים שנשמרו/עודכנו במסד הנתונים - מתחת להודעות */}
+                                {msg.ai !== null && (
+                                    <div style={{ background: '#f7f7f7', border: '1px solid #eee', margin: '8px 0 16px 0', padding: '12px', borderRadius: '8px', fontSize: '0.9em', direction: 'ltr', textAlign: 'left', width: '100%' }}>
+                                        <div style={{ fontWeight: 'bold', marginBottom: 8, color: '#666' }}>📊 מטא-דאטה של ההודעה:</div>
+                                        {/* תצוגה חמודה של כל האובייקטים */}
+                                        {msg.userMessageObj && (
+                                            <div style={{ marginTop: 4, marginBottom: 6 }}>
+                                                <strong>הודעת משתמש:</strong>
+                                                <div>⏰ {msg.userMessageObj.timestamp ? new Date(msg.userMessageObj.timestamp).toLocaleString('he-IL') : '—'}</div>
+                                                <div>📝 תוכן: {msg.userMessageObj.content || '—'}</div>
+                                                <div>🎭 רגש: {msg.userMessageObj.metadata?.emotion || msg.userMessageObj.emotion || '—'}</div>
+                                                <div>🏷️ נושאים: {(msg.userMessageObj.metadata?.topics || msg.userMessageObj.topics || []).join(', ') || '—'}</div>
+                                                <div>🧑‍💼 שלב: {msg.userMessageObj.metadata?.step || msg.userMessageObj.step || '—'}</div>
+                                            </div>
+                                        )}
+                                        {msg.agentMessageObj && (
+                                            <div style={{ marginTop: 4, marginBottom: 6 }}>
+                                                <strong>הודעת סוכן:</strong>
+                                                <div>⏰ {msg.agentMessageObj.timestamp ? new Date(msg.agentMessageObj.timestamp).toLocaleString('he-IL') : '—'}</div>
+                                                <div>📝 תוכן: {msg.agentMessageObj.content || '—'}</div>
+                                                <div>🎭 רגש: {msg.agentMessageObj.metadata?.emotion || msg.agentMessageObj.emotion || '—'}</div>
+                                                <div>🏷️ נושאים: {(msg.agentMessageObj.metadata?.topics || msg.agentMessageObj.topics || []).join(', ') || '—'}</div>
+                                                <div>🧑‍💼 שלב: {msg.agentMessageObj.metadata?.step || msg.agentMessageObj.step || '—'}</div>
+                                            </div>
+                                        )}
+                                        {msg.profileObj && (
+                                            <div style={{ marginTop: 4, marginBottom: 6 }}>
+                                                <strong>פרופיל (profileObj):</strong>
+                                                <div>⏰ {msg.profileObj.timestamp ? new Date(msg.profileObj.timestamp).toLocaleString('he-IL') : '—'}</div>
+                                                <div>📝 {msg.profileObj.content}</div>
+                                                <div>🎭 רגש: {msg.profileObj.emotion || '—'}</div>
+                                                <div>🏷️ נושאים: {(msg.profileObj.topics || []).join(', ') || '—'}</div>
+                                                <div>🧑‍💼 שלב: {msg.profileObj.step || '—'}</div>
+                                            </div>
+                                        )}
+                                        {msg.saveStateObj && (
+                                            <div style={{ marginTop: 4, marginBottom: 2 }}>
+                                                <strong>סטייט (saveStateObj):</strong>
+                                                <div>⏰ {msg.saveStateObj.timestamp ? new Date(msg.saveStateObj.timestamp).toLocaleString('he-IL') : '—'}</div>
+                                                <div>📝 {msg.saveStateObj.content}</div>
+                                                <div>🎭 רגש: {msg.saveStateObj.emotion || '—'}</div>
+                                                <div>🏷️ נושאים: {(msg.saveStateObj.topics || []).join(', ') || '—'}</div>
+                                                <div>🧑‍💼 שלב: {msg.saveStateObj.step || '—'}</div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
                     <div ref={chatEndRef} />
                 </div>
                 {/* הסרת תצוגת debug הכללית - כעת כל הודעה מציגה את הנתונים שלה */}

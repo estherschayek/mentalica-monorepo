@@ -587,7 +587,10 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
             lastConversationsSummary,
             currentConversationMessages,
             conversation,
-            professionalContext
+            professionalContext,
+            // תיקון: הוספת conversationId אמיתי
+            conversationId: conversation?.conversationId || conversation?.id || conversationId || null,
+            userId: conversation?.userId || userId || null
         };
         let conversationStep = await getConversationStep(messageObj, emotionAnalysis, previousStep, contextForDecision);
 
