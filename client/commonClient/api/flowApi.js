@@ -1,0 +1,92 @@
+// API Service - handles server communication
+
+import axios from 'axios';
+
+// Create axios instance with base configuration
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/trainer',
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Response interceptor for error handling
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    console.error('API Error:', error.response?.data || error.message);
+    return Promise.reject(error);
+  }
+);
+
+// Flow services
+export const flowService = {
+  // Save new flow
+  async saveFlow(flowData) {
+    try {
+      const response = await api.post('/flows', flowData);
+      return response.data;
+    } catch (error) {
+      console.error('Error saving flow:', error);
+      throw new Error(error.response?.data?.error || 'Error saving flow');
+    }
+  },
+
+  // Update existing flow
+  async updateFlow(flowId, flowData) {
+    try {
+      const response = await api.put(`/flows/${flowId}`, flowData);
+      return response.data;
+    } catch (error) {
+      console.error('Error updating flow:', error);
+      throw new Error(error.response?.data?.error || 'Error updating flow');
+    }
+  },
+
+  // Get flow by ID
+  async getFlow(flowId) {
+    try {
+      const response = await api.get(`/flows/${flowId}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching flow:', error);
+      throw new Error(error.response?.data?.error || 'Error loading flow');
+    }
+  },
+
+  // Server health check
+  async healthCheck() {
+    try {
+      const response = await api.get('/health');
+      return response.data;
+    } catch (error) {
+      console.error('Server connection error:', error);
+      throw new Error('Unable to connect to server');
+    }
+  },
+
+  // Flow structure validation
+  async validateFlow(flowData) {
+    try {
+      const response = await api.post('/flows/validate', flowData);
+      return response.data;
+    } catch (error) {
+      console.error('Validation error:', error);
+      throw new Error(error.response?.data?.error || 'Flow validation error');
+    }
+  },
+
+  // Search flows with filters
+  async searchFlows(params) {
+    try {
+      const response = await api.get('/flows', { params });
+      return response.data;
+    } catch (error) {
+      console.error('Error searching flows:', error);
+      throw new Error(error.response?.data?.error || 'Error searching flows');
+    }
+  }
+};
+
+export default api; 

@@ -10,26 +10,26 @@ import LinkAction from './LinkAction';
 import LinkToExistingConversationAction from './LinkToExistingConversationAction';
 import styles from './style.module.scss';
 
-const ActionRenderer = ({ action, onSave, conversationFlow, isDisabled = false, initialData = null, currentPath = null }) => {
+const ActionRenderer = ({ action, onSave, isDisabled = false, value = null }) => {
     // Function to handle save for specific action type
     const handleSave = (actionData) => {
         if (!isDisabled && onSave) {
-            onSave(action, actionData); // Pass the action type and data
+            onSave(actionData);
         }
     };
 
     const actionComponent = {
         //each action will get the same parameters - generic for all types
         //TODO: add the other actions: link to existing conversation, link to new conversation
-        "choice": <ChoiceAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} currentPath={currentPath} />,
-        "openQuestion": <OpenQuestionAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} />,
-        "message": <MessageAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} />,
-        "chatGPT": <ChatGPTAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} />,
-        "uploadImage": <ImageUploadAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} />,
-        "uploadFile": <FileUploadAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} />,
-        "endConversation": <EndConversationAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} />,
-        "link": <LinkAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} />,
-        "linkToExistingConversation": <LinkToExistingConversationAction onSave={handleSave} isDisabled={isDisabled} initialData={initialData} />,
+        "choice": <ChoiceAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
+        "openQuestion": <OpenQuestionAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
+        "message": <MessageAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
+        "chatGPT": <ChatGPTAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
+        "uploadImage": <ImageUploadAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
+        "uploadFile": <FileUploadAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
+        "endConversation": <EndConversationAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
+        "link": <LinkAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
+        "linkToExistingConversation": <LinkToExistingConversationAction onSave={handleSave} isDisabled={isDisabled} value={value} />,
     }
     
     return (

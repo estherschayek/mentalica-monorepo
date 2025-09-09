@@ -1,0 +1,85 @@
+@import '../../styles/abstracts/vars';
+
+.smsCode {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-sm;
+}
+
+.emailDisplay {
+  font-size: $font-size-base;
+  font-weight: $font-weight-regular;
+  color: $text-primary;
+  text-align: center;
+  margin-bottom: $spacing-xs;
+}
+
+.changeEmail {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  color: $primary-color;
+  text-align: center;
+  cursor: pointer;
+  margin-bottom: $spacing-sm;
+  text-decoration: underline;
+  
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.enterCodeText {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  color: $text-primary;
+  text-align: center;
+  margin-bottom: $spacing-md;
+}
+
+.codeInputs {
+  display: flex;
+  gap: $spacing-sm;
+  justify-content: center;
+  width: 100%;
+  direction: ltr;
+}
+
+.codeInput {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid $primary-color;
+  border-radius: $border-radius-sm;
+  text-align: center;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-medium;
+  
+  &:focus {
+    outline: none;
+    border-color: darken($primary-color, 10%);
+    box-shadow: 0 0 0 2px rgba($primary-color, 0.2);
+  }
+}
+
+.phoneDisplay {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  color: $primary-color;
+  text-align: center;
+  cursor: pointer;
+  margin: $spacing-md 0;
+  text-decoration: underline;
+  
+  &:hover {
+    text-decoration: none;
+  }
+}
+
+.errorMessage {
+  color: $danger-color;
+  font-size: $font-size-xs;
+  text-align: center;
+  margin: $spacing-sm 0;
+}
+
