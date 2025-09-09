@@ -1,5 +1,5 @@
 // טעינת משתני סביבה מקובץ .env
-import dotenv from 'dotenv';
+const dotenv = require('dotenv');
 dotenv.config();
 
 // בדיקת משתני סביבה נדרשים
