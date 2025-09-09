@@ -18,6 +18,14 @@ import {
     getConversation,
     getUserConversations
 } from '../modules/conversationStore.js';
+import {
+    getSummary,
+    deleteSummary,
+    getExtendedSummary,
+    updatePersonalInfo,
+    updateTherapeuticTracking,
+    updateIssueBackground
+} from '../modules/summaryStore.js';
 
 const router = express.Router();
 
@@ -91,7 +99,7 @@ router.post('/send', async (req, res) => {
     }
 });
 
-// Route לקבלת תקציר משתמש
+// Route לקבלת תקציר משתמש (תאימות לאחור + נתונים חדשים)
 router.get('/summary/:userId', async (req, res) => {
     try {
         const { userId } = req.params;
@@ -102,6 +110,15 @@ router.get('/summary/:userId', async (req, res) => {
                 message: 'אין שיחות קודמות'
             });
         }
+
+        // הוספת תקציר מורחב אם זמין
+        try {
+            const extendedSummary = await getExtendedSummary(userId);
+            summary.extended = extendedSummary;
+        } catch (error) {
+            console.warn('לא ניתן לשלוף תקציר מורחב:', error.message);
+        }
+
         res.json({
             success: true,
             summary: summary
@@ -432,6 +449,91 @@ router.post('/recover/:userId', async (req, res) => {
     } catch (error) {
         res.status(500).json({
             error: 'שגיאה בטיפול בשיחה שבורה',
+            message: error.message
+        });
+    }
+});
+
+// Routes חדשים לניהול מידע מורחב
+
+// Route לקבלת תקציר מורחב
+router.get('/extended-summary/:userId', async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const extendedSummary = await getExtendedSummary(userId);
+        if (!extendedSummary) {
+            return res.status(404).json({
+                error: 'לא נמצא פרופיל עבור המשתמש',
+                message: 'אין נתונים'
+            });
+        }
+        res.json({
+            success: true,
+            summary: extendedSummary
+        });
+    } catch (error) {
+        res.status(500).json({
+            error: 'שגיאה בשליפת התקציר המורחב',
+            message: error.message
+        });
+    }
+});
+
+// Route לעדכון מידע אישי
+router.put('/personal-info/:userId', async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const personalInfo = req.body;
+
+        await updatePersonalInfo(userId, personalInfo);
+
+        res.json({
+            success: true,
+            message: 'מידע אישי עודכן בהצלחה'
+        });
+    } catch (error) {
+        res.status(500).json({
+            error: 'שגיאה בעדכון מידע אישי',
+            message: error.message
+        });
+    }
+});
+
+// Route לעדכון מעקב טיפולי
+router.put('/therapeutic-tracking/:userId', async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const trackingData = req.body;
+
+        await updateTherapeuticTracking(userId, trackingData);
+
+        res.json({
+            success: true,
+            message: 'מעקב טיפולי עודכן בהצלחה'
+        });
+    } catch (error) {
+        res.status(500).json({
+            error: 'שגיאה בעדכון מעקב טיפולי',
+            message: error.message
+        });
+    }
+});
+
+// Route לעדכון רקע בעיה בשיחה
+router.put('/issue-background/:conversationId', async (req, res) => {
+    try {
+        const { conversationId } = req.params;
+        const issueData = req.body;
+
+        await updateIssueBackground(conversationId, issueData);
+
+        res.json({
+            success: true,
+            message: 'רקע הבעיה עודכן בהצלחה'
+        });
+    } catch (error) {
+        res.status(500).json({
+            error: 'שגיאה בעדכון רקע הבעיה',
             message: error.message
         });
     }

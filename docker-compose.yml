@@ -7,18 +7,18 @@ services:
 
   client-nginx-mentalica:
     build:
-     context: ./client
-     dockerfile: marketing/Dockerfile
+     context: ./
+     dockerfile: client/marketing/Dockerfile
     container_name: client-nginx-mentalica
     env_file:
       - ./client/trainer/.env
     ports:
       - "80:80"
-      - "443:443"
-    volumes:
-      - client-dist:/usr/share/nginx/html
-      - certbot-etc:/etc/letsencrypt
-      - certbot-var:/var/www/certbot
+      # - "443:443"
+    # volumes:
+    #   - client-dist:/usr/share/nginx/html
+    #   - certbot-etc:/etc/letsencrypt
+    #   - certbot-var:/var/www/certbot
     depends_on:
       - server-trainer
       - server-agent
@@ -28,29 +28,29 @@ services:
       - app-net
 
 # Certbot – מתקין ומחדש SSL
-  certbot:
-    depends_on:
-      - client-nginx-mentalica
+  # certbot:
+  #   depends_on:
+  #     - client-nginx-mentalica
 
-    image: certbot/certbot
-    container_name: certbot
-    volumes:
-      - client-dist:/usr/share/nginx/html 
-      - certbot-etc:/etc/letsencrypt
-      - certbot-var:/var/www/certbot
-    entrypoint: >
-      sh -c "trap exit TERM;
-             while :; do sleep 12h & wait $${!};
-             certbot renew --webroot -w /usr/share/nginx/html; done"
-    command: > 
-      while [ ! -d /usr/share/nginx/html ]; do
-          echo "Waiting for /usr/share/nginx/html..."
-      sleep 2
-      done
-      certbot certonly --webroot -w /usr/share/nginx/html -d example.com
-    networks:
-      - app-net
-    restart: always
+  #   image: certbot/certbot
+  #   container_name: certbot
+  #   volumes:
+  #     - client-dist:/usr/share/nginx/html 
+  #     - certbot-etc:/etc/letsencrypt
+  #     - certbot-var:/var/www/certbot
+  #   entrypoint: >
+  #     sh -c "trap exit TERM;
+  #            while :; do sleep 12h & wait $${!};
+  #            certbot renew --webroot -w /usr/share/nginx/html; done"
+  #   command: > 
+  #     while [ ! -d /usr/share/nginx/html ]; do
+  #         echo "Waiting for /usr/share/nginx/html..."
+  #     sleep 2
+  #     done
+  #     certbot certonly --webroot -w /usr/share/nginx/html -d example.com
+  #   networks:
+  #     - app-net
+  #   restart: always
 
 # SERVER
   weaviate:
@@ -90,8 +90,8 @@ services:
   # TRAINER  
   server-trainer:
     build:
-      context: ./server
-      dockerfile: trainer/Dockerfile
+      context: ./
+      dockerfile: server/trainer/Dockerfile
     container_name: server-trainer
     env_file:
       - ./server/trainer/.env
@@ -126,10 +126,10 @@ networks:
       driver: bridge
 
 volumes:
-  client-dist:
+  # client-dist:
   weaviate_data:
-  certbot-etc:
-  certbot-var:
+  # certbot-etc:
+  # certbot-var:
 
 
 

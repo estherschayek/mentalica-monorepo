@@ -24,5 +24,8 @@ dist-ssr
 *.sln
 *.sw?
 
+server/trainer/uploads/
+
+
 # Local Netlify folder
 .netlify

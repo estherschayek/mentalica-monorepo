@@ -18,22 +18,25 @@ FROM node:20 AS client
 WORKDIR /app
 
 # --- Build Marketing ---
-COPY ./marketing/package*.json ./marketing/
+COPY client/marketing/package*.json ./marketing/
 RUN cd marketing && npm install
-COPY ./marketing ./marketing
+COPY client/marketing ./marketing
 RUN cd marketing && npm run build
 
 # --- Build Trainer ---
-COPY ./trainer/package*.json ./trainer/
+COPY client/trainer/package*.json ./trainer/
 RUN cd trainer && npm install
-COPY ./trainer ./trainer
+# --- העתקת קבצים משותפים
+COPY shared ./shared
+COPY client/trainer ./trainer
 RUN cd trainer && npm run build
 
 # --- Build AI Agent ---
-COPY ./ai-agent/ai-agent-gen/package*.json ./ai-agent-gen/
+COPY client/ai-agent/ai-agent-gen/package*.json ./ai-agent-gen/
 RUN cd ai-agent-gen && npm install
-COPY ./ai-agent/ai-agent-gen ./ai-agent-gen
+COPY client/ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
+
 
 # --- Build Video ---
 # COPY ./video/package*.json ./video/
@@ -56,7 +59,7 @@ RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
 FROM nginx:alpine
 
 # העתקת config של NGINX
-COPY ./marketing/nginx.conf /etc/nginx/conf.d/default.conf
+COPY client/marketing/nginx.conf /etc/nginx/conf.d/default.conf
 # העתקת כל התוכן של Marketing dist
 COPY --from=client /app/marketing/dist /usr/share/nginx/html
 
