@@ -1,3 +1,6 @@
+// טעינת משתני סביבה מקובץ .env
+require('dotenv').config();
+
 const mongoose = require("mongoose");
 
 // ייבוא המודלים
@@ -11,10 +14,28 @@ const OrgUser = require("./models/OrgUser");
 const FixedText = require("./models/FixedText");
 const Stats = require("./models/Stats");
 
-// חיבור לבסיס הנתונים
-mongoose.connect("mongodb://127.0.0.1:27017/MentalicaAdminDB")
-  .then(() => console.log("✅ Connected to MongoDB"))
-  .catch((err) => console.error("❌ DB Connection Error:", err));
+// חיבור לבסיס הנתונים עם .env
+const connectToDatabase = async () => {
+  try {
+    // בחירת URI לפי סביבה
+    const mongoURI = process.env.NODE_ENV === 'production' 
+      ? process.env.MONGODB_URI 
+      : (process.env.MONGODB_LOCAL_URI || process.env.MONGODB_URI);
+
+    if (!mongoURI) {
+      throw new Error('❌ MongoDB URI is not defined in .env file');
+    }
+
+    await mongoose.connect(mongoURI);
+    console.log("✅ Connected to MongoDB for seeding");
+    console.log(`📊 Database: ${process.env.MONGODB_DB_NAME || 'MentalicaAdminDB'}`);
+    console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+    
+  } catch (err) {
+    console.error("❌ DB Connection Error during seeding:", err);
+    process.exit(1);
+  }
+};
 
 // נתונים בסיסיים להוספה
 const seedData = {
@@ -137,14 +158,20 @@ const seedData = {
 // פונקציה לניקוי הנתונים הקיימים (אופציונלי)
 const clearExistingData = async () => {
   console.log("🧹 מנקה נתונים קיימים...");
-  await Language.deleteMany({});
-  await Gender.deleteMany({});
-  await CancelReason.deleteMany({});
-  await ActionType.deleteMany({});
-  await Therapist.deleteMany({});
-  await FixedText.deleteMany({});
-  await Stats.deleteMany({});
-  console.log("✅ ניקוי הושלם");
+  
+  try {
+    await Language.deleteMany({});
+    await Gender.deleteMany({});
+    await CancelReason.deleteMany({});
+    await ActionType.deleteMany({});
+    await Therapist.deleteMany({});
+    await FixedText.deleteMany({});
+    await Stats.deleteMany({});
+    console.log("✅ ניקוי הושלם");
+  } catch (error) {
+    console.error("❌ שגיאה בניקוי נתונים:", error);
+    throw error;
+  }
 };
 
 // פונקציה להוספת הנתונים
@@ -191,27 +218,48 @@ const seedDatabase = async () => {
     
   } catch (error) {
     console.error("❌ שגיאה בהוספת נתונים:", error);
+    throw error;
   }
 };
 
 // הפעלת הסקריפט
 const runSeed = async () => {
   console.log("🚀 מתחיל תהליך הוספת נתונים בסיסיים ל-Mentalica Admin");
+  console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
   
-  // שאלה האם לנקות נתונים קיימים
-  const args = process.argv.slice(2);
-  if (args.includes('--clear')) {
-    await clearExistingData();
-  }
+  try {
+    // התחברות לבסיס הנתונים
+    await connectToDatabase();
+    
+    // שאלה האם לנקות נתונים קיימים
+    const args = process.argv.slice(2);
+    if (args.includes('--clear')) {
+      console.log("🧹 נבחרה אופציית ניקוי נתונים קיימים");
+      await clearExistingData();
+    }
 
-  await seedDatabase();
-  
-  console.log("✨ תהליך הושלם! המערכת מוכנה לשימוש.");
-  process.exit(0);
+    // בדיקה אם כבר יש נתונים
+    const existingLanguages = await Language.countDocuments();
+    if (existingLanguages > 0 && !args.includes('--force')) {
+      console.log("📊 נמצאו נתונים קיימים בבסיס הנתונים");
+      console.log("💡 השתמש ב --clear כדי לנקות נתונים קיימים או --force כדי להוסיף בכל מקרה");
+      process.exit(0);
+    }
+
+    await seedDatabase();
+    
+    console.log("✨ תהליך הושלם! המערכת מוכנה לשימוש.");
+    
+  } catch (error) {
+    console.error("💥 שגיאה חמורה:", error);
+    process.exit(1);
+  } finally {
+    // סגירת החיבור לבסיס הנתונים
+    await mongoose.connection.close();
+    console.log("🔌 חיבור לבסיס הנתונים נסגר");
+    process.exit(0);
+  }
 };
 
 // הפעלה
-runSeed().catch(error => {
-  console.error("💥 שגיאה חמורה:", error);
-  process.exit(1);
-});
+runSeed();
