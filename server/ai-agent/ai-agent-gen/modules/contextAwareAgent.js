@@ -1,8 +1,14 @@
 /**
  * contextAwareAgent.js
- * מודול לזיהוי שלב השיחה הטיפולית עם AI חכם
+ * מודול לזיהוי שלב השיחה הטיפולית עם AI חכם ומתקדם
  * מחזיר את הסוכן המתאים: 'listener', 'investigator', 'advisor'
  * משתמש ב-AI לניתוח חכם של כל הנתונים הזמינים
+ * 
+ * 🆕 שיפורים חדשים:
+ * - ניתוח קריטריונים מתקדם למעבר מ-Listener ל-Investigator
+ * - 5 קריטריונים למעבר: שיתוף רגשי, תיאור אירוע, פתיחות, מוכנות להכוונה, מיצוי שיתוף
+ * - מעבר אוטומטי כאשר מתקיימים לפחות 3/5 קריטריונים
+ * - מניעת מעברים מוקדמים מדי או לא מתאימים
  */
 
 import { ChatOpenAI } from "@langchain/openai";
@@ -65,6 +71,38 @@ async function getConversationStep(message, emotionAnalysis, currentStep = null,
         );
 
         console.log(`[AI-Decision] החלטת AI: ${aiDecision.decision} | סיבה: ${aiDecision.reasoning}`);
+        console.log(`[AI-Decision] ניתוח מתקדם: קריטריונים ${aiDecision.criteriaCount}/5 | רקע מספיק: ${aiDecision.backgroundSufficient} | מוכן למעבר: ${aiDecision.transitionReady}`);
+        
+        // הצגת פירוט הקריטריונים שה-AI זיהה
+        if (aiDecision.criteriaAnalysis) {
+            const criteria = aiDecision.criteriaAnalysis;
+            console.log(`[AI-Decision] קריטריונים למעבר:`);
+            console.log(`  - שיתוף רגשי: ${criteria.emotional_disclosure === 'true' ? '✅' : '❌'}`);
+            console.log(`  - תיאור אירוע: ${criteria.event_or_context === 'true' ? '✅' : '❌'}`);
+            console.log(`  - פתיחות ואמון: ${criteria.openness_score === 'true' ? '✅' : '❌'}`);
+            console.log(`  - מוכנות להכוונה: ${criteria.readiness_for_guidance === 'true' ? '✅' : '❌'}`);
+            console.log(`  - מיצוי שיתוף: ${criteria.silence_or_exhaustion === 'true' ? '✅' : '❌'}`);
+        }
+
+        // הצגת ניתוח הרקע
+        if (aiDecision.backgroundAnalysis) {
+            const background = aiDecision.backgroundAnalysis;
+            console.log(`[AI-Decision] ניתוח רקע:`);
+            console.log(`  - זמן: ${background.time_info === 'true' ? '✅' : '❌'} | הקשר: ${background.context_info === 'true' ? '✅' : '❌'} | תדירות: ${background.frequency_info === 'true' ? '✅' : '❌'}`);
+            console.log(`  - גורמים: ${background.triggers_info === 'true' ? '✅' : '❌'} | השפעה: ${background.impact_info === 'true' ? '✅' : '❌'}`);
+        }
+
+        // הצגת מצבים מיוחדים
+        if (aiDecision.explicitHelpRequest) {
+            console.log(`[AI-Decision] 🔥 המשתמש מבקש עזרה במפורש`);
+        }
+        if (aiDecision.newEmotionalIssues) {
+            console.log(`[AI-Decision] ⚠️ עלו נושאים רגשיים חדשים וחזקים`);
+        }
+        if (aiDecision.confusionOrResistance) {
+            console.log(`[AI-Decision] ⚠️ יש בלבול או התנגדות לפעולה`);
+        }
+        
         return aiDecision.decision;
 
     } catch (error) {
@@ -80,6 +118,7 @@ async function getConversationStep(message, emotionAnalysis, currentStep = null,
 
 /**
  * פונקציה שמשתמשת ב-AI לניתוח חכם של שלב השיחה
+ * עם לוגיקת מעבר מתקדמת בין הסוכנים
  */
 async function analyzeConversationStageWithAI(message, emotionAnalysis, currentStep, context) {
     const {
@@ -105,17 +144,17 @@ async function analyzeConversationStageWithAI(message, emotionAnalysis, currentS
 
     const prompt = `אתה מומחה פסיכולוגי שמחליט איזה סוכן טיפולי צריך להמשיך את השיחה.
 
-🎯 תפקידי הסוכנים - הבן בדיוק מה כל אחד עושה:
+🎯 תפקידי הסוכנים:
 
 📍 LISTENER (מאזין אמפתי):
 - תפקיד: הקשבה אקטיבית למשתמש, שיקוף רגש, עידוד שיתוף
-- מתי: אם התקבל מידע רלוונטי על הסיבה לפניית המשתמש ובכל אופן לא יותר משלוש פעמים שיש בהן תשובות ממשיות מהמשתמש על רגשותיו או תחושתיו
+- : כשהמשתמש צריך להרגיש מובן ונתמך רגשית
 - לא עושה: לא שואל שאלות חודרניות, לא מציע פתרונות, לא מנתח
 - דוגמאות למצבים: רגשות חזקים, תחילת שיחה, בלבול רגשי, צורך בתמיכה
 
 📍 INVESTIGATOR (חוקר עדין):
 - תפקיד: שאלות פתוחות להעמקה, איסוף נתוני רקע, הבנת הקשר
-- מתי: כשהבעיה זוהתה אבל חסרים נתוני רקע מספיקים
+-: כשיש בסיס רגשי/סיפור וצריך להעמיק את ההבנה
 - איך לזהות מידע רקע מספיק: 
   * זמן (מתי התחיל, כמה זמן נמשך)
   * הקשר (איפה קורה - עבודה/בית, עם מי, באיזה מצבים)
@@ -123,22 +162,41 @@ async function analyzeConversationStageWithAI(message, emotionAnalysis, currentS
   * גורמים מעורבים (מה גורם להחרפה/שיפור)
   * השפעה (איך זה משפיע על החיים)
 - לא עושה: לא מציע פתרונות, לא מסכם, רק חוקר ומבין
-- דוגמאות לשאלות: "מתי זה התחיל?", "באיזה מצבים זה מתחזק?", "איך זה משפיע עליך?"
 
 📍 ADVISOR (יועץ מקצועי):
 - תפקיד: ייעוץ, המלצות מקצועיות, הכוונה לפעולה
-- מתי: רק כשיש הבנה מלאה של הבעיה והרקע
-- מה נחשב הבנה מלאה:
-  * הבעיה זוהתה בבירור (למה המשתמש פנה לעזרה)
-  * יש מידע על זמן, הקשר, תדירות, גורמים
-  * המשתמש מוכן לקבל עצות (לא רק לפרוק רגשות)
-- מה הוא עושה: נותן עצות מעשיות, מציע דרכי התמודדות, מסכם תובנות
-- דוגמאות: טכניקות הרגעה, שינויי התנהגות, המלצות לטיפול
 
-🎯 כללי החלטה חשובים:
-1. LISTENER - כל עוד הסיבה לפנייה לא זוהתה בבירור ובשלמות
-2. INVESTIGATOR - כל עוד חסרים נתוני רקע מספיקים להבנת הבעיה  
-3. ADVISOR - רק כשיש הבנה מלאה של הבעיה והרקע
+- מה הוא עושה: נותן עצות מעשיות, מציע דרכי התמודדות, מסכם תובנות
+
+
+
+🎯 כללי החלטה:
+🧭 קריטריונים מיוחדים למעבר LISTENER → INVESTIGATOR:
+בדוק האם מתקיימים לפחות 3 מתוך 5 הקריטריונים הבאים:
+
+1. שיתוף רגשי (emotional_disclosure):
+   - המשתמש משתף רגש או תחושה ברורה (מילים כמו "מרגיש", "עצוב", "כועס", "מועקה")
+   
+2. תיאור אירוע/הקשר (event_or_context):
+   - יש תיאור של מקרה, אירוע או נסיבות מסוימות (זמן, מקום, אנשים)
+   
+3. פתיחות ואמון (openness_score):
+   - שפה שמביעה פתיחות, אמון או הערכה לשיחה ("תודה", "עוזר", "טוב לדבר")
+   
+4. מוכנות להכוונה (readiness_for_guidance):
+   - שאלות מרומזות לעזרה או בקשה למשמעות ("מה לעשות", "איך", "למה", "נורמלי")
+   
+5. מיצוי שיתוף (silence_or_exhaustion):
+   - תחושת מיצוי בשיתוף או הפסקה טבעית ("זה הכל", "לא יודע מה עוד", הודעות קצרות)
+
+מעבר בין INVESTIGATOR → ADVISOR:
+אחד משלושת התנאים הבאים מתקיים:
+     נאסף מידע רקע מספיק (רגשי ועובדתי) 
+      בקשה מפורשת לעזרה מהמשתמש
+   יש הבנה ברורה של הבעיה
+
+⚠️ תנאים לחזרה לשלבים קודמים:
+- חזרה ל-INVESTIGATOR: אם במהלך ADVISOR המשתמש מבולבל או מתנגד לפעולה (צריך הבהרה נוספת)
 
 📊 נתוני השיחה:
 הודעה נוכחית: "${message.content}"
@@ -170,9 +228,27 @@ ${professionalContext || 'לא זוהה'}
 החזר תשובה במבנה JSON:
 {
   "decision": "listener|investigator|advisor", 
-  "reasoning": "הסבר מפורט למה בחרת בסוכן הזה בהתבסס על התפקידים שלעיל",
-  "problem_identified": "true|false - האם הבעיה זוהתה בבירור",
-  "background_sufficient": "true|false - האם יש מספיק רקע (זמן+הקשר+תדירות+גורמים+השפעה)",
+  "reasoning": "הסבר מפורט למה בחרת בסוכן הזה - התייחס לקריטריונים הרלוונטיים",
+  "criteria_analysis": {
+    "emotional_disclosure": "true|false - האם המשתמש משתף רגש ברור",
+    "event_or_context": "true|false - האם יש תיאור אירוע או הקשר",
+    "openness_score": "true|false - האם המשתמש מביע פתיחות ואמון", 
+    "readiness_for_guidance": "true|false - האם המשתמש מוכן להכוונה",
+    "silence_or_exhaustion": "true|false - האם יש מיצוי בשיתוף"
+  },
+  "background_analysis": {
+    "time_info": "true|false - יש מידע על זמן (מתי התחיל, כמה זמן)",
+    "context_info": "true|false - יש מידע על הקשר (איפה, עם מי)",
+    "frequency_info": "true|false - יש מידע על תדירות",
+    "triggers_info": "true|false - יש מידע על גורמים",
+    "impact_info": "true|false - יש מידע על השפעה"
+  },
+  "explicit_help_request": "true|false - האם המשתמש שואל במפורש מה לעשות",
+  "new_emotional_issues": "true|false - האם עלו נושאים רגשיים חדשים וחזקים",
+  "confusion_or_resistance": "true|false - האם יש בלבול או התנגדות לפעולה",
+  "criteria_count": "מספר הקריטריונים שהתקיימו מתוך 5",
+  "background_sufficient": "true|false - האם יש מספיק רקע (לפחות 4/5 נתוני רקע)",
+  "transition_ready": "true|false - האם מתקיימים תנאים למעבר לשלב הבא",
   "confidence": "0.0-1.0 - רמת הביטחון בהחלטה"
 }`;
 
@@ -193,8 +269,14 @@ ${professionalContext || 'לא זוהה'}
             return {
                 decision: result.decision,
                 reasoning: result.reasoning || 'לא ניתן הסבר',
-                problemIdentified: result.problem_identified === 'true',
+                criteriaAnalysis: result.criteria_analysis || {},
+                backgroundAnalysis: result.background_analysis || {},
+                criteriaCount: result.criteria_count || 0,
+                explicitHelpRequest: result.explicit_help_request === 'true',
+                newEmotionalIssues: result.new_emotional_issues === 'true',
+                confusionOrResistance: result.confusion_or_resistance === 'true',
                 backgroundSufficient: result.background_sufficient === 'true',
+                transitionReady: result.transition_ready === 'true',
                 confidence: parseFloat(result.confidence) || 0.5
             };
 
