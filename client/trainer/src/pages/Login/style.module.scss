@@ -1,4 +1,4 @@
-@use '@commonClient/styles/abstracts/mixins';
+@use '@commonClient/styles/abstracts/mixins' as *;
 
 .container{
     @include page-layout;
