@@ -1,20 +1,34 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import ActionRenderer from '../../ActionRenderer/Index';
+import styles from '../style.module.scss'; // Import styles from the parent
 
 const ActionList = ({ actions }) => {
-  return (
-    <div style={{ marginTop: '20px' }}>
-      {actions.map((action) => (
-        <div key={action.id} style={{ marginBottom: '15px' }}>
-          <ActionRenderer
-            action={action.type}
-            value={action.content} // Pass the saved content of the action
-            isDisabled={true}     // Render it in read-only mode
-          />
+    const { t } = useTranslation();
+
+    return (
+        <div className={styles.actionList}>
+            {actions.length > 0 && (
+                <h4 className={styles.listTitle}>
+                    {t('savedActions', { count: actions.length })}
+                </h4>
+            )}
+           
+            {actions.length === 0 ? (
+                <p className={styles.emptyListMessage}>{t('noActionsInBranch')}</p>
+            ) : (
+                actions.map((action) => (
+                    <div key={action.id} className={styles.actionItem}>
+                        <ActionRenderer
+                            action={action.type}
+                            value={action.content}
+                            isDisabled={true}
+                        />
+                    </div>
+                ))
+            )}
         </div>
-      ))}
-    </div>
-  );
+    );
 };
 
 export default ActionList;

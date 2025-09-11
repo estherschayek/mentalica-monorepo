@@ -5,7 +5,7 @@ import Button from '../../../../../commonClient/components/Button/Button';
 import styles from './style.module.scss';
 import plusIcon from '../../../../../commonClient/assets/plus.svg';
 
-const ChoiceAction = ({ isDisabled = false, onSave, value, onChange }) => {
+const ChoiceAction = ({ isDisabled = false, onSave, value, onChange, activeOptionId, onSelectOption }) => {
     const { t } = useTranslation();
 
 
@@ -47,19 +47,39 @@ const ChoiceAction = ({ isDisabled = false, onSave, value, onChange }) => {
 
             <div className={styles.answersContainer}>
                 <div className={styles.title}>{t('answers')}</div>
-                {value.options.map((option, index) => ( // Read from props.value
-                    <div key={option.id || index} className={styles.answerRow}>
-                        <Input
-                            placeholder={t('answerPlaceholder', { number: index + 1 })}
-                            name={`answer-${index}`}
-                            type="text"
-                            value={option.label} // Read from props.value
-                            onChange={(name, val) => handleAnswerChange(index, val)}
-                            disabled={isDisabled}
-                            // className logic can be adapted with a new prop for activeOptionId
-                        />
-                    </div>
-                ))}
+                {value.options.map((option, index) => {
+                    // This logic determines if the current option should be highlighted
+                    const isActive = option.id === activeOptionId;
+
+                    // This logic selects the correct className based on the state
+                    const activeClassName = isActive 
+                        ? (isDisabled ? styles.disabledActiveInput : styles.currentOptionInput) 
+                        : '';
+
+                    return (
+                        <div 
+                            key={option.id || index} 
+                            className={`${styles.answerRow} ${isActive ? styles.activeOption : ''}`}
+                            // When a disabled option is clicked, it triggers navigation
+                            onClick={() => {
+                                if (isDisabled && onSelectOption) {
+                                    onSelectOption(option.id);
+                                }
+                            }}
+                            style={{ cursor: isDisabled ? 'pointer' : 'default' }}
+                        >
+                            <Input
+                                placeholder={t('answerPlaceholder', { number: index + 1 })}
+                                name={`answer-${index}`}
+                                type="text"
+                                value={option.label} // Read from props.value
+                                onChange={(name, val) => handleAnswerChange(index, val)}
+                                disabled={isDisabled}
+                                className={activeClassName} // Apply the dynamic className here
+                            />
+                        </div>
+                    );
+                })}
                 
                 {!isDisabled && (
                     <>

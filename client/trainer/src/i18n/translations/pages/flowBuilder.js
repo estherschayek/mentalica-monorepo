@@ -15,6 +15,20 @@ export const flowBuilderTranslations = {
     continueToNextAnswer: 'המשך לתשובה {{answerName}}',
     continueForAnswer: 'המשך עבור התשובה: "{{answerText}}"',
     moveToNextBranchMessage: 'עברת לשלב הבא בענף. המשך בבנייה או בחר ענף אחר.',
+    
+    // Branch Editor
+    savedActions: 'פעולות שמורות ({{count}})',
+    noActionsInBranch: 'אין עדיין פעולות בענף זה.',
+    
+    // Flow completion  
+    flowCompleted: 'בניית הנתב הושלמה בהצלחה!',
+    allBranchesComplete: 'כל הענפים הושלמו עם פעולות סיום.',
+    
+    // Debug messages
+    endOfConversation: 'סוף שיחה',
+    unknown: 'לא ידוע',
+    level: 'רמה',
+    rootNotInBranchMode: 'ROOT (לא במצב בניית ענפים)',
     answerNumbers: {
       1: 'הראשונה',
       2: 'השנייה', 
@@ -82,6 +96,20 @@ export const flowBuilderTranslations = {
     branchCompletedMessage: 'This branch is completed! You can now move to building the next branch.',
     continueToNextAnswer: 'Continue to {{answerName}} Answer',
     continueForAnswer: 'Continue for answer: "{{answerText}}"',
+    
+    // Branch Editor
+    savedActions: 'Saved Actions ({{count}})',
+    noActionsInBranch: 'No actions in this branch yet.',
+    
+    // Flow completion
+    flowCompleted: 'Flow building completed successfully!',
+    allBranchesComplete: 'All branches completed with end actions.',
+    
+    // Debug messages
+    endOfConversation: 'End of conversation',
+    unknown: 'Unknown',
+    level: 'Level',
+    rootNotInBranchMode: 'ROOT (not in branch building mode)',
     answerNumbers: {
       1: 'First',
       2: 'Second',

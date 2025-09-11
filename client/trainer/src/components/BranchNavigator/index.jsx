@@ -1,7 +1,7 @@
 import React from 'react';
 import ChoiceAction from '../ActionRenderer/ChoiceAction';
 
-const BranchNavigator = ({ value, onChange, onSave, isDisabled }) => {
+const BranchNavigator = ({ value, onChange, onSave, isDisabled, activeOptionId, onSelectOption }) => {
     return (
         <div>
             <ChoiceAction
@@ -9,6 +9,9 @@ const BranchNavigator = ({ value, onChange, onSave, isDisabled }) => {
                 onChange={onChange}
                 onSave={onSave}
                 isDisabled={isDisabled}
+                // Pass the new props down
+                activeOptionId={activeOptionId}
+                onSelectOption={onSelectOption}
             />
         </div>
     );

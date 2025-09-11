@@ -4,12 +4,16 @@ import Input from '../../../../../commonClient/components/Input';
 import Button from '../../../../../commonClient/components/Button/Button';
 import styles from './style.module.scss';
 
-const MessageAction = ({ isDisabled = false, onSave, initialData = null }) => {
+const MessageAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null }) => {
     const { t } = useTranslation();
     
-    // initialize with existing data if in disabled mode
+    // initialize with existing data - prioritize value prop over initialData
     const [messageStep, setMessageStep] = useState(() => {
-        if (initialData) {
+        if (value) {
+            return {
+                content: value.content || ''
+            };
+        } else if (initialData) {
             return {
                 content: initialData.content || ''
             };
@@ -22,10 +26,16 @@ const MessageAction = ({ isDisabled = false, onSave, initialData = null }) => {
     // update the message content
     const handleContentChange = (name, value) => {
         if (!isDisabled) {
-            setMessageStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...messageStep,
                 content: value
-            }));
+            };
+            setMessageStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_CONTENT', payload: value });
+            }
         }
     };
 

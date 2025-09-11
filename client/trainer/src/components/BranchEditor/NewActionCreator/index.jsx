@@ -41,6 +41,12 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
                     options: [...prev.options, { id: 'new-id', label: '' }]
                 }));
                 break;
+            case 'UPDATE_CONTENT':
+                setFormValue(prev => ({ ...prev, content: payload }));
+                break;
+            case 'UPDATE_END_MESSAGE':
+                setFormValue(prev => ({ ...prev, endMessage: payload }));
+                break;
             default:
                 // Handle changes for other form types if needed
                 setFormValue(prev => ({ ...prev, ...payload }));
