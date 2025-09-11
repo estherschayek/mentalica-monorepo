@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
 import Input from '@commonClient/components/Input'; // Assuming your custom Input component is correct
-import Button from '../../../../commonClient/components/Button/Button';
+import Button from '@commonClient/components/Button/Button';
 
 const RuleRow = ({ rule, onUpdate, onDelete, onSave }) => {
     const { t } = useTranslation();

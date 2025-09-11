@@ -1,8 +1,8 @@
 import styles from './style.module.scss';
-import nextPrevIcon from '../../../../commonClient/assets/nextPrev.svg';
-import saveIcon from '../../../../commonClient/assets/save.svg';
+import nextPrevIcon from '@commonClient/assets/nextPrev.svg';
+import saveIcon from '@commonClient/assets/save.svg';
 import { useTranslation } from 'react-i18next';
-import { formatDate } from '../../../../commonClient/utils/date';
+import { formatDate } from '@commonClient/utils/date';
 
 const SubHeader = ({ conversationName, lastUpdated, description, topic, subTopic, currentStep, audience, onNext, onPrev, onSave, isPending, error, success, canNavigatePrev, canNavigateNext }) => {
     const { t } = useTranslation();

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
-import Input from '../../../../commonClient/components/Input';
-import Button from '../../../../commonClient/components/Button/Button';
-import TextWithLink from '../../../../commonClient/components/TextWithLink';
-import { authService } from '../../../../commonClient/api/authApi';
+import Input from '@commonClient/components/Input';
+import Button from '@commonClient/components/Button/Button';
+import TextWithLink from '@commonClient/components/TextWithLink';
+import { authService } from '@commonClient/api/authApi';
 import useAuthStore from '../../stores/authStore';
 import { useNavigate } from 'react-router-dom';
-import OTPCodeInput from '../../../../commonClient/components/OTPCodeInput';
+import OTPCodeInput from '@commonClient/components/OTPCodeInput';
 
 const SignIn = ({ onToggleForm }) => {
   const { t } = useTranslation();
