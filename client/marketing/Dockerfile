@@ -23,12 +23,16 @@ RUN cd marketing && npm install
 COPY client/marketing ./marketing
 RUN cd marketing && npm run build
 
+# --- Build commonClient first (so dependencies like axios exist) ---
+COPY client/commonClient/package*.json ./commonClient/
+RUN cd commonClient && npm install
+COPY client/commonClient ./commonClient
+
 # --- Build Trainer ---
 COPY client/trainer/package*.json ./trainer/
 RUN cd trainer && npm install
 # --- העתקת קבצים משותפים
 COPY shared ./shared
-COPY client/commonClient ./commonClient
 COPY client/trainer ./trainer
 RUN cd trainer && npm run build
 
