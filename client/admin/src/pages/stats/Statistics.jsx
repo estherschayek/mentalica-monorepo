@@ -34,31 +34,15 @@ const Statistics = () => {
   };
 
   const StatCard = ({ title, value, color = '#3498db', description }) => (
-    <div style={{
-      backgroundColor: 'white',
-      padding: '1.5rem',
-      borderRadius: '8px',
-      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-      textAlign: 'center',
-      borderTop: `4px solid ${color}`
-    }}>
-      <h3 style={{ 
-        margin: '0 0 0.5rem 0', 
-        fontSize: '1.1rem', 
-        color: '#2c3e50' 
-      }}>
+    <div className={`stat-card stat-card--${color.replace('#', '')}`} style={{ borderTopColor: color }}>
+      <h3 className="stat-card__title">
         {title}
       </h3>
-      <div style={{
-        fontSize: '2rem',
-        fontWeight: 'bold',
-        color: color,
-        marginBottom: '0.5rem'
-      }}>
+      <div className="stat-value" style={{ color }}>
         {formatNumber(value)}
       </div>
       {description && (
-        <div style={{ fontSize: '0.9rem', color: '#666' }}>
+        <div className="stat-description">
           {description}
         </div>
       )}
@@ -80,10 +64,10 @@ const Statistics = () => {
   if (error) {
     return (
       <Layout>
-        <div>
-          <h1 style={{ textAlign: 'center', marginBottom: '2rem', color: '#2c3e50' }}>
-            סטטיסטיקות המערכת
-          </h1>
+        <div className="admin-page">
+          <header className="page-header">
+            <h1 className="page-title">סטטיסטיקות המערכת</h1>
+          </header>
           <ErrorMessage message={error} onRetry={fetchStats} />
         </div>
       </Layout>
@@ -92,49 +76,26 @@ const Statistics = () => {
 
   return (
     <Layout>
-      <div>
-        <h1 style={{ 
-          textAlign: 'center', 
-          marginBottom: '2rem',
-          color: '#2c3e50'
-        }}>
-          סטטיסטיקות המערכת
-        </h1>
+      <div className="admin-page">
+        <header className="page-header">
+          <h1 className="page-title">סטטיסטיקות המערכת</h1>
+        </header>
 
         {!stats ? (
-          <div style={{
-            backgroundColor: 'white',
-            padding: '3rem',
-            borderRadius: '8px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-            textAlign: 'center'
-          }}>
-            <h2 style={{ color: '#666', marginBottom: '1rem' }}>
-              עדיין אין נתוני סטטיסטיקה במערכת
-            </h2>
-            <p style={{ color: '#666' }}>
+          <div className="empty-state empty-state--centered empty-state--bordered">
+            <div className="empty-state__icon empty-state__icon--large">📊</div>
+            <h2 className="empty-state__title">עדיין אין נתוני סטטיסטיקה במערכת</h2>
+            <p className="empty-state__subtitle">
               נתוני הסטטיסטיקה יתעדכנו אוטומטית כשהמערכת תתחיל לפעול
             </p>
           </div>
         ) : (
           <div>
             {/* Therapists Statistics */}
-            <div style={{ marginBottom: '3rem' }}>
-              <h2 style={{ 
-                marginBottom: '1.5rem', 
-                color: '#2c3e50',
-                borderBottom: '2px solid #3498db',
-                paddingBottom: '0.5rem'
-              }}>
-                סטטיסטיקות מטפלים
-              </h2>
+            <div className="stats-section stats-section--therapists">
+              <h2 className="stats-section__header">סטטיסטיקות מטפלים</h2>
               
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                gap: '1.5rem',
-                marginBottom: '2rem'
-              }}>
+              <div className="stats-grid">
                 <StatCard
                   title={STATS_LABELS.THERAPISTS_REGISTERED}
                   value={stats.therapistsRegistered}
@@ -164,22 +125,10 @@ const Statistics = () => {
                 />
               </div>
 
-              <div style={{
-                display: 'flex',
-                gap: '1rem',
-                flexWrap: 'wrap'
-              }}>
+              <div className="form-actions">
                 <button
                   onClick={() => navigate('/therapists')}
-                  style={{
-                    padding: '0.75rem 1.5rem',
-                    backgroundColor: '#3498db',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontSize: '1rem'
-                  }}
+                  className="btn btn--primary"
                 >
                   צפה בכל המטפלים
                 </button>
@@ -187,21 +136,10 @@ const Statistics = () => {
             </div>
 
             {/* Users Statistics */}
-            <div style={{ marginBottom: '3rem' }}>
-              <h2 style={{ 
-                marginBottom: '1.5rem', 
-                color: '#2c3e50',
-                borderBottom: '2px solid #e74c3c',
-                paddingBottom: '0.5rem'
-              }}>
-                סטטיסטיקות משתמשים
-              </h2>
+            <div className="stats-section stats-section--users">
+              <h2 className="stats-section__header">סטטיסטיקות משתמשים</h2>
               
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                gap: '1.5rem'
-              }}>
+              <div className="stats-grid">
                 <StatCard
                   title={STATS_LABELS.USERS_WITH_CHAT}
                   value={stats.usersWithChat}
@@ -227,21 +165,10 @@ const Statistics = () => {
 
             {/* Video Calls Statistics */}
             {stats.videoCalls && (
-              <div style={{ marginBottom: '3rem' }}>
-                <h2 style={{ 
-                  marginBottom: '1.5rem', 
-                  color: '#2c3e50',
-                  borderBottom: '2px solid #9b59b6',
-                  paddingBottom: '0.5rem'
-                }}>
-                  סטטיסטיקות שיחות וידאו
-                </h2>
+              <div className="stats-section stats-section--calls">
+                <h2 className="stats-section__header">סטטיסטיקות שיחות וידאו</h2>
                 
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-                  gap: '1.5rem'
-                }}>
+                <div className="stats-grid">
                   <StatCard
                     title={STATS_LABELS.VIDEO_CALLS_SCHEDULED}
                     value={stats.videoCalls.scheduled}
@@ -273,26 +200,13 @@ const Statistics = () => {
 
                 {/* Success Rate */}
                 {stats.videoCalls.scheduled > 0 && (
-                  <div style={{ marginTop: '2rem' }}>
-                    <div style={{
-                      backgroundColor: 'white',
-                      padding: '2rem',
-                      borderRadius: '8px',
-                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                      textAlign: 'center'
-                    }}>
-                      <h3 style={{ marginBottom: '1rem', color: '#2c3e50' }}>
-                        אחוז הצלחה של שיחות וידאו
-                      </h3>
-                      <div style={{
-                        fontSize: '3rem',
-                        fontWeight: 'bold',
-                        color: '#27ae60',
-                        marginBottom: '0.5rem'
-                      }}>
+                  <div className="stats-grid">
+                    <div className="stat-card stat-card--success">
+                      <h3 className="stat-card__title">אחוז הצלחה של שיחות וידאו</h3>
+                      <div className="stat-value stat-value--success">
                         {Math.round((stats.videoCalls.completed / stats.videoCalls.scheduled) * 100)}%
                       </div>
-                      <div style={{ fontSize: '0.9rem', color: '#666' }}>
+                      <div className="stat-description">
                         {formatNumber(stats.videoCalls.completed)} מתוך {formatNumber(stats.videoCalls.scheduled)} שיחות בוצעו בהצלחה
                       </div>
                     </div>
@@ -302,68 +216,31 @@ const Statistics = () => {
             )}
 
             {/* System Status */}
-            <div style={{
-              backgroundColor: 'white',
-              padding: '2rem',
-              borderRadius: '8px',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-            }}>
-              <h2 style={{ 
-                marginBottom: '1.5rem', 
-                color: '#2c3e50',
-                borderBottom: '2px solid #95a5a6',
-                paddingBottom: '0.5rem'
-              }}>
-                מידע כללי
-              </h2>
+            <div className="stats-section">
+              <h2 className="stats-section__header">מידע כללי</h2>
               
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '1rem',
-                textAlign: 'center'
-              }}>
-                <div style={{
-                  padding: '1rem',
-                  backgroundColor: '#d5edda',
-                  borderRadius: '4px'
-                }}>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#155724' }}>
-                    מערכת פעילה
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: '#155724' }}>
-                    כל השירותים תקינים
-                  </div>
+              <div className="stats-grid">
+                <div className="stat-card stat-card--success">
+                  <h3 className="stat-card__title">מערכת פעילה</h3>
+                  <div className="stat-value stat-value--success">✓</div>
+                  <div className="stat-description">כל השירותים תקינים</div>
                 </div>
                 
-                <div style={{
-                  padding: '1rem',
-                  backgroundColor: '#cce5ff',
-                  borderRadius: '4px'
-                }}>
-                  <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#004085' }}>
-                    עדכון אחרון
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: '#004085' }}>
+                <div className="stat-card stat-card--info">
+                  <h3 className="stat-card__title">עדכון אחרון</h3>
+                  <div className="stat-value stat-value--info">
                     {new Date().toLocaleDateString('he-IL')}
                   </div>
+                  <div className="stat-description">הנתונים מעודכנים</div>
                 </div>
               </div>
             </div>
 
             {/* Refresh Button */}
-            <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+            <div className="text-center">
               <button
                 onClick={fetchStats}
-                style={{
-                  padding: '0.75rem 2rem',
-                  backgroundColor: '#6c757d',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  fontSize: '1rem'
-                }}
+                className="btn btn--secondary"
               >
                 רענן נתונים
               </button>

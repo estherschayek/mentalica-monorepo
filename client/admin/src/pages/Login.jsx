@@ -13,7 +13,6 @@ const Login = () => {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  // בדיקה אם כבר מחובר
   useEffect(() => {
     const token = sessionStorage.getItem('access_token');
     if (token) {
@@ -51,49 +50,22 @@ const Login = () => {
 
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: '100vh',
-        backgroundColor: '#f8f9fa'
-      }}>
+      <div className="login-container">
         <LoadingSpinner message="מתחבר..." />
       </div>
     );
   }
 
   return (
-    <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      minHeight: '100vh',
-      backgroundColor: '#f8f9fa'
-    }}>
-      <div style={{
-        backgroundColor: 'white',
-        padding: '2rem',
-        borderRadius: '8px',
-        boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
-        width: '100%',
-        maxWidth: '400px'
-      }}>
-        <h1 style={{
-          textAlign: 'center',
-          marginBottom: '2rem',
-          color: '#2c3e50'
-        }}>
+    <div className="login-container">
+      <div className="login-card">
+        <h1 className="login-title">
           Mentalica Admin
         </h1>
         
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: '1rem' }}>
-            <label style={{
-              display: 'block',
-              marginBottom: '0.5rem',
-              fontWeight: 'bold'
-            }}>
+        <form onSubmit={handleSubmit} className="login-form">
+          <div className="form-group">
+            <label className="form-label">
               שם משתמש:
             </label>
             <input
@@ -101,24 +73,13 @@ const Login = () => {
               name="username"
               value={credentials.username}
               onChange={handleChange}
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '1rem',
-                textAlign: 'right'
-              }}
+              className="form-input"
               placeholder="הכנס שם משתמש"
             />
           </div>
 
-          <div style={{ marginBottom: '1.5rem' }}>
-            <label style={{
-              display: 'block',
-              marginBottom: '0.5rem',
-              fontWeight: 'bold'
-            }}>
+          <div className="form-group">
+            <label className="form-label">
               סיסמה:
             </label>
             <input
@@ -126,14 +87,7 @@ const Login = () => {
               name="password"
               value={credentials.password}
               onChange={handleChange}
-              style={{
-                width: '100%',
-                padding: '0.75rem',
-                border: '1px solid #ddd',
-                borderRadius: '4px',
-                fontSize: '1rem',
-                textAlign: 'right'
-              }}
+              className="form-input"
               placeholder="הכנס סיסמה"
             />
           </div>
@@ -148,34 +102,14 @@ const Login = () => {
 
           <button
             type="submit"
-            style={{
-              width: '100%',
-              padding: '0.75rem',
-              backgroundColor: '#3498db',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              fontSize: '1rem',
-              cursor: 'pointer',
-              transition: 'background-color 0.3s'
-            }}
-            onMouseEnter={(e) => e.target.style.backgroundColor = '#2980b9'}
-            onMouseLeave={(e) => e.target.style.backgroundColor = '#3498db'}
+            className="btn btn--primary login-button"
           >
             התחברות
           </button>
         </form>
         
-        <div style={{
-          marginTop: '2rem',
-          padding: '1rem',
-          backgroundColor: '#e8f4f8',
-          borderRadius: '4px',
-          fontSize: '0.9rem',
-          textAlign: 'center',
-          color: '#2c3e50'
-        }}>
-          <strong>להדגמה:</strong><br />
+        <div className="login-demo">
+          <strong>להדגמה:</strong>
           שם משתמש: admin<br />
           סיסמה: admin123
         </div>

@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/layout/Layout';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import SuccessMessage from '../../components/common/SuccessMessage';
+import Pagination from '../../components/common/Pagination';
+import EmptyState from '../../components/common/EmptyState';
 import { apiService } from '../../utils/api';
 import { API_ENDPOINTS } from '../../utils/constants';
 import { THERAPIST_SPECIALTIES, THERAPIST_SUB_SPECIALTIES, SUCCESS_MESSAGES } from '../../utils/constants';
@@ -10,7 +13,9 @@ import { THERAPIST_SPECIALTIES, THERAPIST_SUB_SPECIALTIES, SUCCESS_MESSAGES } fr
 const Therapists = () => {
   const [therapists, setTherapists] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [validationErrors, setValidationErrors] = useState({});
   const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState({
     code: '',
@@ -19,6 +24,13 @@ const Therapists = () => {
     subSpecialty: ''
   });
   const [successMessage, setSuccessMessage] = useState('');
+  
+  // Pagination and search
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterSpecialty, setFilterSpecialty] = useState('');
+  
   const navigate = useNavigate();
 
   const fetchTherapists = async () => {
@@ -35,6 +47,34 @@ const Therapists = () => {
     }
   };
 
+  const validateForm = () => {
+    const errors = {};
+    
+    if (!formData.code.trim()) {
+      errors.code = 'קוד מטפל נדרש';
+    } else if (formData.code.length < 3) {
+      errors.code = 'קוד חייב להכיל לפחות 3 תווים';
+    }
+    
+    if (!formData.description.trim()) {
+      errors.description = 'תיאור המטפל נדרש';
+    } else if (formData.description.length < 5) {
+      errors.description = 'תיאור חייב להכיל לפחות 5 תווים';
+    }
+    
+    if (!formData.mainSpecialty) {
+      errors.mainSpecialty = 'יש לבחור התמחות ראשית';
+    }
+
+    // בדיקת קוד כפול (רק בעת יצירה חדשה)
+    if (!editing && therapists.some(item => item.code === formData.code.trim())) {
+      errors.code = 'קוד זה כבר קיים במערכת';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const resetForm = () => {
     setFormData({
       code: '',
@@ -43,34 +83,47 @@ const Therapists = () => {
       subSpecialty: ''
     });
     setEditing(null);
+    setValidationErrors({});
+    setError('');
+    setSuccessMessage('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccessMessage('');
-
-    if (!formData.code || !formData.description || !formData.mainSpecialty) {
-      setError('יש למלא את כל השדות החובה');
+    
+    if (!validateForm()) {
+      setError('יש לתקן את השגיאות בטופס');
       return;
     }
 
+    setSubmitting(true);
+    setError('');
+    setSuccessMessage('');
+
     try {
+      const trimmedData = {
+        code: formData.code.trim(),
+        description: formData.description.trim(),
+        mainSpecialty: formData.mainSpecialty,
+        subSpecialty: formData.subSpecialty || null
+      };
+
       if (editing) {
-        await apiService.update(API_ENDPOINTS.THERAPISTS, editing._id, formData, navigate);
+        await apiService.update(API_ENDPOINTS.THERAPISTS, editing._id, trimmedData, navigate);
         setSuccessMessage(`${SUCCESS_MESSAGES.UPDATED} - מטפל`);
       } else {
-        await apiService.create(API_ENDPOINTS.THERAPISTS, formData, navigate);
+        await apiService.create(API_ENDPOINTS.THERAPISTS, trimmedData, navigate);
         setSuccessMessage(`${SUCCESS_MESSAGES.CREATED} - מטפל`);
       }
       
       resetForm();
       fetchTherapists();
       
-      // Clear success message after 3 seconds
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -82,8 +135,12 @@ const Therapists = () => {
       subSpecialty: therapist.subSpecialty || ''
     });
     setEditing(therapist);
+    setValidationErrors({});
     setError('');
     setSuccessMessage('');
+    
+    // גלילה לטופס
+    document.querySelector('.form-container')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const handleDelete = async (id) => {
@@ -96,7 +153,6 @@ const Therapists = () => {
       setSuccessMessage(`${SUCCESS_MESSAGES.DELETED} - מטפל`);
       fetchTherapists();
       
-      // Clear success message after 3 seconds
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (err) {
       setError(err.message);
@@ -110,11 +166,19 @@ const Therapists = () => {
       [name]: value
     }));
     
-    // If main specialty changes, clear sub specialty
+    // איפוס התמחות משנית כשמשנים ראשית
     if (name === 'mainSpecialty') {
       setFormData(prev => ({
         ...prev,
         subSpecialty: ''
+      }));
+    }
+    
+    // ניקוי שגיאת validation
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({
+        ...prev,
+        [name]: ''
       }));
     }
   };
@@ -161,6 +225,28 @@ const Therapists = () => {
     return subSpecialties;
   };
 
+  // סינון וחיפוש
+  const filteredTherapists = therapists.filter(therapist => {
+    const matchesSearch = 
+      therapist.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      therapist.description.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    const matchesSpecialty = !filterSpecialty || therapist.mainSpecialty === filterSpecialty;
+    
+    return matchesSearch && matchesSpecialty;
+  });
+
+  // חישובי pagination
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredTherapists.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredTherapists.length / itemsPerPage);
+
+  // איפוס עמוד כשמשנים חיפוש או סינון
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, filterSpecialty]);
+
   useEffect(() => {
     fetchTherapists();
   }, []);
@@ -175,256 +261,259 @@ const Therapists = () => {
 
   return (
     <Layout>
-      <div>
-        <h1 style={{ 
-          textAlign: 'center', 
-          marginBottom: '2rem',
-          color: '#2c3e50'
-        }}>
-          ניהול מטפלים והתמחויות
-        </h1>
+      <div className="admin-page">
+        <header className="page-header">
+          <h1 className="page-title">ניהול מטפלים והתמחויות</h1>
+        </header>
 
         {error && <ErrorMessage message={error} onRetry={fetchTherapists} />}
         
         {successMessage && (
-          <div style={{
-            backgroundColor: '#d4edda',
-            color: '#155724',
-            padding: '12px',
-            borderRadius: '4px',
-            border: '1px solid #c3e6cb',
-            margin: '1rem 0',
-            textAlign: 'center'
-          }}>
-            {successMessage}
-          </div>
+          <SuccessMessage 
+            message={successMessage} 
+            onClose={() => setSuccessMessage('')}
+          />
         )}
 
-        {/* Form for Add/Edit */}
-        <div style={{
-          backgroundColor: 'white',
-          padding: '2rem',
-          borderRadius: '8px',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-          marginBottom: '2rem'
-        }}>
-          <h2 style={{ marginBottom: '1.5rem', color: '#2c3e50' }}>
-            {editing ? 'עריכת מטפל' : 'הוספת מטפל חדש'}
-          </h2>
-          
-          <form onSubmit={handleSubmit}>
-            <div style={{ 
-              display: 'grid', 
-              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', 
-              gap: '1rem',
-              marginBottom: '1.5rem' 
-            }}>
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  קוד מטפל *
-                </label>
-                <input
-                  type="text"
-                  name="code"
-                  value={formData.code}
-                  onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  placeholder="הכנס קוד מטפל"
-                  required
-                />
+        <section className="form-section">
+          <div className="form-container">
+            <h2 className="form-title">
+              {editing ? 'עריכת מטפל' : 'הוספת מטפל חדש'}
+            </h2>
+            
+            <form onSubmit={handleSubmit}>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">קוד מטפל *</label>
+                  <input
+                    type="text"
+                    name="code"
+                    value={formData.code}
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.code ? 'form-input--error' : ''}`}
+                    placeholder="הכנס קוד מטפל"
+                    disabled={submitting}
+                    required
+                  />
+                  {validationErrors.code && (
+                    <span className="form-error">{validationErrors.code}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">תיאור *</label>
+                  <input
+                    type="text"
+                    name="description"
+                    value={formData.description}
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.description ? 'form-input--error' : ''}`}
+                    placeholder="תיאור המטפל"
+                    disabled={submitting}
+                    required
+                  />
+                  {validationErrors.description && (
+                    <span className="form-error">{validationErrors.description}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">התמחות ראשית *</label>
+                  <select
+                    name="mainSpecialty"
+                    value={formData.mainSpecialty}
+                    onChange={handleChange}
+                    className={`form-select ${validationErrors.mainSpecialty ? 'form-input--error' : ''}`}
+                    disabled={submitting}
+                    required
+                  >
+                    <option value="">בחר התמחות ראשית</option>
+                    {Object.values(THERAPIST_SPECIALTIES).map(specialty => (
+                      <option key={specialty} value={specialty}>{specialty}</option>
+                    ))}
+                  </select>
+                  {validationErrors.mainSpecialty && (
+                    <span className="form-error">{validationErrors.mainSpecialty}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">התמחות משנית</label>
+                  <select
+                    name="subSpecialty"
+                    value={formData.subSpecialty}
+                    onChange={handleChange}
+                    className="form-select"
+                    disabled={!formData.mainSpecialty || submitting}
+                  >
+                    <option value="">בחר התמחות משנית</option>
+                    {getSubSpecialtiesForMain(formData.mainSpecialty).map(subSpecialty => (
+                      <option key={subSpecialty} value={subSpecialty}>{subSpecialty}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  תיאור *
-                </label>
-                <input
-                  type="text"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  placeholder="תיאור המטפל"
-                  required
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  התמחות ראשית *
-                </label>
-                <select
-                  name="mainSpecialty"
-                  value={formData.mainSpecialty}
-                  onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  required
+              <div className="form-actions">
+                <button
+                  type="submit"
+                  className={`btn ${editing ? 'btn--warning' : 'btn--primary'}`}
+                  disabled={submitting}
                 >
-                  <option value="">בחר התמחות ראשית</option>
-                  {Object.values(THERAPIST_SPECIALTIES).map(specialty => (
-                    <option key={specialty} value={specialty}>{specialty}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  התמחות משנית
-                </label>
-                <select
-                  name="subSpecialty"
-                  value={formData.subSpecialty}
-                  onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  disabled={!formData.mainSpecialty}
-                >
-                  <option value="">בחר התמחות משנית</option>
-                  {getSubSpecialtiesForMain(formData.mainSpecialty).map(subSpecialty => (
-                    <option key={subSpecialty} value={subSpecialty}>{subSpecialty}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <button
-                type="submit"
-                style={{
-                  padding: '0.75rem 1.5rem',
-                  backgroundColor: editing ? '#f39c12' : '#3498db',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  fontSize: '1rem'
-                }}
-              >
-                {editing ? 'עדכן מטפל' : 'הוסף מטפל'}
-              </button>
-              
-              {editing && (
+                  {submitting ? 'שומר...' : (editing ? 'עדכן מטפל' : 'הוסף מטפל')}
+                </button>
+                
                 <button
                   type="button"
                   onClick={resetForm}
-                  style={{
-                    padding: '0.75rem 1.5rem',
-                    backgroundColor: '#95a5a6',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontSize: '1rem'
-                  }}
+                  className="btn btn--secondary"
+                  disabled={submitting}
                 >
-                  ביטול
+                  {editing ? 'ביטול עריכה' : 'נקה טופס'}
                 </button>
-              )}
-            </div>
-          </form>
-        </div>
+              </div>
+            </form>
+          </div>
+        </section>
 
-        {/* Therapists List */}
-        <div style={{
-          backgroundColor: 'white',
-          borderRadius: '8px',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-          overflow: 'hidden'
-        }}>
-          <h2 style={{ 
-            padding: '1rem 2rem', 
-            margin: 0, 
-            backgroundColor: '#f8f9fa',
-            borderBottom: '1px solid #dee2e6',
-            color: '#2c3e50'
-          }}>
-            רשימת מטפלים ({therapists.length})
-          </h2>
-          
-          {therapists.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>
-              לא נמצאו מטפלים במערכת
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#f8f9fa' }}>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>קוד</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>תיאור</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>התמחות ראשית</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>התמחות משנית</th>
-                    <th style={{ padding: '1rem', textAlign: 'center', borderBottom: '1px solid #dee2e6' }}>פעולות</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {therapists.map((therapist) => (
-                    <tr key={therapist._id} style={{ borderBottom: '1px solid #dee2e6' }}>
-                      <td style={{ padding: '1rem' }}>{therapist.code}</td>
-                      <td style={{ padding: '1rem' }}>{therapist.description}</td>
-                      <td style={{ padding: '1rem' }}>{therapist.mainSpecialty}</td>
-                      <td style={{ padding: '1rem' }}>{therapist.subSpecialty || '-'}</td>
-                      <td style={{ padding: '1rem', textAlign: 'center' }}>
-                        <button
-                          onClick={() => handleEdit(therapist)}
-                          style={{
-                            padding: '0.5rem 1rem',
-                            backgroundColor: '#f39c12',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            marginLeft: '0.5rem',
-                            fontSize: '0.9rem'
-                          }}
-                        >
-                          ערוך
-                        </button>
-                        <button
-                          onClick={() => handleDelete(therapist._id)}
-                          style={{
-                            padding: '0.5rem 1rem',
-                            backgroundColor: '#e74c3c',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontSize: '0.9rem'
-                          }}
-                        >
-                          מחק
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        <section className="table-section">
+          <div className="table-container">
+            <header className="table-header">
+              <h2 className="table-title">רשימת מטפלים ({filteredTherapists.length} מתוך {therapists.length})</h2>
+              
+              {/* סרגל חיפוש וסינון */}
+              <div className="table-filters">
+                <div className="filter-group">
+                  <input
+                    type="text"
+                    placeholder="חיפוש לפי קוד או תיאור..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="form-input form-input--small"
+                  />
+                </div>
+                
+                <div className="filter-group">
+                  <select
+                    value={filterSpecialty}
+                    onChange={(e) => setFilterSpecialty(e.target.value)}
+                    className="form-select form-select--small"
+                  >
+                    <option value="">כל התמחויות</option>
+                    {Object.values(THERAPIST_SPECIALTIES).map(specialty => (
+                      <option key={specialty} value={specialty}>{specialty}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div className="filter-group">
+                  <select
+                    value={itemsPerPage}
+                    onChange={(e) => {
+                      setItemsPerPage(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                    className="form-select form-select--small"
+                  >
+                    <option value={5}>5 בעמוד</option>
+                    <option value={10}>10 בעמוד</option>
+                    <option value={20}>20 בעמוד</option>
+                    <option value={50}>50 בעמוד</option>
+                  </select>
+                </div>
+              </div>
+            </header>
+            
+            {filteredTherapists.length === 0 ? (
+              searchTerm || filterSpecialty ? (
+                <EmptyState 
+                  icon="🔍"
+                  title="לא נמצאו תוצאות"
+                  description={`לא נמצאו מטפלים ${searchTerm ? `המכילים "${searchTerm}"` : ''} ${filterSpecialty ? `בהתמחות "${filterSpecialty}"` : ''}`}
+                  action={
+                    <button 
+                      className="btn btn--secondary" 
+                      onClick={() => {
+                        setSearchTerm('');
+                        setFilterSpecialty('');
+                      }}
+                    >
+                      נקה סינונים
+                    </button>
+                  }
+                />
+              ) : (
+                <EmptyState 
+                  icon="👨‍⚕️"
+                  title="אין מטפלים במערכת"
+                  description="הוסף מטפל ראשון באמצעות הטופס למעלה"
+                  action={
+                    <button 
+                      className="btn btn--primary" 
+                      onClick={() => document.querySelector('.form-container').scrollIntoView({ behavior: 'smooth' })}
+                    >
+                      הוסף מטפל
+                    </button>
+                  }
+                />
+              )
+            ) : (
+              <>
+                <div className="table-responsive">
+                  <table className="data-table">
+                    <thead className="table-head">
+                      <tr>
+                        <th className="table-cell table-cell--head">קוד</th>
+                        <th className="table-cell table-cell--head">תיאור</th>
+                        <th className="table-cell table-cell--head">התמחות ראשית</th>
+                        <th className="table-cell table-cell--head">התמחות משנית</th>
+                        <th className="table-cell table-cell--head table-cell--center">פעולות</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {currentItems.map((therapist) => (
+                        <tr key={therapist._id} className="table-row">
+                          <td className="table-cell table-cell--code">{therapist.code}</td>
+                          <td className="table-cell">{therapist.description}</td>
+                          <td className="table-cell">{therapist.mainSpecialty}</td>
+                          <td className="table-cell">{therapist.subSpecialty || '-'}</td>
+                          <td className="table-cell table-cell--center">
+                            <div className="table-actions">
+                              <button
+                                onClick={() => handleEdit(therapist)}
+                                className="btn btn--small btn--warning"
+                                title="ערוך מטפל"
+                              >
+                                ערוך
+                              </button>
+                              <button
+                                onClick={() => handleDelete(therapist._id)}
+                                className="btn btn--small btn--danger"
+                                title="מחק מטפל"
+                              >
+                                מחק
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {totalPages > 1 && (
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    itemsPerPage={itemsPerPage}
+                    totalItems={filteredTherapists.length}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        </section>
       </div>
     </Layout>
   );

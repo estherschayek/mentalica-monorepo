@@ -1,130 +1,177 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { MENU_ITEMS } from '../../config/menuConfig';
 
 const logout = (navigate) => {
   sessionStorage.removeItem('access_token');
   navigate('/');
 };
 
-const MENU_ITEMS = [
-  {
-    title: 'נתונים קבועים',
-    children: [
-      { title: 'מטפלים', path: '/therapists' },
-      { title: 'ארגונים וקהילות', path: '/organizations' },
-      { title: 'סוגי פעולות', path: '/action-types' },
-      { title: 'שפות', path: '/languages' },
-      { title: 'מגדרים', path: '/genders' },
-      { title: 'סיבות ביטול', path: '/cancel-reasons' },
-      { title: 'משתמשים ארגוניים', path: '/org-users' },
-    ]
-  },
-  {
-    title: 'טקסטים קבועים',
-    children: [
-      { title: 'ניהול טקסטים', path: '/fixed-texts' },
-    ]
-  },
-  {
-    title: 'נתונים סטטיסטיים',
-    children: [
-      { title: 'סטטיסטיקות המערכת', path: '/statistics' },
-    ]
-  },
-];
-
 const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [activeMenu, setActiveMenu] = useState(null);
+  const [focusedItemIndex, setFocusedItemIndex] = useState(-1);
+  const menuButtonsRef = useRef([]);
+  const dropdownItemsRef = useRef([]);
 
   const handleLogout = () => {
     logout(navigate);
   };
 
-  const toggleMenu = (index) => {
-    setActiveMenu(activeMenu === index ? null : index);
+  const openMenu = (index) => {
+    setActiveMenu(index);
+    setFocusedItemIndex(-1);
   };
 
+  const closeMenu = () => {
+    setActiveMenu(null);
+    setFocusedItemIndex(-1);
+  };
+
+  const toggleMenu = (index) => {
+    if (activeMenu === index) {
+      closeMenu();
+    } else {
+      openMenu(index);
+    }
+  };
+
+  const handleMenuKeyDown = (e, index) => {
+    const { key } = e;
+
+    switch (key) {
+      case 'Enter':
+      case ' ':
+        e.preventDefault();
+        toggleMenu(index);
+        break;
+      case 'ArrowDown':
+        e.preventDefault();
+        openMenu(index);
+        setFocusedItemIndex(0);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        openMenu(index);
+        setFocusedItemIndex(MENU_ITEMS[index].children.length - 1);
+        break;
+      case 'Escape':
+        e.preventDefault();
+        closeMenu();
+        menuButtonsRef.current[index]?.focus();
+        break;
+    }
+  };
+
+  const handleDropdownKeyDown = (e, menuIndex) => {
+    const { key } = e;
+    const itemsCount = MENU_ITEMS[menuIndex].children.length;
+
+    switch (key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        setFocusedItemIndex(prev => (prev + 1) % itemsCount);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        setFocusedItemIndex(prev => prev <= 0 ? itemsCount - 1 : prev - 1);
+        break;
+      case 'Escape':
+        e.preventDefault();
+        closeMenu();
+        menuButtonsRef.current[menuIndex]?.focus();
+        break;
+      case 'Tab':
+        closeMenu();
+        break;
+    }
+  };
+
+  const handleLinkClick = () => {
+    // סוגר את התפריט כשלוחצים על קישור
+    closeMenu();
+  };
+
+  useEffect(() => {
+    if (activeMenu !== null && focusedItemIndex >= 0) {
+      const dropdownItems = dropdownItemsRef.current[activeMenu];
+      if (dropdownItems && dropdownItems[focusedItemIndex]) {
+        dropdownItems[focusedItemIndex].focus();
+      }
+    }
+  }, [activeMenu, focusedItemIndex]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      // בדיקה אם הקליק היה מחוץ לכל התפריטים הפתוחים
+      const isInsideDropdown = event.target.closest('.navbar__dropdown');
+      const isMenuButton = event.target.closest('.navbar__menu-button');
+      
+      if (activeMenu !== null && !isInsideDropdown && !isMenuButton) {
+        closeMenu();
+      }
+    };
+
+    // השהיה קצרה כדי לאפשר לקישור להתבצע לפני סגירת התפריט
+    const handleDocumentClick = (event) => {
+      setTimeout(() => handleClickOutside(event), 50);
+    };
+
+    document.addEventListener('mousedown', handleDocumentClick);
+    return () => document.removeEventListener('mousedown', handleDocumentClick);
+  }, [activeMenu]);
+
   return (
-    <nav style={{
-      backgroundColor: '#2c3e50',
-      color: 'white',
-      padding: '1rem',
-      boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-    }}>
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        maxWidth: '1200px',
-        margin: '0 auto'
-      }}>
-        {/* Logo */}
-        <Link 
-          to="/dashboard" 
-          style={{
-            color: 'white',
-            textDecoration: 'none',
-            fontSize: '1.5rem',
-            fontWeight: 'bold'
-          }}
-        >
+    <nav className="navbar">
+      <div className="navbar__container">
+        <Link to="/dashboard" className="navbar__logo">
           Mentalica Admin
         </Link>
 
-        {/* Main Menu */}
-        <div style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
+        <div className="navbar__menu">
           {MENU_ITEMS.map((menuItem, index) => (
-            <div key={index} style={{ position: 'relative' }}>
-             <button
-  onClick={() => toggleMenu(index)}
-  style={{
-    backgroundColor: activeMenu === index ? '#34495e' : 'transparent',
-    color: 'white',
-    border: 'none',
-    cursor: 'pointer',
-    padding: '0.5rem 1rem',
-    borderRadius: '4px',
-    fontSize: '1rem',
-    transition: 'background-color 0.3s'
-  }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#34495e'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = activeMenu === index ? '#34495e' : 'transparent'}
+            <div key={index} className="navbar__dropdown">
+              <button
+                ref={el => menuButtonsRef.current[index] = el}
+                onClick={() => toggleMenu(index)}
+                onKeyDown={(e) => handleMenuKeyDown(e, index)}
+                className={`navbar__menu-button ${
+                  activeMenu === index ? 'navbar__menu-button--active' : ''
+                }`}
+                aria-haspopup="true"
+                aria-expanded={activeMenu === index}
+                aria-controls={`dropdown-${index}`}
               >
                 {menuItem.title} ▼
               </button>
 
-              {/* Dropdown Menu */}
               {activeMenu === index && (
-                <div style={{
-                  position: 'absolute',
-                  top: '100%',
-                  right: '0',
-                  backgroundColor: 'white',
-                  minWidth: '250px',
-                  boxShadow: '0 8px 16px rgba(0,0,0,0.2)',
-                  zIndex: 1000,
-                  borderRadius: '4px',
-                  overflow: 'hidden',
-                  marginTop: '0.5rem'
-                }}>
+                <div
+                  id={`dropdown-${index}`}
+                  className="navbar__dropdown-menu"
+                  role="menu"
+                  aria-labelledby={`menu-button-${index}`}
+                  onKeyDown={(e) => handleDropdownKeyDown(e, index)}
+                >
                   {menuItem.children.map((child, childIndex) => (
                     <Link
                       key={childIndex}
-                      to={child.path}
-                      onClick={() => setActiveMenu(null)}
-                      style={{
-                        display: 'block',
-                        padding: '12px 16px',
-                        color: '#333',
-                        textDecoration: 'none',
-                        borderBottom: childIndex < menuItem.children.length - 1 ? '1px solid #eee' : 'none',
-                        backgroundColor: location.pathname === child.path ? '#f8f9fa' : 'transparent',
-                        transition: 'background-color 0.3s'
+                      ref={el => {
+                        if (!dropdownItemsRef.current[index]) {
+                          dropdownItemsRef.current[index] = [];
+                        }
+                        dropdownItemsRef.current[index][childIndex] = el;
                       }}
-                      onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
-                      onMouseLeave={(e) => e.target.style.backgroundColor = location.pathname === child.path ? '#f8f9fa' : 'transparent'}
+                      to={child.path}
+                      onClick={handleLinkClick}
+                      className={`navbar__dropdown-item ${
+                        location.pathname === child.path ? 'navbar__dropdown-item--active' : ''
+                      } ${
+                        focusedItemIndex === childIndex ? 'navbar__dropdown-item--focused' : ''
+                      }`}
+                      role="menuitem"
+                      tabIndex={focusedItemIndex === childIndex ? 0 : -1}
                     >
                       {child.title}
                     </Link>
@@ -134,21 +181,9 @@ const Navbar = () => {
             </div>
           ))}
 
-          {/* Logout Button */}
           <button
             onClick={handleLogout}
-            style={{
-              backgroundColor: '#e74c3c',
-              color: 'white',
-              border: 'none',
-              padding: '0.5rem 1rem',
-              borderRadius: '4px',
-              cursor: 'pointer',
-              fontSize: '1rem',
-              transition: 'background-color 0.3s'
-            }}
-            onMouseEnter={(e) => e.target.style.backgroundColor = '#c0392b'}
-            onMouseLeave={(e) => e.target.style.backgroundColor = '#e74c3c'}
+            className="navbar__logout-button"
           >
             התנתקות
           </button>

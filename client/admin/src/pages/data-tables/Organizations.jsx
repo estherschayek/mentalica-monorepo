@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/layout/Layout';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import SuccessMessage from '../../components/common/SuccessMessage';
+import Pagination from '../../components/common/Pagination';
+import EmptyState from '../../components/common/EmptyState';
 import { apiService } from '../../utils/api';
 import { API_ENDPOINTS } from '../../utils/constants';
 import { SUCCESS_MESSAGES } from '../../utils/constants';
@@ -10,7 +13,9 @@ import { SUCCESS_MESSAGES } from '../../utils/constants';
 const Organizations = () => {
   const [organizations, setOrganizations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [validationErrors, setValidationErrors] = useState({});
   const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState({
     code: '',
@@ -21,6 +26,11 @@ const Organizations = () => {
     membersInactiveYear: 0
   });
   const [successMessage, setSuccessMessage] = useState('');
+  
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState('');
+  
   const navigate = useNavigate();
 
   const fetchOrganizations = async () => {
@@ -37,6 +47,42 @@ const Organizations = () => {
     }
   };
 
+  const validateForm = () => {
+    const errors = {};
+    
+    if (!formData.code.trim()) {
+      errors.code = 'קוד ארגון נדרש';
+    } else if (formData.code.length < 2) {
+      errors.code = 'קוד חייב להכיל לפחות 2 תווים';
+    }
+    
+    if (!formData.nameHeb.trim()) {
+      errors.nameHeb = 'שם בעברית נדרש';
+    } else if (formData.nameHeb.length < 2) {
+      errors.nameHeb = 'שם חייב להכיל לפחות 2 תווים';
+    }
+
+    if (formData.membersRegistered < 0) {
+      errors.membersRegistered = 'מספר חברים רשומים לא יכול להיות שלילי';
+    }
+
+    if (formData.membersInactiveYear < 0) {
+      errors.membersInactiveYear = 'מספר חברים לא פעילים לא יכול להיות שלילי';
+    }
+
+    if (formData.lastActivity && new Date(formData.lastActivity) > new Date()) {
+      errors.lastActivity = 'תאריך פעילות אחרונה לא יכול להיות בעתיד';
+    }
+
+    // בדיקת קוד כפול
+    if (!editing && organizations.some(item => item.code === formData.code.trim())) {
+      errors.code = 'קוד זה כבר קיים במערכת';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const resetForm = () => {
     setFormData({
       code: '',
@@ -47,21 +93,28 @@ const Organizations = () => {
       membersInactiveYear: 0
     });
     setEditing(null);
+    setValidationErrors({});
+    setError('');
+    setSuccessMessage('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccessMessage('');
-
-    if (!formData.code || !formData.nameHeb) {
-      setError('יש למלא את כל השדות החובה');
+    
+    if (!validateForm()) {
+      setError('יש לתקן את השגיאות בטופס');
       return;
     }
 
+    setSubmitting(true);
+    setError('');
+    setSuccessMessage('');
+
     try {
       const dataToSend = {
-        ...formData,
+        code: formData.code.trim(),
+        nameHeb: formData.nameHeb.trim(),
+        nameEng: formData.nameEng.trim() || '',
         membersRegistered: parseInt(formData.membersRegistered) || 0,
         membersInactiveYear: parseInt(formData.membersInactiveYear) || 0,
         lastActivity: formData.lastActivity ? new Date(formData.lastActivity).toISOString() : null
@@ -81,6 +134,8 @@ const Organizations = () => {
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -94,8 +149,11 @@ const Organizations = () => {
       membersInactiveYear: organization.membersInactiveYear || 0
     });
     setEditing(organization);
+    setValidationErrors({});
     setError('');
     setSuccessMessage('');
+    
+    document.querySelector('.form-container')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const handleDelete = async (id) => {
@@ -120,12 +178,35 @@ const Organizations = () => {
       ...prev,
       [name]: value
     }));
+    
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
   };
 
   const formatDate = (dateString) => {
     if (!dateString) return '-';
     return new Date(dateString).toLocaleDateString('he-IL');
   };
+
+  // סינון וחיפוש
+  const filteredOrganizations = organizations.filter(org => 
+    org.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    org.nameHeb.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (org.nameEng && org.nameEng.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
+
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredOrganizations.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredOrganizations.length / itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   useEffect(() => {
     fetchOrganizations();
@@ -141,293 +222,257 @@ const Organizations = () => {
 
   return (
     <Layout>
-      <div>
-        <h1 style={{ 
-          textAlign: 'center', 
-          marginBottom: '2rem',
-          color: '#2c3e50'
-        }}>
-          ניהול ארגונים וקהילות
-        </h1>
+      <div className="admin-page">
+        <header className="page-header">
+          <h1 className="page-title">ניהול ארגונים וקהילות</h1>
+        </header>
 
         {error && <ErrorMessage message={error} onRetry={fetchOrganizations} />}
         
         {successMessage && (
-          <div style={{
-            backgroundColor: '#d4edda',
-            color: '#155724',
-            padding: '12px',
-            borderRadius: '4px',
-            border: '1px solid #c3e6cb',
-            margin: '1rem 0',
-            textAlign: 'center'
-          }}>
-            {successMessage}
-          </div>
+          <SuccessMessage 
+            message={successMessage} 
+            onClose={() => setSuccessMessage('')}
+          />
         )}
 
-        {/* Form */}
-        <div style={{
-          backgroundColor: 'white',
-          padding: '2rem',
-          borderRadius: '8px',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-          marginBottom: '2rem'
-        }}>
-          <h2 style={{ marginBottom: '1.5rem', color: '#2c3e50' }}>
-            {editing ? 'עריכת ארגון' : 'הוספת ארגון חדש'}
-          </h2>
-          
-          <form onSubmit={handleSubmit}>
-            <div style={{ 
-              display: 'grid', 
-              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', 
-              gap: '1rem',
-              marginBottom: '1.5rem' 
-            }}>
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  קוד ארגון *
-                </label>
-                <input
-                  type="text"
-                  name="code"
-                  value={formData.code}
-                  onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  placeholder="הכנס קוד ארגון"
-                  required
-                />
+        <section className="form-section">
+          <div className="form-container">
+            <h2 className="form-title">
+              {editing ? 'עריכת ארגון' : 'הוספת ארגון חדש'}
+            </h2>
+            
+            <form onSubmit={handleSubmit}>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">קוד ארגון *</label>
+                  <input
+                    type="text"
+                    name="code"
+                    value={formData.code}
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.code ? 'form-input--error' : ''}`}
+                    placeholder="הכנס קוד ארגון"
+                    disabled={submitting}
+                    required
+                  />
+                  {validationErrors.code && (
+                    <span className="form-error">{validationErrors.code}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">שם בעברית *</label>
+                  <input
+                    type="text"
+                    name="nameHeb"
+                    value={formData.nameHeb}
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.nameHeb ? 'form-input--error' : ''}`}
+                    placeholder="שם הארגון בעברית"
+                    disabled={submitting}
+                    required
+                  />
+                  {validationErrors.nameHeb && (
+                    <span className="form-error">{validationErrors.nameHeb}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">שם באנגלית</label>
+                  <input
+                    type="text"
+                    name="nameEng"
+                    value={formData.nameEng}
+                    onChange={handleChange}
+                    className="form-input"
+                    placeholder="Organization name in English"
+                    disabled={submitting}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">תאריך פעילות אחרונה</label>
+                  <input
+                    type="date"
+                    name="lastActivity"
+                    value={formData.lastActivity}
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.lastActivity ? 'form-input--error' : ''}`}
+                    disabled={submitting}
+                    max={new Date().toISOString().split('T')[0]}
+                  />
+                  {validationErrors.lastActivity && (
+                    <span className="form-error">{validationErrors.lastActivity}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">כמות משויכים שנרשמו</label>
+                  <input
+                    type="number"
+                    name="membersRegistered"
+                    value={formData.membersRegistered}
+                    onChange={handleChange}
+                    min="0"
+                    className={`form-input ${validationErrors.membersRegistered ? 'form-input--error' : ''}`}
+                    placeholder="0"
+                    disabled={submitting}
+                  />
+                  {validationErrors.membersRegistered && (
+                    <span className="form-error">{validationErrors.membersRegistered}</span>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">כמות משויכים לא פעילים שנה+</label>
+                  <input
+                    type="number"
+                    name="membersInactiveYear"
+                    value={formData.membersInactiveYear}
+                    onChange={handleChange}
+                    min="0"
+                    className={`form-input ${validationErrors.membersInactiveYear ? 'form-input--error' : ''}`}
+                    placeholder="0"
+                    disabled={submitting}
+                  />
+                  {validationErrors.membersInactiveYear && (
+                    <span className="form-error">{validationErrors.membersInactiveYear}</span>
+                  )}
+                </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  שם בעברית *
-                </label>
-                <input
-                  type="text"
-                  name="nameHeb"
-                  value={formData.nameHeb}
-                  onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  placeholder="שם הארגון בעברית"
-                  required
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  שם באנגלית
-                </label>
-                <input
-                  type="text"
-                  name="nameEng"
-                  value={formData.nameEng}
-                  onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  placeholder="Organization name in English"
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  תאריך פעילות אחרונה
-                </label>
-                <input
-                  type="date"
-                  name="lastActivity"
-                  value={formData.lastActivity}
-                  onChange={handleChange}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  כמות משויכים שנרשמו
-                </label>
-                <input
-                  type="number"
-                  name="membersRegistered"
-                  value={formData.membersRegistered}
-                  onChange={handleChange}
-                  min="0"
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  placeholder="0"
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>
-                  כמות משויכים לא פעילים שנה+
-                </label>
-                <input
-                  type="number"
-                  name="membersInactiveYear"
-                  value={formData.membersInactiveYear}
-                  onChange={handleChange}
-                  min="0"
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '1rem'
-                  }}
-                  placeholder="0"
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <button
-                type="submit"
-                style={{
-                  padding: '0.75rem 1.5rem',
-                  backgroundColor: editing ? '#f39c12' : '#3498db',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  fontSize: '1rem'
-                }}
-              >
-                {editing ? 'עדכן ארגון' : 'הוסף ארגון'}
-              </button>
-              
-              {editing && (
+              <div className="form-actions">
+                <button
+                  type="submit"
+                  className={`btn ${editing ? 'btn--warning' : 'btn--primary'}`}
+                  disabled={submitting}
+                >
+                  {submitting ? 'שומר...' : (editing ? 'עדכן ארגון' : 'הוסף ארגון')}
+                </button>
+                
                 <button
                   type="button"
                   onClick={resetForm}
-                  style={{
-                    padding: '0.75rem 1.5rem',
-                    backgroundColor: '#95a5a6',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontSize: '1rem'
-                  }}
+                  className="btn btn--secondary"
+                  disabled={submitting}
                 >
-                  ביטול
+                  {editing ? 'ביטול עריכה' : 'נקה טופס'}
                 </button>
-              )}
-            </div>
-          </form>
-        </div>
+              </div>
+            </form>
+          </div>
+        </section>
 
-        {/* Organizations List */}
-        <div style={{
-          backgroundColor: 'white',
-          borderRadius: '8px',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-          overflow: 'hidden'
-        }}>
-          <h2 style={{ 
-            padding: '1rem 2rem', 
-            margin: 0, 
-            backgroundColor: '#f8f9fa',
-            borderBottom: '1px solid #dee2e6',
-            color: '#2c3e50'
-          }}>
-            רשימת ארגונים ({organizations.length})
-          </h2>
-          
-          {organizations.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>
-              לא נמצאו ארגונים במערכת
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#f8f9fa' }}>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>קוד</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>שם בעברית</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>שם באנגלית</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>פעילות אחרונה</th>
-                    <th style={{ padding: '1rem', textAlign: 'center', borderBottom: '1px solid #dee2e6' }}>משויכים</th>
-                    <th style={{ padding: '1rem', textAlign: 'center', borderBottom: '1px solid #dee2e6' }}>לא פעילים</th>
-                    <th style={{ padding: '1rem', textAlign: 'center', borderBottom: '1px solid #dee2e6' }}>פעולות</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {organizations.map((org) => (
-                    <tr key={org._id} style={{ borderBottom: '1px solid #dee2e6' }}>
-                      <td style={{ padding: '1rem' }}>{org.code}</td>
-                      <td style={{ padding: '1rem' }}>{org.nameHeb}</td>
-                      <td style={{ padding: '1rem' }}>{org.nameEng || '-'}</td>
-                      <td style={{ padding: '1rem' }}>{formatDate(org.lastActivity)}</td>
-                      <td style={{ padding: '1rem', textAlign: 'center' }}>{org.membersRegistered || 0}</td>
-                      <td style={{ padding: '1rem', textAlign: 'center' }}>{org.membersInactiveYear || 0}</td>
-                      <td style={{ padding: '1rem', textAlign: 'center' }}>
-                        <button
-                          onClick={() => handleEdit(org)}
-                          style={{
-                            padding: '0.5rem 1rem',
-                            backgroundColor: '#f39c12',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            marginLeft: '0.5rem',
-                            fontSize: '0.9rem'
-                          }}
-                        >
-                          ערוך
-                        </button>
-                        <button
-                          onClick={() => handleDelete(org._id)}
-                          style={{
-                            padding: '0.5rem 1rem',
-                            backgroundColor: '#e74c3c',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                            fontSize: '0.9rem'
-                          }}
-                        >
-                          מחק
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        <section className="table-section">
+          <div className="table-container">
+            <header className="table-header">
+              <h2 className="table-title">רשימת ארגונים ({filteredOrganizations.length} מתוך {organizations.length})</h2>
+              
+              <div className="table-filters">
+                <div className="filter-group">
+                  <input
+                    type="text"
+                    placeholder="חיפוש לפי קוד או שם..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="form-input form-input--small"
+                  />
+                </div>
+              </div>
+            </header>
+            
+            {filteredOrganizations.length === 0 ? (
+              searchTerm ? (
+                <EmptyState 
+                  icon="🔍"
+                  title="לא נמצאו תוצאות"
+                  description={`לא נמצאו ארגונים המכילים "${searchTerm}"`}
+                  action={
+                    <button 
+                      className="btn btn--secondary" 
+                      onClick={() => setSearchTerm('')}
+                    >
+                      נקה חיפוש
+                    </button>
+                  }
+                />
+              ) : (
+                <EmptyState 
+                  icon="🏢"
+                  title="אין ארגונים במערכת"
+                  description="הוסף ארגון ראשון באמצעות הטופס למעלה"
+                  action={
+                    <button 
+                      className="btn btn--primary" 
+                      onClick={() => document.querySelector('.form-container').scrollIntoView({ behavior: 'smooth' })}
+                    >
+                      הוסף ארגון
+                    </button>
+                  }
+                />
+              )
+            ) : (
+              <>
+                <div className="table-responsive">
+                  <table className="data-table">
+                    <thead className="table-head">
+                      <tr>
+                        <th className="table-cell table-cell--head">קוד</th>
+                        <th className="table-cell table-cell--head">שם בעברית</th>
+                        <th className="table-cell table-cell--head">שם באנגלית</th>
+                        <th className="table-cell table-cell--head">פעילות אחרונה</th>
+                        <th className="table-cell table-cell--head table-cell--center">משויכים</th>
+                        <th className="table-cell table-cell--head table-cell--center">לא פעילים</th>
+                        <th className="table-cell table-cell--head table-cell--center">פעולות</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {currentItems.map((org) => (
+                        <tr key={org._id} className="table-row">
+                          <td className="table-cell table-cell--code">{org.code}</td>
+                          <td className="table-cell">{org.nameHeb}</td>
+                          <td className="table-cell">{org.nameEng || '-'}</td>
+                          <td className="table-cell">{formatDate(org.lastActivity)}</td>
+                          <td className="table-cell table-cell--center table-cell--number">{org.membersRegistered || 0}</td>
+                          <td className="table-cell table-cell--center table-cell--number">{org.membersInactiveYear || 0}</td>
+                          <td className="table-cell table-cell--center">
+                            <div className="table-actions">
+                              <button
+                                onClick={() => handleEdit(org)}
+                                className="btn btn--small btn--warning"
+                                title="ערוך ארגון"
+                              >
+                                ערוך
+                              </button>
+                              <button
+                                onClick={() => handleDelete(org._id)}
+                                className="btn btn--small btn--danger"
+                                title="מחק ארגון"
+                              >
+                                מחק
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {totalPages > 1 && (
+                  <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    itemsPerPage={itemsPerPage}
+                    totalItems={filteredOrganizations.length}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        </section>
       </div>
     </Layout>
   );

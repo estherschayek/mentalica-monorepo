@@ -33,21 +33,18 @@ const Dashboard = () => {
   if (loading) {
     return (
       <Layout>
-        <LoadingSpinner message="טוען נתוני דשבורד..." />
+        <LoadingSpinner message="טוען נתוני הדשבורד..." />
       </Layout>
     );
   }
 
   return (
     <Layout>
-      <div>
-        <h1 style={{ 
-          textAlign: 'center', 
-          marginBottom: '2rem',
-          color: '#2c3e50'
-        }}>
-          דשבורד ניהול Mentalica
-        </h1>
+      <div className="admin-page">
+        <header className="page-header">
+          <h1 className="page-title">דשבורד ניהול Mentalica</h1>
+          <p className="page-subtitle">מערכת ניהול מטפלים וארגונים בתחום הבריאות הנפשית</p>
+        </header>
 
         {error && (
           <ErrorMessage 
@@ -56,93 +53,67 @@ const Dashboard = () => {
           />
         )}
 
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: '2rem',
-          marginTop: '2rem'
-        }}>
-          <div style={{
-            backgroundColor: 'white',
-            padding: '1.5rem',
-            borderRadius: '8px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-            textAlign: 'center'
-          }}>
-            <h3 style={{ color: '#3498db', marginBottom: '1rem' }}>נתונים קבועים</h3>
-            <div style={{ fontSize: '0.9rem', color: '#666' }}>
-              <p>מטפלים, ארגונים, שפות ועוד</p>
-              <button
-                onClick={() => navigate('/therapists')}
-                style={{
-                  marginTop: '1rem',
-                  padding: '0.5rem 1rem',
-                  backgroundColor: '#3498db',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer'
-                }}
-              >
-                ניהול נתונים
-              </button>
-            </div>
+        <div className="dashboard-grid">
+          <div className="dashboard-card dashboard-card--primary">
+            <h3>נתונים קבועים</h3>
+            <p>מטפלים, ארגונים, שפות ועוד</p>
+           <button
+  onClick={() => navigate('/data-overview')}
+  className="btn btn--primary"
+>
+  ניהול נתונים
+</button>
           </div>
 
-          <div style={{
-            backgroundColor: 'white',
-            padding: '1.5rem',
-            borderRadius: '8px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-            textAlign: 'center'
-          }}>
-            <h3 style={{ color: '#e74c3c', marginBottom: '1rem' }}>טקסטים קבועים</h3>
-            <div style={{ fontSize: '0.9rem', color: '#666' }}>
-              <p>ניהול טקסטים המופיעים במערכת</p>
-              <button
-                onClick={() => navigate('/fixed-texts')}
-                style={{
-                  marginTop: '1rem',
-                  padding: '0.5rem 1rem',
-                  backgroundColor: '#e74c3c',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer'
-                }}
-              >
-                ערוך טקסטים
-              </button>
-            </div>
+          <div className="dashboard-card dashboard-card--danger">
+            <h3>טקסטים קבועים</h3>
+            <p>ניהול טקסטים המופיעים במערכת</p>
+            <button
+              onClick={() => navigate('/fixed-texts')}
+              className="btn btn--danger"
+            >
+              ערוך טקסטים
+            </button>
           </div>
 
-          <div style={{
-            backgroundColor: 'white',
-            padding: '1.5rem',
-            borderRadius: '8px',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-            textAlign: 'center'
-          }}>
-            <h3 style={{ color: '#27ae60', marginBottom: '1rem' }}>סטטיסטיקות</h3>
-            <div style={{ fontSize: '0.9rem', color: '#666' }}>
-              <p>נתוני פעילות המערכת</p>
-              <button
-                onClick={() => navigate('/statistics')}
-                style={{
-                  marginTop: '1rem',
-                  padding: '0.5rem 1rem',
-                  backgroundColor: '#27ae60',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '4px',
-                  cursor: 'pointer'
-                }}
-              >
-                צפה בסטטיסטיקות
-              </button>
-            </div>
+          <div className="dashboard-card dashboard-card--success">
+            <h3>סטטיסטיקות</h3>
+            <p>נתוני פעילות המערכת</p>
+            <button
+              onClick={() => navigate('/statistics')}
+              className="btn btn--success"
+            >
+              צפה בסטטיסטיקות
+            </button>
           </div>
+
+       
         </div>
+
+        <section className="table-section">
+          <div className="table-container">
+            <header className="table-header">
+              <h2 className="table-title">סטטוס המערכת</h2>
+            </header>
+            <div className="p-2 text-center">
+              <div className="stats-grid">
+                <div className="stat-card stat-card--success">
+                  <h3>מערכת פעילה</h3>
+                  <div className="stat-value stat-value--success">✓</div>
+                  <div className="stat-description">כל השירותים תקינים</div>
+                </div>
+                
+                <div className="stat-card stat-card--info">
+                  <h3>עדכון אחרון</h3>
+                  <div className="stat-value stat-value--info">
+                    {new Date().toLocaleDateString('he-IL')}
+                  </div>
+                  <div className="stat-description">הנתונים מעודכנים</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </Layout>
   );

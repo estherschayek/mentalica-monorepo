@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/layout/Layout';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import SuccessMessage from '../../components/common/SuccessMessage';
+import EmptyState from '../../components/common/EmptyState';
 import { apiService } from '../../utils/api';
 import { API_ENDPOINTS } from '../../utils/constants';
 import { SUCCESS_MESSAGES } from '../../utils/constants';
@@ -10,7 +12,9 @@ import { SUCCESS_MESSAGES } from '../../utils/constants';
 const Languages = () => {
   const [languages, setLanguages] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [validationErrors, setValidationErrors] = useState({});
   const [formData, setFormData] = useState({
     code: '',
     nameHeb: '',
@@ -33,122 +37,235 @@ const Languages = () => {
     }
   };
 
+  const validateForm = () => {
+    const errors = {};
+    
+    if (!formData.code.trim()) {
+      errors.code = 'קוד שפה נדרש';
+    } else if (formData.code.length < 2) {
+      errors.code = 'קוד חייב להכיל לפחות 2 תווים';
+    }
+    
+    if (!formData.nameHeb.trim()) {
+      errors.nameHeb = 'שם בעברית נדרש';
+    } else if (formData.nameHeb.length < 2) {
+      errors.nameHeb = 'שם חייב להכיל לפחות 2 תווים';
+    }
+    
+    if (!formData.nameEng.trim()) {
+      errors.nameEng = 'שם באנגלית נדרש';
+    } else if (formData.nameEng.length < 2) {
+      errors.nameEng = 'שם חייב להכיל לפחות 2 תווים';
+    }
+
+    if (languages.some(item => item.code === formData.code.trim())) {
+      errors.code = 'קוד זה כבר קיים במערכת';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const resetForm = () => {
     setFormData({ code: '', nameHeb: '', nameEng: '' });
+    setValidationErrors({});
+    setError('');
+    setSuccessMessage('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccessMessage('');
-
-    if (!formData.code || !formData.nameHeb || !formData.nameEng) {
-      setError('יש למלא את כל השדות');
+    
+    if (!validateForm()) {
+      setError('יש לתקן את השגיאות בטופס');
       return;
     }
 
+    setSubmitting(true);
+    setError('');
+    setSuccessMessage('');
+
     try {
-      await apiService.create(API_ENDPOINTS.LANGUAGES, formData, navigate);
+      const trimmedData = {
+        code: formData.code.trim(),
+        nameHeb: formData.nameHeb.trim(),
+        nameEng: formData.nameEng.trim()
+      };
+
+      await apiService.create(API_ENDPOINTS.LANGUAGES, trimmedData, navigate);
       setSuccessMessage(`${SUCCESS_MESSAGES.CREATED} - שפה`);
       resetForm();
       fetchLanguages();
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
   };
 
   useEffect(() => {
     fetchLanguages();
   }, []);
 
-  if (loading) return <Layout><LoadingSpinner message="טוען רשימת שפות..." /></Layout>;
+  if (loading) return (
+    <Layout>
+      <LoadingSpinner message="טוען רשימת שפות..." />
+    </Layout>
+  );
 
   return (
     <Layout>
-      <div>
-        <h1 style={{ textAlign: 'center', marginBottom: '2rem', color: '#2c3e50' }}>
-          ניהול שפות המערכת
-        </h1>
+      <div className="admin-page">
+        <header className="page-header">
+          <h1 className="page-title">ניהול שפות המערכת</h1>
+        </header>
 
         {error && <ErrorMessage message={error} onRetry={fetchLanguages} />}
+        
         {successMessage && (
-          <div style={{
-            backgroundColor: '#d4edda', color: '#155724', padding: '12px',
-            borderRadius: '4px', border: '1px solid #c3e6cb', margin: '1rem 0', textAlign: 'center'
-          }}>
-            {successMessage}
-          </div>
+          <SuccessMessage 
+            message={successMessage} 
+            onClose={() => setSuccessMessage('')}
+          />
         )}
 
-        <div style={{
-          backgroundColor: 'white', padding: '2rem', borderRadius: '8px',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)', marginBottom: '2rem'
-        }}>
-          <h2 style={{ marginBottom: '1.5rem', color: '#2c3e50' }}>הוספת שפה חדשה</h2>
-          
-          <form onSubmit={handleSubmit}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>קוד שפה *</label>
-                <input type="text" name="code" value={formData.code} onChange={handleChange}
-                  style={{ width: '100%', padding: '0.75rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '1rem' }}
-                  placeholder="HE, EN, AR..." required />
+        <section className="form-section">
+          <div className="form-container">
+            <h2 className="form-title">הוספת שפה חדשה</h2>
+            
+            <form onSubmit={handleSubmit}>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">קוד שפה *</label>
+                  <input 
+                    type="text" 
+                    name="code" 
+                    value={formData.code} 
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.code ? 'form-input--error' : ''}`}
+                    placeholder="HE, EN, AR..." 
+                    disabled={submitting}
+                    required 
+                  />
+                  {validationErrors.code && (
+                    <span className="form-error">{validationErrors.code}</span>
+                  )}
+                </div>
+                
+                <div className="form-group">
+                  <label className="form-label">שם בעברית *</label>
+                  <input 
+                    type="text" 
+                    name="nameHeb" 
+                    value={formData.nameHeb} 
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.nameHeb ? 'form-input--error' : ''}`}
+                    placeholder="עברית" 
+                    disabled={submitting}
+                    required 
+                  />
+                  {validationErrors.nameHeb && (
+                    <span className="form-error">{validationErrors.nameHeb}</span>
+                  )}
+                </div>
+                
+                <div className="form-group">
+                  <label className="form-label">שם באנגלית *</label>
+                  <input 
+                    type="text" 
+                    name="nameEng" 
+                    value={formData.nameEng} 
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.nameEng ? 'form-input--error' : ''}`}
+                    placeholder="Hebrew" 
+                    disabled={submitting}
+                    required 
+                  />
+                  {validationErrors.nameEng && (
+                    <span className="form-error">{validationErrors.nameEng}</span>
+                  )}
+                </div>
               </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>שם בעברית *</label>
-                <input type="text" name="nameHeb" value={formData.nameHeb} onChange={handleChange}
-                  style={{ width: '100%', padding: '0.75rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '1rem' }}
-                  placeholder="עברית" required />
+              
+              <div className="form-actions">
+                <button 
+                  type="submit" 
+                  className="btn btn--primary"
+                  disabled={submitting}
+                >
+                  {submitting ? 'שומר...' : 'הוסף שפה'}
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="btn btn--secondary"
+                  disabled={submitting}
+                >
+                  נקה טופס
+                </button>
               </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>שם באנגלית *</label>
-                <input type="text" name="nameEng" value={formData.nameEng} onChange={handleChange}
-                  style={{ width: '100%', padding: '0.75rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '1rem' }}
-                  placeholder="Hebrew" required />
-              </div>
-            </div>
-            <button type="submit" style={{
-              padding: '0.75rem 1.5rem', backgroundColor: '#3498db', color: 'white',
-              border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '1rem'
-            }}>הוסף שפה</button>
-          </form>
-        </div>
+            </form>
+          </div>
+        </section>
 
-        <div style={{ backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
-          <h2 style={{ padding: '1rem 2rem', margin: 0, backgroundColor: '#f8f9fa', borderBottom: '1px solid #dee2e6', color: '#2c3e50' }}>
-            רשימת שפות ({languages.length})
-          </h2>
-          {languages.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>לא נמצאו שפות במערכת</div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#f8f9fa' }}>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>קוד</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>שם בעברית</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>שם באנגלית</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {languages.map((lang) => (
-                    <tr key={lang._id} style={{ borderBottom: '1px solid #dee2e6' }}>
-                      <td style={{ padding: '1rem' }}>{lang.code}</td>
-                      <td style={{ padding: '1rem' }}>{lang.nameHeb}</td>
-                      <td style={{ padding: '1rem' }}>{lang.nameEng}</td>
+        <section className="table-section">
+          <div className="table-container">
+            <header className="table-header">
+              <h2 className="table-title">רשימת שפות ({languages.length})</h2>
+            </header>
+            
+            {languages.length === 0 ? (
+              <EmptyState 
+                icon="🌐"
+                title="לא נמצאו שפות במערכת"
+                description="הוסף שפה ראשונה באמצעות הטופס למעלה"
+                action={
+                  <button 
+                    className="btn btn--primary" 
+                    onClick={() => document.querySelector('.form-container').scrollIntoView({ behavior: 'smooth' })}
+                  >
+                    הוסף שפה
+                  </button>
+                }
+              />
+            ) : (
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead className="table-head">
+                    <tr>
+                      <th className="table-cell table-cell--head">קוד</th>
+                      <th className="table-cell table-cell--head">שם בעברית</th>
+                      <th className="table-cell table-cell--head">שם באנגלית</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                  </thead>
+                  <tbody>
+                    {languages.map((lang) => (
+                      <tr key={lang._id} className="table-row">
+                        <td className="table-cell table-cell--code">{lang.code}</td>
+                        <td className="table-cell">{lang.nameHeb}</td>
+                        <td className="table-cell">{lang.nameEng}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
     </Layout>
   );

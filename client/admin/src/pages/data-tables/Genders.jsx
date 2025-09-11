@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import Layout from '../../components/layout/Layout';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
+import SuccessMessage from '../../components/common/SuccessMessage';
+import EmptyState from '../../components/common/EmptyState';
 import { apiService } from '../../utils/api';
 import { API_ENDPOINTS } from '../../utils/constants';
 import { SUCCESS_MESSAGES } from '../../utils/constants';
@@ -10,7 +12,9 @@ import { SUCCESS_MESSAGES } from '../../utils/constants';
 const Genders = () => {
   const [genders, setGenders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [validationErrors, setValidationErrors] = useState({});
   const [formData, setFormData] = useState({ code: '', name: '' });
   const [successMessage, setSuccessMessage] = useState('');
   const navigate = useNavigate();
@@ -29,114 +33,209 @@ const Genders = () => {
     }
   };
 
+  const validateForm = () => {
+    const errors = {};
+    
+    if (!formData.code.trim()) {
+      errors.code = 'קוד מגדר נדרש';
+    } else if (formData.code.length < 1) {
+      errors.code = 'קוד חייב להכיל לפחות תו אחד';
+    }
+    
+    if (!formData.name.trim()) {
+      errors.name = 'שם המגדר נדרש';
+    } else if (formData.name.length < 2) {
+      errors.name = 'שם חייב להכיל לפחות 2 תווים';
+    }
+
+    if (genders.some(item => item.code === formData.code.trim())) {
+      errors.code = 'קוד זה כבר קיים במערכת';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const resetForm = () => {
     setFormData({ code: '', name: '' });
+    setValidationErrors({});
+    setError('');
+    setSuccessMessage('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccessMessage('');
-
-    if (!formData.code || !formData.name) {
-      setError('יש למלא את כל השדות');
+    
+    if (!validateForm()) {
+      setError('יש לתקן את השגיאות בטופס');
       return;
     }
 
+    setSubmitting(true);
+    setError('');
+    setSuccessMessage('');
+
     try {
-      await apiService.create(API_ENDPOINTS.GENDERS, formData, navigate);
+      const trimmedData = {
+        code: formData.code.trim(),
+        name: formData.name.trim()
+      };
+
+      await apiService.create(API_ENDPOINTS.GENDERS, trimmedData, navigate);
       setSuccessMessage(`${SUCCESS_MESSAGES.CREATED} - מגדר`);
       resetForm();
       fetchGenders();
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
   };
 
   useEffect(() => {
     fetchGenders();
   }, []);
 
-  if (loading) return <Layout><LoadingSpinner message="טוען רשימת מגדרים..." /></Layout>;
+  if (loading) return (
+    <Layout>
+      <LoadingSpinner message="טוען רשימת מגדרים..." />
+    </Layout>
+  );
 
   return (
     <Layout>
-      <div>
-        <h1 style={{ textAlign: 'center', marginBottom: '2rem', color: '#2c3e50' }}>
-          ניהול מגדרים
-        </h1>
+      <div className="admin-page">
+        <header className="page-header">
+          <h1 className="page-title">ניהול מגדרים</h1>
+        </header>
 
         {error && <ErrorMessage message={error} onRetry={fetchGenders} />}
+        
         {successMessage && (
-          <div style={{
-            backgroundColor: '#d4edda', color: '#155724', padding: '12px',
-            borderRadius: '4px', border: '1px solid #c3e6cb', margin: '1rem 0', textAlign: 'center'
-          }}>
-            {successMessage}
-          </div>
+          <SuccessMessage 
+            message={successMessage} 
+            onClose={() => setSuccessMessage('')}
+          />
         )}
 
-        <div style={{
-          backgroundColor: 'white', padding: '2rem', borderRadius: '8px',
-          boxShadow: '0 2px 4px rgba(0,0,0,0.1)', marginBottom: '2rem'
-        }}>
-          <h2 style={{ marginBottom: '1.5rem', color: '#2c3e50' }}>הוספת מגדר חדש</h2>
-          
-          <form onSubmit={handleSubmit}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>קוד מגדר *</label>
-                <input type="text" name="code" value={formData.code} onChange={handleChange}
-                  style={{ width: '100%', padding: '0.75rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '1rem' }}
-                  placeholder="M, F, O..." required />
+        <section className="form-section">
+          <div className="form-container">
+            <h2 className="form-title">הוספת מגדר חדש</h2>
+            
+            <form onSubmit={handleSubmit}>
+              <div className="form-grid form-grid--simple">
+                <div className="form-group">
+                  <label className="form-label">קוד מגדר *</label>
+                  <input 
+                    type="text" 
+                    name="code" 
+                    value={formData.code} 
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.code ? 'form-input--error' : ''}`}
+                    placeholder="M, F, O..." 
+                    disabled={submitting}
+                    required 
+                  />
+                  {validationErrors.code && (
+                    <span className="form-error">{validationErrors.code}</span>
+                  )}
+                </div>
+                
+                <div className="form-group">
+                  <label className="form-label">שם המגדר *</label>
+                  <input 
+                    type="text" 
+                    name="name" 
+                    value={formData.name} 
+                    onChange={handleChange}
+                    className={`form-input ${validationErrors.name ? 'form-input--error' : ''}`}
+                    placeholder="זכר, נקבה, אחר..." 
+                    disabled={submitting}
+                    required 
+                  />
+                  {validationErrors.name && (
+                    <span className="form-error">{validationErrors.name}</span>
+                  )}
+                </div>
               </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold' }}>שם המגדר *</label>
-                <input type="text" name="name" value={formData.name} onChange={handleChange}
-                  style={{ width: '100%', padding: '0.75rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '1rem' }}
-                  placeholder="זכר, נקבה, אחר..." required />
+              
+              <div className="form-actions">
+                <button 
+                  type="submit" 
+                  className="btn btn--primary"
+                  disabled={submitting}
+                >
+                  {submitting ? 'שומר...' : 'הוסף מגדר'}
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="btn btn--secondary"
+                  disabled={submitting}
+                >
+                  נקה טופס
+                </button>
               </div>
-            </div>
-            <button type="submit" style={{
-              padding: '0.75rem 1.5rem', backgroundColor: '#3498db', color: 'white',
-              border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '1rem'
-            }}>הוסף מגדר</button>
-          </form>
-        </div>
+            </form>
+          </div>
+        </section>
 
-        <div style={{ backgroundColor: 'white', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
-          <h2 style={{ padding: '1rem 2rem', margin: 0, backgroundColor: '#f8f9fa', borderBottom: '1px solid #dee2e6', color: '#2c3e50' }}>
-            רשימת מגדרים ({genders.length})
-          </h2>
-          {genders.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>לא נמצאו מגדרים במערכת</div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#f8f9fa' }}>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>קוד</th>
-                    <th style={{ padding: '1rem', textAlign: 'right', borderBottom: '1px solid #dee2e6' }}>שם המגדר</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {genders.map((gender) => (
-                    <tr key={gender._id} style={{ borderBottom: '1px solid #dee2e6' }}>
-                      <td style={{ padding: '1rem' }}>{gender.code}</td>
-                      <td style={{ padding: '1rem' }}>{gender.name}</td>
+        <section className="table-section">
+          <div className="table-container">
+            <header className="table-header">
+              <h2 className="table-title">רשימת מגדרים ({genders.length})</h2>
+            </header>
+            
+            {genders.length === 0 ? (
+              <EmptyState 
+                icon="👥"
+                title="לא נמצאו מגדרים במערכת"
+                description="הוסף מגדר ראשון באמצעות הטופס למעלה"
+                action={
+                  <button 
+                    className="btn btn--primary" 
+                    onClick={() => document.querySelector('.form-container').scrollIntoView({ behavior: 'smooth' })}
+                  >
+                    הוסף מגדר
+                  </button>
+                }
+              />
+            ) : (
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead className="table-head">
+                    <tr>
+                      <th className="table-cell table-cell--head">קוד</th>
+                      <th className="table-cell table-cell--head">שם המגדר</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                  </thead>
+                  <tbody>
+                    {genders.map((gender) => (
+                      <tr key={gender._id} className="table-row">
+                        <td className="table-cell table-cell--code">{gender.code}</td>
+                        <td className="table-cell">{gender.name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
     </Layout>
   );
