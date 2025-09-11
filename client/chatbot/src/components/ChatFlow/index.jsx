@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
-import ProgressStatus from '../../../../commonClient/components/ProgressStatus';
+import ProgressStatus from '@commonClient/components/ProgressStatus';
 import ChatLogin from './steps/ChatLogin';
 import ChatStep from './steps/ChatStep';
 

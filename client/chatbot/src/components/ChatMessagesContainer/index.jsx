@@ -3,8 +3,8 @@ import React, { useEffect, useState } from 'react';
 import styles from './style.module.scss';
 import MessagesList from '../MessagesList';
 import ChatActionsRenderer from '../ChatActionsRenderer';
-import Input from '../../../../commonClient/components/Input';
-import Button from '../../../../commonClient/components/Button/Button';
+import Input from '@commonClient/components/Input';
+import Button from '@commonClient/components/Button/Button';
 import useChatStore from '../../stores/chatStore';
 
 const ChatMessagesContainer = () => {

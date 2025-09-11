@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './style.module.scss';
 import TextBubble from '../../TextBubble';
-import Button from '../../../../../commonClient/components/Button/Button';
+import Button from '@commonClient/components/Button/Button';
 
 const ChoiceAction = ({ action, onResponse}) => {
     const questionText = typeof action.content.question === 'string' 

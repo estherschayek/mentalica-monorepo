@@ -2,7 +2,7 @@ import React from 'react'
 import styles from './style.module.scss'
 import { useTranslation } from 'react-i18next'
 import TopicItem from './TopicItem'
-import Tooltip from '../../../../commonClient/components/Tooltip'
+import Tooltip from '@commonClient/components/Tooltip'
 import AssistantBubble from '../AssistantBubble'
 const ChatTopics = () => {
     const { t } = useTranslation()
