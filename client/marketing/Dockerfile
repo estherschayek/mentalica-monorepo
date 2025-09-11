@@ -28,7 +28,7 @@ COPY client/trainer/package*.json ./trainer/
 RUN cd trainer && npm install
 # --- העתקת קבצים משותפים
 COPY shared ./shared
-COPY commonClient ./commonClient
+COPY client/commonClient ./commonClient
 COPY client/trainer ./trainer
 RUN cd trainer && npm run build
 
