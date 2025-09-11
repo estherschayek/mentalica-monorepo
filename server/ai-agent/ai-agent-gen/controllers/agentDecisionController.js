@@ -4,7 +4,7 @@
  * מאפשר ניתוח, מעקב ושיפור הביצועים של החלטות הסוכן
  */
 
-// נטען את המודל עם dynamic import בתוך הפונקציות
+import AgentDecision from '../models/AgentDecision.js';
 
 /**
  * קבלת סטטיסטיקות כלליות על החלטות הסוכן
@@ -21,7 +21,6 @@ async function getDecisionStatistics(req, res) {
             });
         }
 
-        const { default: AgentDecision } = await import('../models/AgentDecision.js');
         const { timeframe = 7, userId } = req.query;
 
         const since = new Date();
@@ -145,7 +144,6 @@ async function getConversationDecisions(req, res) {
             });
         }
 
-        const { default: AgentDecision } = await import('../models/AgentDecision.js');
         const { conversationId } = req.params;
         const { includeDetails = 'true' } = req.query;
 
@@ -213,7 +211,6 @@ async function searchDecisions(req, res) {
             });
         }
 
-        const { default: AgentDecision } = await import('../models/AgentDecision.js');
         const {
             decision,
             userId,
@@ -312,7 +309,6 @@ async function getPerformanceReport(req, res) {
             });
         }
 
-        const { default: AgentDecision } = await import('../models/AgentDecision.js');
         const { timeframe = 30, userId } = req.query;
 
         const since = new Date();

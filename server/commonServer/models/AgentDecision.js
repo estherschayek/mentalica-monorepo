@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 /**
  * מודל לשמירת החלטות הסוכן המתאם בין הסוכנים
@@ -184,4 +184,4 @@ AgentDecisionSchema.statics.getTransitionPatterns = function (userId = null, tim
     ]);
 };
 
-module.exports = mongoose.model('AgentDecision', AgentDecisionSchema);
+export default mongoose.model('AgentDecision', AgentDecisionSchema);
