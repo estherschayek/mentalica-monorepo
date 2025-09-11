@@ -3,11 +3,6 @@ const User = require("../../commonServer/models/User");
 const mongoose = require("mongoose"); 
 const jwt = require("jsonwebtoken");
 const sendMail = require("../../commonServer/utils/mailer");
-const path = require("path");
-// Docker: shared היא אחות של trainer → ../../
-// Local: shared היא בתיקיית האב → ../../..
-const sharedPath = path.join(__dirname, "../../shared/validationSchemas/usersSchemas");
-const { therapistSchema, userSchema } = require(path.join(sharedPath));
 
 // Check if user exists by email
 exports.checkUserExists = async (req, res) => {
@@ -127,66 +122,218 @@ exports.register = async (req, res) => {
   console.log(`🟦 [${reqId}] ▶️ /auth/register called. raw body:`, req.body);
   
   try {
+    // 0) בסיס: ולידציה וסטנדרטיזציה
+    let {
+      email,
+      password,
+      phone,
+      organisation,
+      education,
+      consultingMethod,
+      languages,
+      fullSessionPrice,
+      shortSessionPrice,
+      videoConsulting,
+      manageCallRouter,
+      profileImage,
+      role = "patient",
+      fullName,
+      licenseNumber,
+      majorSpecialization,
+      secondSpecialization,
+      yearsOfExperience, //added by refael
+     
+
+    } = req.body || {};
+
     
-     // בוחרים סכמת ולידציה לפי role
-    const schema = req.body.role === "therapist" ? therapistSchema : userSchema;
-   
-    // ולידציה של הנתונים
-    const parsedData = schema.parse(req.body);
-    parsedData.email = parsedData.email.trim().toLowerCase();
-
-    // טיפול בפרופיל תמונה אם קיים
-    if (req.file) parsedData.profileImage = req.file.path;
-
-    // בדיקה אם המשתמש כבר קיים
-    if (await User.exists(parsedData.email)) {
-      console.warn(`🟨 [${reqId}] User already exists: ${parsedData.email}`);
-      return res.status(400).json({ success: false, message: "User with this email already exists" });
+    if (typeof email === 'string') email = email.trim().toLowerCase();
+    // Validate input
+    console.log(`🟦 [${reqId}] Step 0: validating input...`);
+    if (!email 
+      || !password 
+      || ! phone
+      || !fullName 
+      
+      ) {
+      console.warn(`🟨 [${reqId}] Missing field`);
+      return res.status(400).json({
+        success: false,
+        message: "Field(s) missing",
+      });
     }
-  
-    // יצירת המשתמש ושמירה
-    const user = new User(parsedData);
-    await user.save();
-    console.log(`✅ [${reqId}] User saved: ${user._id}`);
+    // Additional validation for therapists
+    if (role === "therapist") {
+      if (  ! organisation 
+        || ! education 
+        || ! yearsOfExperience
+        || !consultingMethod 
+        || !languages 
+        || !fullSessionPrice 
+        || !shortSessionPrice 
+        || !fullName 
+        || !licenseNumber 
+        || !majorSpecialization
+        || !secondSpecialization) {
+        console.warn(`🟨 [${reqId}] Missing therapist fields`);
+        return res.status(400).json({
+          success: false,
+          message: "Therapist details are required",
+        });
+      }
+    }
 
-    // יצירת JWT
-    if (!process.env.JWT_SECRET) throw new Error("Missing JWT_SECRET in env");
-    const token = jwt.sign({ userId: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: "24h" });
-    res.cookie("auth_token", token, { httpOnly: true, sameSite: "lax", secure: false, // Set to true in production with HTTPS
-     maxAge: 24 * 60 * 60 * 1000 });
+    // Upload profile image
 
-    // שליחת מייל
-    console.log(`🟦 [${reqId}] Step : sending welcome email to ${parsedData.email}...`);
+  if (req.file) try{
+    const filePath = req.file.path; // הנתיב של הקובץ
+    console.log(`🟦 [${reqId}] Profile image uploaded:`, filePath);
+    profileImage = filePath; // שמירת הנתיב במסד הנתונים
+    res.status(200).send("Profile image uploaded successfully");
+  } catch (err) {
+    res.status(500).send("Error uploading profile image");
+  }
+
+    // Check if user already exists
+     // 1) בדיקה אם המשתמש קיים
+     console.log(`🟦 [${reqId}] Step 1: checking if user exists...`, email);
+    const userExists = await User.exists(req.body.email);
+    if (userExists) {
+      console.warn(`🟨 [${reqId}] User already exists: ${email}`);
+      return res.status(400).json({
+        success: false,
+        message: "User with this email already exists",
+      });
+    }
+   
+    // Create new user
+    // 2) בניית אובייקט משתמש ושמירה ל-DB
+    console.log(`🟦 [${reqId}] Step 2: creating user in DB...`);
+    const userData = {
+      fullName,
+      email,
+      phone,
+      password,
+      profileImage,
+      role,
+    };
+    // Add therapist specific fields if role is therapist
+    if (role === "therapist") {
+      Object.assign(userData, {
+      organisation,
+      education,
+      yearsOfExperience,
+      consultingMethod,
+      languages,
+      fullSessionPrice,
+      shortSessionPrice,
+      videoConsulting,
+      manageCallRouter,
+      licenseNumber,
+      majorSpecialization,
+      secondSpecialization, 
+      });
+    }
+    const user = new User(userData);
+
+    // Save user to database
+    try {
+      await user.save();
+      console.log(`✅ [${reqId}] User saved. _id=${user._id}`);
+    } catch (err) {
+      // לכידה מפורשת של שגיאות מונגוס
+      if (err?.code === 11000) {
+        console.error(`❌ [${reqId}] Duplicate key error on save:`, err.keyValue);
+        return res.status(400).json({ success: false, message: 'Email already registered' });
+      }
+      if (err instanceof mongoose.Error.ValidationError) {
+        console.error(`❌ [${reqId}] Mongoose validation error:`, err.message);
+        return res.status(400).json({ success: false, message: err.message });
+      }
+      console.error(`❌ [${reqId}] Error saving user:`, err);
+      return res.status(500).json({ success: false, message: 'Database error while saving user' });
+    }
+    
+    // Generate JWT token
+     // 3) יצירת JWT והצבת cookie
+     console.log(`🟦 [${reqId}] Step 3: issuing JWT and setting cookie...`);
+     if (!process.env.JWT_SECRET) {
+      console.error(`❌ [${reqId}] Missing JWT_SECRET in env`);
+      return res.status(500).json({ success: false, message: 'Server configuration error' });
+    }
+
+    
+     const token = jwt.sign(
+      {
+        userId: user._id,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "24h" }
+    );
+    // Set JWT in httpOnly cookie
+    res.cookie('auth_token', token, {
+      httpOnly: true,
+      secure: false, // Set to true in production with HTTPS
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    });
+
+      // 4) שליחת מייל
+      console.log(`🟦 [${reqId}] Step 4: sending welcome email to ${email}...`);
     const subject = "Registration Successful - Mentalica Platform";
     const title = "Welcome to Mentalica Platform!";
-    const fullName = parsedData.fullName;
-    const message1 = `Hi ${parsedData.fullName || "User"},\n\nThank you for registering as a ${parsedData.role}. We're excited to have you on board!`;
+    const message1 = `Hi ${fullName || "User"},\n\nThank you for registering as a ${role}. We're excited to have you on board!`;
     const message2 =`\nIf you have any questions or need assistance, feel free to reach out to our support team.\n\nBest regards,\nMentalica Team`;
     
+    
     try {
-      await sendMail(parsedData.email, subject, { title, fullName , message1, message2});
-      console.log(`✅ [${reqId}] Mail sent to ${parsedData.email}`);
+      await sendMail(email, subject, { title, fullName, message1, message2});
+      console.log(`✅ [${reqId}] Mail sent to ${email}`);
     } catch (err) {
       console.error(`❌ [${reqId}] Error sending mail:`, err);
       throw err;
     }
     // Return success response
         // 5) תגובת הצלחה
-     // תגובת הצלחה
-     return res.status(201).json({ success: true, message: `${parsedData.role} registered successfully`, user });
+        console.log(`✅ [${reqId}] Registration flow completed successfully for ${email}`);
+    return res.status(201).json({
+      success: true,
+      message:
+        role === "therapist"
+          ? "Therapist registered successfully"
+          : "User registered successfully",
+      user: {
+        email: user.email,
+        password:user.password,
+        phone: user.phone,
+        organisation: user.organisation,
+        education: user.education,
+        consultingMethod: user.consultingMethod,
+        languages: user.languages,
+        fullSessionPrice: user.fullSessionPrice,
+        shortSessionPrice: user.shortSessionPrice,
+        videoConsulting: user.videoConsulting,
+        manageCallRouter: user.manageCallRouter,
+        profileImage: user.profileImage,
+        role : user.role,
+        fullName: user.fullName,
+        licenseNumber: user.licenseNumber,
+        majorSpecialization: user.majorSpecialization,
+        secondSpecialization: user.secondSpecialization,
+      },
+    });
 
 
-  } catch (err) {
+  } catch (error) {
        // כל חריג שלא נלכד באחד השלבים
-       console.error(`🟥 [${reqId}] Register error:`, err);
-       const errors = err.errors ? err.errors.map(e=>e.message): [err.message];
-       return res.status(400).json({
+       console.error(`🟥 [${reqId}] Uncaught error in register:`, error);
+    return res.status(500).json({
       success: false,
-      message: errors,
+      message: "Server error",
     });
   }
 };
-
 
 // Logout user (clear cookie)
 exports.logout = async (req, res) => {
@@ -248,6 +395,7 @@ exports.getCurrentUser = async (req, res) => {
         fullSessionPrice: user.fullSessionPrice,
         shortSessionPrice: user.shortSessionPrice,
         videoConsulting: user.videoConsulting,
+        manageCallRouter: user.manageCallRouter,
         profileImage: user.profileImage,
         role : user.role,
         fullName: user.fullName,
