@@ -1,0 +1,14 @@
+{
+    "name": "@mentalica/common-client",
+    "version": "1.0.0",
+    "description": "Shared components, styles and utils for Trainer & Chatbot apps",
+    "main": "index.js",
+    "license": "MIT",
+    "private": true,
+    "peerDependencies": {
+      "react": "^18.0.0",
+      "react-dom": "^18.0.0",
+      "axios": "^1.7.0",
+      "sass": "^1.70.0"
+    }
+}
