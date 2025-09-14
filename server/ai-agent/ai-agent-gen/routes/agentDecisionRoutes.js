@@ -14,21 +14,21 @@ import {
 const router = express.Router();
 
 /**
- * @route GET /api/agent-decisions/statistics
+ * @route GET /api/chat/agent-decisions/statistics
  * @desc קבלת סטטיסטיקות כלליות על החלטות הסוכן
  * @params timeframe (ימים, ברירת מחדל: 7), userId (אופציונלי)
  */
 router.get('/statistics', getDecisionStatistics);
 
 /**
- * @route GET /api/agent-decisions/conversation/:conversationId
+ * @route GET /api/chat/agent-decisions/conversation/:conversationId
  * @desc קבלת כל ההחלטות של שיחה ספציפית
  * @params includeDetails (true/false, ברירת מחדל: true)
  */
 router.get('/conversation/:conversationId', getConversationDecisions);
 
 /**
- * @route GET /api/agent-decisions/search
+ * @route GET /api/chat/agent-decisions/search
  * @desc חיפוש החלטות לפי קריטריונים שונים
  * @params decision, userId, minConfidence, maxConfidence, minCriteria, maxCriteria,
  *         hasEmotionalDisclosure, hasExplicitHelpRequest, stepTransition,
@@ -37,14 +37,14 @@ router.get('/conversation/:conversationId', getConversationDecisions);
 router.get('/search', searchDecisions);
 
 /**
- * @route GET /api/agent-decisions/performance-report
+ * @route GET /api/chat/agent-decisions/performance-report
  * @desc קבלת דו"ח ביצועים מפורט
  * @params timeframe (ימים, ברירת מחדל: 30), userId (אופציונלי)
  */
 router.get('/performance-report', getPerformanceReport);
 
 /**
- * @route GET /api/agent-decisions/health
+ * @route GET /api/chat/agent-decisions/health
  * @desc בדיקת תקינות השירות
  */
 router.get('/health', async (req, res) => {

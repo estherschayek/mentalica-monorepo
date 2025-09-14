@@ -58,7 +58,7 @@ const App = () => {
         }
 
         try {
-            const res = await axios.get(`/api/agent-decisions/conversation/${conversationId}`);
+            const res = await axios.get(`/api/chat/agent-decisions/conversation/${conversationId}`);
             if (res.data.success) {
                 // תמיכה גם במבנה ישן וגם חדש
                 const decisionsArr = res.data.decisions || res.data.data?.decisions || [];

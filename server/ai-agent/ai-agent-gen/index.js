@@ -30,7 +30,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api/chat', chatRoutes);
-app.use('/api/agent-decisions', agentDecisionRoutes);
+app.use('/api/chat/agent-decisions', agentDecisionRoutes);
 
 // Health check
 app.get('/health', async (req, res) => {
