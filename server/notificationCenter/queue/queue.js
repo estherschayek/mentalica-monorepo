@@ -1,7 +1,8 @@
+// Manages the queue
 const { Queue } = require('bullmq');
 const Redis = require('ioredis');
 
-const REDIS_URL = process.env.REDIS_URL; // למשל: redis://redis:6379
+const REDIS_URL = process.env.REDIS_URL;
 
 let notificationsQueue = null;
 
@@ -17,11 +18,10 @@ function getNotificationsQueue() {
     return notificationsQueue;
 }
 
-/**
- * דחיפת משימה לתור (אם יש Redis); אחרת – לוג בלבד.
- * @param {object} payload  גוף ההודעה לשיגור ב-worker
- * @param {object} opts     { delay, attempts, backoff }
- */
+
+// A function that pushes a task to Redis queue
+// payload - information to be transferred to the WORKER
+// opts - Control options: delay, attempts, backoff.
 async function enqueueNotification(payload, opts = {}) {
     const q = getNotificationsQueue();
     if (!q) {
@@ -29,6 +29,7 @@ async function enqueueNotification(payload, opts = {}) {
         return { enqueued: false };
     }
 
+    // create new job - named 'send'
     const job = await q.add('send', payload, {
         removeOnComplete: 1000,
         removeOnFail: 5000,

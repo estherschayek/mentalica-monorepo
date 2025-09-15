@@ -10,12 +10,6 @@ const http = require('http');
 require('../commonServer/db')
 const { createGateway } = require('./gateway');
 
-
-/*connecting routes of api */
-const notificationsRoutes = require('./routes/routes')
-app.use('api', notificationsRoutes);
-
-
 // הגדרות
 const PORT = process.env.PORT || 3001;
 
@@ -39,6 +33,12 @@ app.post('/_demo/status', (req, res) => {
     gateway.notifyStatus(messageId || 'demo-id', status || 'queued');
     res.json({ ok: true });
 });
+
+
+/*connecting routes of api */
+const notificationsRoutes = require('./routes/routes')
+app.use('/api', notificationsRoutes);
+
 
 
 ///בדיקה שאכן החיבור למסד נתונים עובד
