@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'; // Import useRef
 import NewActionCreator from './NewActionCreator';
 import ActionList from './ActionList';
-import styles from './BranchEditor.module.scss'; // Make sure to import the styles
+import styles from './style.module.scss';
 
 const BranchEditor = ({
     actions,
