@@ -301,7 +301,7 @@ const App = () => {
 
     // פונקציה לקבלת החלטת הסוכן עבור הודעה ספציפית
     const getDecisionForMessage = (messageIndex) => {
-        return agentDecisions.find(decision => decision.messageIndex === messageIndex);
+        return agentDecisions.find(decision => decision.messageIndex === messageIndex -1 );
     };
 
     const formatDate = (timestamp) => {

@@ -178,7 +178,6 @@ async function analyzeConversationStageWithAI(message, emotionAnalysis, currentS
 
 📍 ADVISOR (יועץ מקצועי):
 - תפקיד: ייעוץ, המלצות מקצועיות, הכוונה לפעולה
-
 - מה הוא עושה: נותן עצות מעשיות, מציע דרכי התמודדות, מסכם תובנות
 
 
@@ -221,13 +220,18 @@ async function analyzeConversationStageWithAI(message, emotionAnalysis, currentS
 
     אחרת להשאר ב INVESTIGATOR!
 
+    להשאר ב ADVISOR עד שיכלול בשיח שלו עם המשתמש לפחות 3 מהבאים:
+    1. גיבוש הבנה עצמית אחת
+    2. הצעת פתרון אחד 
+    3. הצעת צעד מעשי אחד קטן
+
 ⚠️ תנאים לחזרה לשלבים קודמים:
   אף פעם לא להעביר חזרה מ INVESTIGATOR → LISTENER
   רק אם המשתמש מבקש במפורש לדבר על נושא אחר
 
 ADVISOR → LISTENER באחד משני התנאים הבאים:
 1. המשתמש קיבל את ההכוונה אבל נראה לא מוכן להמשיך - יש בלבול, התנגדות, צורך בתמיכה רגשית
-2. המשתמש מעלה נושא חדש אחרת וחזק שדורש הקשבה ותמיכה רגשית 
+2. המשתמש מעלה נושא חדש אחר וחזק שדורש הקשבה ותמיכה רגשית 
 - חזרה ל-INVESTIGATOR: אם במהלך ADVISOR המשתמש מבולבל או מתנגד לפעולה (צריך הבהרה נוספת)
 
 📊 נתוני השיחה:
@@ -244,8 +248,17 @@ ADVISOR → LISTENER באחד משני התנאים הבאים:
 שלב נוכחי: ${currentStep || 'אין'}
 מספר הודעות בשיחה: ${currentConversationMessages?.length || 0}
 
-השיחה הנוכחית:
-${currentConversationSummary}
+
+מהלך ההודעות בשיחה זו:
+${currentConversationMessages?.map((msg, index) => {
+        if (msg.type === 'agent' && msg.metadata?.step) {
+            const stepName = msg.metadata.step === 'listener' ? 'מקשיב' :
+                msg.metadata.step === 'investigator' ? 'חוקר' :
+                    msg.metadata.step === 'advisor' ? 'יועץ' : msg.metadata.step;
+            return `${index + 1}. ${stepName} -> "${msg.content}"`;
+        }
+        return null;
+    }).filter(Boolean).join('\n') || 'אין הודעות קודמות'}
 
 פרופיל המשתמש:
 ${userProfile}
@@ -283,6 +296,8 @@ ${professionalContext || 'לא זוהה'}
   "transition_ready": "true|false - האם מתקיימים תנאים למעבר לשלב הבא",
   "confidence": "0.0-1.0 - רמת הביטחון בהחלטה"
 }`;
+    console.log('[contextAwareAgent] Prompt שנשלח ל-AI:', prompt);
+
 
     const response = await llm.call([new HumanMessage(prompt)]);
     const content = response.content || response.text || "";

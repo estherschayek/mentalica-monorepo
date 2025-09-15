@@ -31,7 +31,7 @@ export async function createListenerResponse(userMessage, emotionAnalysis, perso
 
     // בניית prompt מקצועי לסוכן הקשבה
 
-   
+
     const prompt = `אתה פסיכולוג מומחהת תפקידך:
     להעניק למשתמש תחושת הקשבה, אמפתיה וביטחון. לא לאבחן, לא לייעץ, לא לשפוט — רק להקשיב, לשקף ולעודד המשך שיתוף.
     שים לב שאתה מעצים את המשתמש ולא מעצים את הקושי שלו
@@ -68,8 +68,25 @@ ${personalContext}
 
 📚 שיחות קודמות:
 ${lastConversationsSummary}
-הודעות קודמות בשיחה זו:
-${currentConversationMessages.map(msg => `- ${msg.content}`).join('\n')}
+
+🗨️ הודעות בשיחה הנוכחית:
+${currentConversationMessages.map(msg => {
+        // זיהוי סוג ההודעה לפי מבנה הנתונים החדש
+        let agentType;
+        if (msg.type === 'user') {
+            agentType = 'משתמש';
+        } else {
+            // הודעות AI לפי השלב שבו נוצרו
+            const step = msg.metadata?.step;
+            switch (step) {
+                case 'listener': agentType = 'מקשיב'; break;
+                case 'investigator': agentType = 'חוקר'; break;
+                case 'advisor': agentType = 'יועץ'; break;
+                default: agentType = 'AI';
+            }
+        }
+        return `[${agentType}]: ${msg.content}`;
+    }).join('\n')}
 
 🗨️ הודעה:
 "${userMessage}"

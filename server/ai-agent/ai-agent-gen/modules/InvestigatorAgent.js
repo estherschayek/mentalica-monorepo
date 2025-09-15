@@ -64,8 +64,24 @@ export async function createInvestigatorResponse(userMessage, emotionAnalysis, p
 • שמור על קונטקסט משיחה זו ומשיחות קודמות
 • השתמש בהקשר האישי בצורה עדינה כדי להתאים שאלות רלוונטיות, לא לחזור על פרטים שכבר ידועים
 
-הודעות קודמות בשיחה זו:
-${currentConversationMessages.map(msg => `- ${msg.content}`).join('\n')}
+🗨️ הודעות בשיחה הנוכחית:
+${currentConversationMessages.map(msg => {
+        // זיהוי סוג ההודעה לפי מבנה הנתונים החדש
+        let agentType;
+        if (msg.type === 'user') {
+            agentType = 'משתמש';
+        } else {
+            // הודעות AI לפי השלב שבו נוצרו
+            const step = msg.metadata?.step;
+            switch (step) {
+                case 'listener': agentType = 'מקשיב'; break;
+                case 'investigator': agentType = 'חוקר'; break;
+                case 'advisor': agentType = 'יועץ'; break;
+                default: agentType = 'AI';
+            }
+        }
+        return `[${agentType}]: ${msg.content}`;
+    }).join('\n')}
 
 📚 שיחות קודמות:
 ${lastConversationsSummary}
