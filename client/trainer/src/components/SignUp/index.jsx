@@ -1,17 +1,17 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import DropDown from '../DropDown';
-import Input from '../Input';
+import DropDown from '@commonClient/components/DropDown';
+import Input from '@commonClient/components/Input';
 import styles from './style.module.scss';
-import circleIcon from '../../assets/circle.svg';
-import uploadIcon from '../../assets/uploadIcon.svg';
-import TextWithLink from '../TextWithLink';
-import { authService } from '../../api/authApi';
-import Button from '../Button/Button';
-import eyeOpen from '../../assets/eyeOpen.svg';
-import eyeClosed from '../../assets/eyeClosed.svg';
-import FileUpload from '../FileUpload';
-import { uploadService } from '../../api/uploadApi';
+import circleIcon from '@commonClient/assets/circle.svg';
+import uploadIcon from '@commonClient/assets/uploadIcon.svg';
+import TextWithLink from '@commonClient/components/TextWithLink';
+import { authService } from '@commonClient/api/authApi';
+import Button from '@commonClient/components/Button/Button';
+import eyeOpen from '@commonClient/assets/eyeOpen.svg';
+import eyeClosed from '@commonClient/assets/eyeClosed.svg';
+import FileUpload from '@commonClient/components/FileUpload';
+import { uploadService } from '@commonClient/api/uploadApi';
 
 const SignUp = ({ onToggleForm }) => {
     const { t } = useTranslation();
@@ -22,16 +22,19 @@ const SignUp = ({ onToggleForm }) => {
         lastName: '',
         phone: '',
         email: '',
-        // Professional Details
-        academicDegree: '',
+        password: '',
+        // Professional Details - aligned with server model
+        organisation: '',
         education: '',
-        experience: '',
-        primaryExpertise: '',
-        secondaryExpertise: [],
+        yearsOfExperience: '', 
+        licenseNumber: '',
+        majorSpecialization: '',
+        secondSpecialization: [], // This will be an array for multi-select UI
         consultingMethod: '',
-        languages: [],
+        languages: [], // This will be an array for multi-select UI
+        fullSessionPrice: '',
+        shortSessionPrice: '',
         videoConsulting: false,
-        chatDataPermission: false,
         profileImage: null
     });
 
@@ -76,13 +79,19 @@ const SignUp = ({ onToggleForm }) => {
         formData.lastName.trim() &&
         formData.phone.trim() &&
         formData.email.trim() &&
-        formData.password &&
+        formData.password && // Added password validation
         !passwordError;
 
     const handleInputChange = (field, value) => {
+    let newValue = value;
+          // המרה למספר בשדות מחירים
+    if (field === "fullSessionPrice" || field === "shortSessionPrice" || field === "yearsOfExperience") {
+        newValue = Number(value);
+    }
+
         setFormData(prev => ({
             ...prev,
-            [field]: value
+            [field]: newValue
         }));
         if (field === 'password') {
             // Simple client-side validation for tooltip
@@ -96,19 +105,19 @@ const SignUp = ({ onToggleForm }) => {
         }
     };
 
-    const handleSecondaryExpertise = (expertise) => {
-        if (!formData.secondaryExpertise.includes(expertise) && formData.secondaryExpertise.length < 3) {
+    const handleSecondSpecialization = (specialization) => {
+        if (!formData.secondSpecialization.includes(specialization) && formData.secondSpecialization.length < 3) {
             setFormData(prev => ({
                 ...prev,
-                secondaryExpertise: [...prev.secondaryExpertise, expertise]
+                secondSpecialization: [...prev.secondSpecialization, specialization]
             }));
         }
     };
 
-    const removeSecondaryExpertise = (expertiseToRemove) => {
+    const removeSecondSpecialization = (specializationToRemove) => {
         setFormData(prev => ({
             ...prev,
-            secondaryExpertise: prev.secondaryExpertise.filter(exp => exp !== expertiseToRemove)
+            secondSpecialization: prev.secondSpecialization.filter(spec => spec !== specializationToRemove)
         }));
     };
 
@@ -150,52 +159,44 @@ const SignUp = ({ onToggleForm }) => {
         setUploadError(null);
     };
 
+    useEffect(() => {
+        console.log('UPDATED FORM DATA', formData);
+      }, [formData]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            // TODO: CRITICAL - Update server endpoint, DB model, and API to support all therapist fields
-            // Currently only sending basic fields, but form collects much more data:
-            // Missing fields: phone, organization, education, secondaryExpertise, consultingMethod, 
-            // languages, fullSessionPrice, shortSessionPrice, videoConsulting, chatDataPermission
-            // 
-            // Server changes needed:
-            // 1. Update /auth/register endpoint to accept all therapist fields
-            // 2. Update DB model/schema to store all therapist data
-            // 3. Update /auth/me endpoint to return all therapist data
-            // 4. Update Profile page to display all fields
-            
-            // Build data object for server
+           
+            // Build data object for server, ensuring field names match the server model
             const data = {
                 email: formData.email,
-                password: formData.password, // required
+                password: formData.password,
                 role: 'therapist',
-                fullName: formData.firstName + ' ' + formData.lastName,
-                specialization: formData.primaryExpertise
+                fullName: `${formData.firstName} ${formData.lastName}`,
+                phone: formData.phone,
+                organisation: formData.organisation,
+                education: formData.education,
+                yearsOfExperience: formData.yearsOfExperience,
+                licenseNumber: formData.licenseNumber,
+                consultingMethod: formData.consultingMethod,
+                languages: formData.languages, // Server expects an array of strings
+                fullSessionPrice: formData.fullSessionPrice,
+                shortSessionPrice: formData.shortSessionPrice,
+                videoConsulting: formData.videoConsulting,
+                majorSpecialization: formData.majorSpecialization,
+                secondSpecialization: formData.secondSpecialization.join(', '), // Server expects a string
             };
-            if (formData.licenseNumber) {
-                data.licenseNumber = formData.licenseNumber;
-            }
+            
             if (imageUrl) {
                 data.profileImage = imageUrl;
             }
-            
-            // TODO: Add these fields once server supports them:
-            // data.phone = formData.phone;
-            // data.organization = formData.organization;
-            // data.education = formData.education;
-            // data.secondaryExpertise = formData.secondaryExpertise;
-            // data.consultingMethod = formData.consultingMethod;
-            // data.languages = formData.languages;
-            // data.fullSessionPrice = formData.fullSessionPrice;
-            // data.shortSessionPrice = formData.shortSessionPrice;
-            // data.videoConsulting = formData.videoConsulting;
-            // data.chatDataPermission = formData.chatDataPermission;
             
             console.log('REGISTER DATA', data);
             // Send registration request
             const response = await authService.register(data);
             if (response.success) {
                 setIsSubmitted(true);
+                console.log('Registration successful');
             } else {
                 alert(response.message || 'Registration failed');
             }
@@ -270,6 +271,7 @@ const SignUp = ({ onToggleForm }) => {
                             value={formData.password || ''}
                             onChange={handleInputChange}
                             name="password"
+                            placeholder="לפחות אות גדולה אחת ו-2 מספרים" // Added password requirements in placeholder
                             required
                             rightElement={
                                 <button
@@ -287,9 +289,9 @@ const SignUp = ({ onToggleForm }) => {
                         <Input
                             isDropdown
                             label={t('organization')}
-                            value={formData.organization}
+                            value={formData.organisation} // TODO: Server has typo 'organisation' instead of 'organization' - fix in server
                             onChange={handleInputChange}
-                            name="organization"
+                            name="organisation" // TODO: Server has typo 'organisation' instead of 'organization' - fix in server
                             options={[
                                 t('organizations.israeliConsultants'),
                                 t('organizations.israeliCoaches'),
@@ -323,13 +325,32 @@ const SignUp = ({ onToggleForm }) => {
                         />
 
                         <Input
-                            isDropdown
-                            label={t('primaryExpertise')}
-                            value={formData.primaryExpertise}
+                            type="number"
+                            label={t('yearsOfExperience')}
+                            value={formData.yearsOfExperience}
                             onChange={handleInputChange}
-                            name="primaryExpertise"
+                            name="yearsOfExperience"
+                            required
+                        />
+
+                        <Input
+                            type="text"
+                            label={t('licenseNumber')}
+                            value={formData.licenseNumber}
+                            onChange={handleInputChange}
+                            name="licenseNumber"
+                            placeholder="מספר רישיון מקצועי"
+                            required
+                        />
+
+                        <Input
+                            isDropdown
+                            label={t('majorSpecialization')}
+                            value={formData.majorSpecialization}
+                            onChange={handleInputChange}
+                            name="majorSpecialization"
                             options={expertiseOptions}
-                            placeholder={t('selectPrimaryExpertise')}
+                            placeholder={t('selectMajorSpecialization')}
                             icon={circleIcon}
                             required
                         />
@@ -338,15 +359,15 @@ const SignUp = ({ onToggleForm }) => {
                             isDropdown
                             label={t('secondaryExpertise')}
                             value=""
-                            onChange={(name, value) => handleSecondaryExpertise(value)}
-                            name="secondaryExpertise"
+                            onChange={(name, value) => handleSecondSpecialization(value)}
+                            name="secondSpecialization"
                             options={expertiseOptions}
-                            placeholder={t('selectSecondaryExpertise')}
+                            placeholder={t('selectSecondarySpecialization')}
                             icon={circleIcon}
                         />
                         <div className={styles.tags}>
-                            {formData.secondaryExpertise.map((expertise, index) => (
-                                <span key={index} className={styles.tag} onClick={() => removeSecondaryExpertise(expertise)}>
+                            {formData.secondSpecialization.map((expertise, index) => (
+                                <span key={index} className={styles.tag} onClick={() => removeSecondSpecialization(expertise)}>
                                     {expertise}
                                 </span>
                             ))}
@@ -408,15 +429,6 @@ const SignUp = ({ onToggleForm }) => {
                             name="videoConsulting"
                         />
 
-                        <Input
-                            type="checkbox"
-                            label={t('chatDataPermission')}
-                            checked={formData.chatDataPermission}
-                            onChange={handleInputChange}
-                            name="chatDataPermission"
-                            tooltip={t('chatDataPermissionTooltip')}
-                        />
-
                         <FileUpload
                             onFileSelect={handleImageSelect}
                             type="image"
@@ -444,3 +456,193 @@ const SignUp = ({ onToggleForm }) => {
 }
 
 export default SignUp;
+
+// import { useState } from 'react';
+// import { useForm, Controller } from 'react-hook-form';
+// import { zodResolver } from '@hookform/resolvers/zod';
+// import Input from '../Input';
+// import DropDown from '../DropDown';
+// import FileUpload from '../FileUpload';
+// import Button from '../Button/Button';
+// import styles from './style.module.scss';
+// import circleIcon from '../../assets/circle.svg';
+// import eyeOpen from '../../assets/eyeOpen.svg';
+// import eyeClosed from '../../assets/eyeClosed.svg';
+// import { uploadService } from '../../api/uploadApi';
+// import { authService } from '../../api/authApi';
+// import * as schemas from '@shared/validationSchemas/usersSchemas';
+
+
+// const SignUp = ({ onToggleForm }) => {
+//   const [showPassword, setShowPassword] = useState(false);
+//   const [selectedImage, setSelectedImage] = useState(null);
+//   const [imageUrl, setImageUrl] = useState(null);
+//   const [uploadingImage, setUploadingImage] = useState(false);
+//   const [uploadError, setUploadError] = useState(null);
+//   const { userSchema} = schemas;
+//   const {
+//     register,
+//     handleSubmit,
+//     control,
+//     formState: { errors },
+//   } = useForm({
+//     resolver: zodResolver(userSchema),
+//     defaultValues: {
+//       firstName: '',
+//       lastName: '',
+//       email: '',
+//       password: '',
+//       phone: '',
+//       role: 'therapist',
+//       organisation: '',
+//       education: '',
+//       yearsOfExperience: '',
+//       consultingMethod: '',
+//       languages: [],
+//       fullSessionPrice: '',
+//       shortSessionPrice: '',
+//       videoConsulting: false,
+//       profileImage: null,
+//       licenseNumber: '',
+//       majorSpecialization: '',
+//       secondSpecialization: [],
+//     },
+//   });
+
+//   const onSubmit = async (data) => {
+//     try {
+//       if (imageUrl) data.profileImage = imageUrl;
+//       // Adjust secondSpecialization if needed
+//       data.secondSpecialization = data.secondSpecialization.join(', ');
+//       const response = await authService.register(data);
+//       if (response.success) {
+//         alert('Registration successful');
+//         onToggleForm();
+//       } else {
+//         alert(response.message || 'Registration failed');
+//       }
+//     } catch (err) {
+//       alert(err.message || 'Registration failed');
+//     }
+//   };
+
+//   const handleImageSelect = async (file) => {
+//     setUploadingImage(true);
+//     setUploadError(null);
+//     try {
+//       const result = await uploadService.uploadImage(file);
+//       setSelectedImage(file);
+//       setImageUrl(result.fileUrl);
+//     } catch (err) {
+//       setUploadError(err.message);
+//       setSelectedImage(null);
+//       setImageUrl(null);
+//     } finally {
+//       setUploadingImage(false);
+//     }
+//   };
+
+//   const handleRemoveImage = () => {
+//     setSelectedImage(null);
+//     setImageUrl(null);
+//     setUploadError(null);
+//   };
+
+//   return (
+//     <form className={styles.signupForm} onSubmit={handleSubmit(onSubmit)}>
+//       {/* Personal Details */}
+//       <DropDown title="Personal Details" open>
+//         <div className={styles.inputGroup}>
+//           <Input label="First Name" {...register('firstName')} />
+//           {errors.firstName && <p className={styles.error}>{errors.firstName.message}</p>}
+
+//           <Input label="Last Name" {...register('lastName')} />
+//           {errors.lastName && <p className={styles.error}>{errors.lastName.message}</p>}
+
+//           <Input label="Phone" {...register('phone')} />
+//           {errors.phone && <p className={styles.error}>{errors.phone.message}</p>}
+
+//           <Input label="Email" {...register('email')} />
+//           {errors.email && <p className={styles.error}>{errors.email.message}</p>}
+
+//           <Input
+//             type={showPassword ? 'text' : 'password'}
+//             label="Password"
+//             {...register('password')}
+//             rightElement={
+//               <button
+//                 type="button"
+//                 onClick={() => setShowPassword((prev) => !prev)}
+//                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+//                 tabIndex={-1}
+//               >
+//                 <img src={showPassword ? eyeOpen : eyeClosed} alt={showPassword ? 'Hide' : 'Show'} />
+//               </button>
+//             }
+//           />
+//           {errors.password && <p className={styles.error}>{errors.password.message}</p>}
+//         </div>
+//       </DropDown>
+
+//       {/* Professional Details */}
+//       <DropDown title="Professional Details" open>
+//         <div className={styles.inputGroup}>
+//           <Input label="Organisation" {...register('organisation')} />
+//           {errors.organisation && <p className={styles.error}>{errors.organisation.message}</p>}
+
+//           <Input label="Education" {...register('education')} />
+//           {errors.education && <p className={styles.error}>{errors.education.message}</p>}
+
+//           <Input type="number" label="Years of Experience" {...register('yearsOfExperience')} />
+//           {errors.yearsOfExperience && <p className={styles.error}>{errors.yearsOfExperience.message}</p>}
+
+//           <Input label="License Number" {...register('licenseNumber')} />
+//           {errors.licenseNumber && <p className={styles.error}>{errors.licenseNumber.message}</p>}
+
+//           <Input label="Major Specialization" {...register('majorSpecialization')} />
+//           {errors.majorSpecialization && <p className={styles.error}>{errors.majorSpecialization.message}</p>}
+
+//           {/* Multi-select second specialization */}
+//           <Controller
+//             control={control}
+//             name="secondSpecialization"
+//             render={({ field }) => (
+//               <DropDown
+//                 title="Secondary Specialization"
+//                 open
+//                 onToggle={() => {}}
+//               >
+//                 {/* Render options as tags/buttons */}
+//                 {/* Example: update field.value array on select */}
+//               </DropDown>
+//             )}
+//           />
+//           {errors.secondSpecialization && <p className={styles.error}>{errors.secondSpecialization.message}</p>}
+
+//           <Input type="number" label="Full Session Price" {...register('fullSessionPrice')} />
+//           {errors.fullSessionPrice && <p className={styles.error}>{errors.fullSessionPrice.message}</p>}
+
+//           <Input type="number" label="Short Session Price" {...register('shortSessionPrice')} />
+//           {errors.shortSessionPrice && <p className={styles.error}>{errors.shortSessionPrice.message}</p>}
+
+//           <Input type="checkbox" label="Video Consulting" {...register('videoConsulting')} />
+
+//           <FileUpload
+//             onFileSelect={handleImageSelect}
+//             type="image"
+//             accept="image/*"
+//             label={uploadingImage ? 'Loading...' : 'Profile Image'}
+//             disabled={uploadingImage}
+//             selectedFile={selectedImage}
+//             onRemove={handleRemoveImage}
+//           />
+//           {uploadError && <p className={styles.error}>{uploadError}</p>}
+
+//           <Button type="submit">Register</Button>
+//         </div>
+//       </DropDown>
+//     </form>
+//   );
+// };
+
+// export default SignUp;

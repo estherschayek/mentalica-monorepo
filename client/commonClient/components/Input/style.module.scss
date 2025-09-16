@@ -1,0 +1,160 @@
+@use '../../styles/abstracts/vars' as *;
+
+.inputWrapper {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+    width: 100%;
+
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-xs;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-regular;
+    }
+
+    .inputContainer {
+        width: 100%;
+        position: relative;     
+        .input {
+            width: 100%;
+            padding: $spacing-sm;
+            padding-left: 40px; 
+            border: 1.5px solid $primary-color;
+            border-radius: $border-radius-sm;
+            outline: none;
+            direction: rtl; // לוודא שהטקסט מתחיל מימין
+            
+            &::placeholder {
+                color: $text-secondary;
+            }
+        }
+        .rightElement {
+            position: absolute; // מיקום אבסולוטי ביחס ל-inputContainer
+            left: 10px; // מיקום בצד שמאל
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            z-index: 2; // לוודא שהאייקון מעל האינפוט
+        
+            // מונע מהתמונה בתוך הכפתור לקבל אירועי עכבר
+            img {
+                pointer-events: none;
+            }
+        }
+    
+        .selectWrapper {
+            position: relative;
+            width: 100%;
+
+            .customSelect {
+                width: 100%;
+                padding: $spacing-sm;
+                border: 1.5px solid $primary-color;
+                border-radius: $border-radius-sm;
+                background-color: white;
+                font-size: $font-size-sm;
+                cursor: pointer;
+                direction: rtl;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+
+                &.open {
+                    border-bottom-left-radius: 0;
+                    border-bottom-right-radius: 0;
+                }
+
+                &.disabled {
+                    background-color: #f5f5f5;
+                    border-color: #ccc;
+                    color: #999;
+                    cursor: not-allowed;
+                }
+
+                .icon {
+                    margin-right: $spacing-sm;
+                }
+            }
+
+            .optionsList {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background-color: white;
+                border-top: none;
+                border-bottom-left-radius: $border-radius-sm;
+                border-bottom-right-radius: $border-radius-sm;
+                z-index: 1000;
+                max-height: 200px;
+                overflow-y: auto;
+                box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+
+
+                .option {
+                    padding: $spacing-sm;
+                    cursor: pointer;
+                    direction: rtl;
+
+                    &:hover {
+                        background-color: rgba($primary-color, 0.3);
+                    }
+                }
+            }
+
+            .icon {
+                position: absolute;
+                left: $spacing-sm;
+                top: 50%;
+                transform: translateY(-50%);
+                pointer-events: none;
+            }
+        }
+    }
+}
+
+.checkboxWrapper {
+    width: 100%;
+    margin: $spacing-xs 0;
+
+    .checkboxLabel {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: start;
+        gap: $spacing-sm;
+        cursor: pointer;
+        font-size: $font-size-base;
+        font-weight: $font-weight-regular;
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            appearance: none;
+            border: 1.5px solid $primary-color;
+            border-radius: 3px;
+            position: relative;
+            background-color: white;
+
+            &:checked {
+                background-color: white;
+                &:after {
+                    content: '✓';
+                    position: absolute;
+                    color: $primary-color;
+                    font-size: 16px;
+                    top: -2px;
+                    left: 4px;
+                }
+            }
+        }
+
+        .checkboxText {
+            color: $text-primary;
+        }
+    }
+} 

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import useAuthStore from '../../stores/authStore';
-import Button from '../../components/Button/Button';
+import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 import { useTranslation } from 'react-i18next';
 

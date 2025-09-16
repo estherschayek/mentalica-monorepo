@@ -1,10 +1,10 @@
 import styles from './style.module.scss';
-import nextPrevIcon from '../../assets/nextPrev.svg';
-import saveIcon from '../../assets/save.svg';
+import nextPrevIcon from '@commonClient/assets/nextPrev.svg';
+import saveIcon from '@commonClient/assets/save.svg';
 import { useTranslation } from 'react-i18next';
-import { formatDate } from '../../utils/date';
+import { formatDate } from '@commonClient/utils/date';
 
-const SubHeader = ({ conversationName, lastUpdated, description, topic, subTopic, currentStep, audience, onNext, onPrev, onSave, isPending, error, success }) => {
+const SubHeader = ({ conversationName, lastUpdated, description, topic, subTopic, currentStep, audience, onNext, onPrev, onSave, isPending, error, success, canNavigatePrev, canNavigateNext }) => {
     const { t } = useTranslation();
 
     //TODO: display the exact content of the conversation actions
@@ -35,11 +35,11 @@ const SubHeader = ({ conversationName, lastUpdated, description, topic, subTopic
                 </div>
             </div>
             <div className={styles.navigation}>
-                <button onClick={handlePrev} className={styles.prevButton}>
+                <button onClick={handlePrev} className={styles.prevButton} disabled={!canNavigatePrev}>
                      <img className={styles.nextIcon} src={nextPrevIcon} alt="previous" />
                     {t('previousSection')}                   
                 </button>
-                <button onClick={handleNext} className={styles.nextButton}>
+                <button onClick={handleNext} className={styles.nextButton} disabled={!canNavigateNext}>
                     <img className={styles.prevIcon} src={nextPrevIcon} alt="next" />
                     {t('nextSection')}
                 </button>

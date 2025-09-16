@@ -1,0 +1,96 @@
+@use '../../styles/abstracts/vars' as *;
+
+.progressContainer {
+    background-color: $bright-secondary-color;
+    padding: $spacing-md;
+}
+
+.progressLine {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    // flex-direction: row-reverse; // הופך את כיוון ההתקדמות
+    
+    &::before {
+        content: '';
+        position: absolute;
+        top: 25%;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background-color: #d1d5db; // קו אפור בהיר
+        transform: translateY(-50%);
+        z-index: 1;
+    }
+    
+    &::after {
+        content: '';
+        position: absolute;
+        top: 25%;
+        right: 0;
+        width: var(--progress-width, 0%);
+        height: 2px;
+        background-color: $primary-color; // קו צבעוני עד השלב הנוכחי
+        transform: translateY(-50%);
+        z-index: 1;
+        transition: width 0.3s ease;
+    }
+}
+
+.stepContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 3;
+    flex: 1;
+
+}
+
+.stepCircle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+
+    
+    &.pending {
+        // background-color: #fbbf24; // צהוב עם שקיפות לשלבים שלא בוצעו
+        border: 2px solid $primary-color;
+        background-color: white;
+    }
+    
+    &.active {
+        background-color: $bright-primary-color;
+        border: 2px solid $primary-color;
+        opacity: 1;
+    }
+    
+    &.completed {
+        background-color: $primary-color;
+        border: 2px solid $primary-color;
+
+        opacity: 1;
+
+    }
+}
+
+.checkmark {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.stepLabel {
+    font-size: 14px;
+    color: #1f2937; // שחור לטקסט
+    text-align: center;
+    font-weight: 500;
+    line-height: 1.2;
+} 

@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Input from '../../Input';
-import Button from '../../Button/Button';
+import Input from '@commonClient/components/Input';
+import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 
-const EndConversationAction = ({ isDisabled = false, onSave, initialData = null }) => {
+const EndConversationAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null }) => {
     const { t } = useTranslation();
     
-    // initialize with existing data if in disabled mode
+    // initialize with existing data - prioritize value prop over initialData
     const [endStep, setEndStep] = useState(() => {
-        if (initialData) {
+        if (value) {
+            return {
+                endMessage: value.endMessage || ''
+            };
+        } else if (initialData) {
             return {
                 endMessage: initialData.endMessage || ''
             };
@@ -22,10 +26,16 @@ const EndConversationAction = ({ isDisabled = false, onSave, initialData = null 
     // update the end message
     const handleEndMessageChange = (name, value) => {
         if (!isDisabled) {
-            setEndStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...endStep,
                 endMessage: value
-            }));
+            };
+            setEndStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_END_MESSAGE', payload: value });
+            }
         }
     };
 

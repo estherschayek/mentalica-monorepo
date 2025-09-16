@@ -141,6 +141,7 @@ exports.register = async (req, res) => {
       licenseNumber,
       majorSpecialization,
       secondSpecialization,
+      yearsOfExperience, //added by refael
      
 
     } = req.body || {};
@@ -165,6 +166,7 @@ exports.register = async (req, res) => {
     if (role === "therapist") {
       if (  ! organisation 
         || ! education 
+        || ! yearsOfExperience
         || !consultingMethod 
         || !languages 
         || !fullSessionPrice 
@@ -220,6 +222,7 @@ exports.register = async (req, res) => {
       Object.assign(userData, {
       organisation,
       education,
+      yearsOfExperience,
       consultingMethod,
       languages,
       fullSessionPrice,

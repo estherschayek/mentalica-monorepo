@@ -1,16 +1,18 @@
 import React from 'react';
-import Chat from '../../../Chat';
-import AddNewFlow from '../../../../components/AddNewFlow';
-import ChatMessagesContainer from '../../../../components/ChatMessagesContainer';
-import GuidanceTable from '../../../GuidanceTable/Index';
+// import AddNewFlow from '../../../../components/AddNewFlow';
+// import GuidanceTable from '../../../GuidanceTable/Index';
+// import BranchEditor from '../../../../components/BranchEditor';
+// import BranchNavigator from '../../../../components/BranchNavigator';
+import FlowBuilder from '../../../../pages/FlowBuilder';
 
 const RefaelTests = () => {
 
   return (
     <div>
-      <Chat />
-      {/* <ChatMessagesContainer /> */}
+      {/* <AddNewFlow /> */}
       {/* <GuidanceTable /> */}
+      <FlowBuilder />
+ 
     </div>
   );
 }

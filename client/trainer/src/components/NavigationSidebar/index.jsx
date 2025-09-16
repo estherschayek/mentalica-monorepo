@@ -11,7 +11,8 @@ const NavigationSidebar = ({
   currentPairIndex, 
   onStepClick,
   className = '',
-  currentPath = null
+  currentPath = null,
+  activeActionPointer = null
 }) => {
   const { t } = useTranslation();
   
@@ -27,7 +28,8 @@ const NavigationSidebar = ({
     const tree = [];
     
     // Helper function to build tree recursively with hybrid structure support
-    const buildActionTree = (action, level = 0, branchInfo = null, actionIndex = null) => {
+    // branchPath: array of { actionId, optionIndex } describing the path of choices to this node
+    const buildActionTree = (action, level = 0, branchInfo = null, actionIndex = null, branchPath = []) => {
       if (!action) return;
       
       // Calculate position info for main flow actions
@@ -63,8 +65,25 @@ const NavigationSidebar = ({
         content: action.content,
         level: level,
         branchInfo: branchInfo,
-        action: action
+        action: action,
+        nodeType: 'action',
+        branchPath
       };
+
+      // Highlight action if it matches activeActionPointer
+      if (activeActionPointer) {
+        let matches = false;
+        if (activeActionPointer.type === 'main' && actionIndex !== null) {
+          matches = activeActionPointer.actionIndex === actionIndex;
+        } else if (activeActionPointer.type === 'branch') {
+          const pathStr = JSON.stringify(branchPath || []);
+          const ptrPathStr = JSON.stringify(activeActionPointer.branchPath || []);
+          matches = (activeActionPointer.actionId === action.id && pathStr === ptrPathStr);
+        }
+        if (matches) {
+          treeItem.isCurrentOption = true; // reuse existing highlight style
+        }
+      }
       
       tree.push(treeItem);
       
@@ -79,6 +98,8 @@ const NavigationSidebar = ({
               isCurrentOption = true;
             }
           }
+          
+          const optionBranchPath = [...branchPath, { actionId: action.id, optionIndex }];
           
           // Add the option as a visual component
           const optionItem = {
@@ -95,18 +116,20 @@ const NavigationSidebar = ({
             isOption: true,
             optionIndex: optionIndex,
             branchInfo: { optionIndex, optionLabel: option.label, actionId: action.id },
-            isCurrentOption: isCurrentOption
+            isCurrentOption: isCurrentOption,
+            nodeType: 'option',
+            branchPath: optionBranchPath
           };
           tree.push(optionItem);
           
           // Get branch actions from hybrid structure
           const branchActions = action.branches[option.id] || [];
-          branchActions.forEach(branchAction => {
+          branchActions.forEach((branchAction, branchIndex) => {
             buildActionTree(branchAction, level + 2, {
               optionIndex,
               optionLabel: option.label,
               actionId: action.id
-            });
+            }, null, optionBranchPath); // No actionIndex for branch actions, but pass path
           });
         });
       }
@@ -114,7 +137,7 @@ const NavigationSidebar = ({
     
     // Process main flow actions (those directly in conversationFlow.actions)
     actions.forEach((action, index) => {
-      buildActionTree(action, 0, null, index);
+      buildActionTree(action, 0, null, index, []);
     });
     
     return tree;
@@ -122,38 +145,45 @@ const NavigationSidebar = ({
 
   // Handle click on navigation item
   const handleItemClick = (item) => {
+    if (!onStepClick) return;
+    
+    // Option click → navigate into branch for that option
     if (item.isOption) {
-      // Handle option clicks - navigate to that branch
-      if (onStepClick && item.branchInfo) {
-        console.log('=== SIDEBAR OPTION CLICK ===');
-        console.log('Clicked option:', item);
-        console.log('Branch info:', item.branchInfo);
-        
-        // Navigate to the choice action's pair and enter branch mode
-        const choiceAction = conversationFlow.actions.find(a => a.id === item.branchInfo.actionId);
-        if (choiceAction) {
-          const choiceIndex = conversationFlow.actions.findIndex(a => a.id === item.branchInfo.actionId);
-          const choicePairIndex = Math.floor(choiceIndex / 2);
-          onStepClick(choicePairIndex, choiceIndex, item.branchInfo);
-        }
-      }
-    } else if (!item.isOption && onStepClick && item.index >= 0) {
-      // Handle regular action clicks (main flow only)
-      console.log('=== SIDEBAR NAVIGATION CLICK ===');
-      console.log('Clicked item:', item);
-      console.log('Going to pairIndex:', item.pairIndex, 'actionIndex:', item.index);
-      onStepClick(item.pairIndex, item.index);
-    } else if (!item.isOption && !item.branchInfo && item.index < 0) {
-      // This is a branch action, don't allow direct navigation to it
-      console.log('=== BRANCH ACTION CLICK (IGNORED) ===');
-      console.log('Branch actions cannot be navigated to directly');
+      const choiceIndex = conversationFlow.actions.findIndex(a => a.id === item.branchInfo.actionId);
+      const choicePairIndex = choiceIndex >= 0 ? Math.floor(choiceIndex / 2) : 0;
+      return onStepClick({
+        type: 'option',
+        branchPath: item.branchPath,
+        choiceId: item.branchInfo.actionId,
+        optionIndex: item.optionIndex,
+        choicePairIndex,
+        actionIndex: choiceIndex
+      });
+    }
+    
+    // Main flow action click
+    if (item.nodeType === 'action' && item.index >= 0) {
+      return onStepClick({
+        type: 'main',
+        actionIndex: item.index,
+        pairIndex: item.pairIndex
+      });
+    }
+    
+    // Branch action click (action within a branch)
+    if (item.nodeType === 'action' && item.index < 0) {
+      return onStepClick({
+        type: 'branchAction',
+        branchPath: item.branchPath,
+        actionId: item.id
+      });
     }
   };
 
   // Get display text for the action
   const getDisplayText = (item) => {
     if (item.isOption) {
-      return `${t('answerPrefix')} ${item.label}`;
+      return `תשובה: ${item.label}`;
     }
     
     const { content, type, label, branchInfo } = item;
@@ -230,10 +260,12 @@ const NavigationSidebar = ({
             >
               <div className={styles.actionIcon}>
                 {item.isOption 
-                  ? '├' 
+                  ? '├─' 
                   : item.level === 0 
                     ? '☐' 
-                    : '└'
+                    : item.level === 1
+                      ? '└─'
+                      : '  └─'
                 }
               </div>
               

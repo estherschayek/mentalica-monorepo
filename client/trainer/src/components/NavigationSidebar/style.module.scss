@@ -1,4 +1,4 @@
-@use '../../styles/abstracts/vars' as *;
+@use '@commonClient/styles/abstracts/vars' as *;
 
 .sidebar {
   width: 300px;
@@ -81,14 +81,14 @@
   transition: $transition-base;
   position: relative;
   
-  // Dynamic indentation based on level
-  &.level0 { padding-right: 0; }
-  &.level1 { padding-right: $spacing-md; }
-  &.level2 { padding-right: calc($spacing-md * 2); }
-  &.level3 { padding-right: calc($spacing-md * 3); }
-  &.level4 { padding-right: calc($spacing-md * 4); }
-  &.level5 { padding-right: calc($spacing-md * 5); }
-  &.level6 { padding-right: calc($spacing-md * 6); }
+  // Dynamic indentation based on level (RTL support)
+  &.level0 { padding-left: 0; }
+  &.level1 { padding-left: $spacing-md; }
+  &.level2 { padding-left: calc($spacing-md * 2); }
+  &.level3 { padding-left: calc($spacing-md * 3); }
+  &.level4 { padding-left: calc($spacing-md * 4); }
+  &.level5 { padding-left: calc($spacing-md * 5); }
+  &.level6 { padding-left: calc($spacing-md * 6); }
   
   &.currentPair {
     background: #f9fafb;
@@ -106,25 +106,25 @@
       color: #3b82f6;
     }
     
-    // Different styling for nested options
-    &.level1 { border-right: 2px solid #e5e7eb; }
-    &.level2 { border-right: 2px solid #d1d5db; }
-    &.level3 { border-right: 2px solid #9ca3af; }
-    &.level4 { border-right: 2px solid #6b7280; }
+    // Different styling for nested options (RTL support)
+    &.level1 { border-left: 2px solid #e5e7eb; }
+    &.level2 { border-left: 2px solid #d1d5db; }
+    &.level3 { border-left: 2px solid #9ca3af; }
+    &.level4 { border-left: 2px solid #6b7280; }
   }
   
-  // Nested action styling
+  // Nested action styling (RTL support)
   &.nestedAction {
     &.level2 {
-      border-right: 1px solid #f3f4f6;
+      border-left: 1px solid #f3f4f6;
       background-color: rgba(249, 250, 251, 0.5);
     }
     &.level3 {
-      border-right: 1px solid #e5e7eb;
+      border-left: 1px solid #e5e7eb;
       background-color: rgba(243, 244, 246, 0.5);
     }
     &.level4 {
-      border-right: 1px solid #d1d5db;
+      border-left: 1px solid #d1d5db;
       background-color: rgba(229, 231, 235, 0.5);
     }
   }
@@ -213,7 +213,7 @@
 
 .currentOption {
   background-color: rgba(245, 158, 11, 0.1) !important;
-  border-right: 3px solid #f59e0b !important;
+  border-left: 3px solid #f59e0b !important;
   
   .actionText {
     color: #92400e !important;
@@ -221,8 +221,8 @@
   }
 }
 
-@media (max-width: $breakpoint-md) {
-    .sidebar {
-        // display: none;
-    }
-}
+// @media (max-width: $breakpoint-md) {
+//     .sidebar {
+//         // display: none;
+//     }
+// }

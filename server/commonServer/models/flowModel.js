@@ -59,14 +59,6 @@ const MetadataSchema = new mongoose.Schema({
   createdAt: { type: Date, default: () => new Date() } // Creation timestamp
 }, { _id: false });
 
-// Auxiliary schema for flow routing table
-const FlowRoutingSchema = new mongoose.Schema({
-  patientStatement: { type: String, required: true }, // What the patient says
-  therapistResponse: { type: String, required: true }, // Therapist's response
-  nextFlowId: { type: mongoose.Schema.Types.ObjectId, ref: 'Flow', default: null } // Reference to the next flow (if any)
-}, { _id: false }); // Disable _id for subdocuments
-
-
 // Main Flow Schema matching the hybrid client structure
 const FlowSchema = new mongoose.Schema({
   id: { type: String, required: true }, // Unique flow identifier from client
@@ -80,7 +72,7 @@ const FlowSchema = new mongoose.Schema({
   metadata: { type: MetadataSchema, required: true }, // Additional metadata
   actions: [ActionSchema], // Linear array of main flow actions
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // FK to User model
-  routingTable: [FlowRoutingSchema] // Array of routing entries
+  routingTable: [{ type: mongoose.Schema.Types.ObjectId, ref: 'FlowRoutingAgentHelp' }] // Array of references to FlowRouting
 }, {
   timestamps: true // Automatically adds createdAt and updatedAt
 });

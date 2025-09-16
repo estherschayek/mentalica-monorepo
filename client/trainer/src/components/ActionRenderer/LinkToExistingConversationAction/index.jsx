@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Input from '../../Input';
-import Button from '../../Button/Button';
-import { flowService } from '../../../api/flowApi';
+import Input from '@commonClient/components/Input';
+import Button from '@commonClient/components/Button/Button';
+import { flowService } from '@commonClient/api/flowApi';
 import styles from './style.module.scss';
 
 const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialData = null }) => {

@@ -1,5 +1,9 @@
 import { MongoClient } from 'mongodb';
-import { getUserProfile, updateUserProfile } from './conversationStore.js';
+import {
+    getUserProfile,
+    updateUserProfile,
+    updateConversationSummary
+} from './conversationStore.js';
 
 // משתני הסביבה נטענים כבר ב-index.js
 
@@ -41,9 +45,9 @@ export async function saveSummary(userId, summaryData) {
     try {
         await updateUserProfile(userId, {
             lastActive: new Date(),
-            dominant_emotion: summaryData.dominant_emotion,
-            main_topics: summaryData.main_topics,
-            session_count: summaryData.session_count
+            'therapeuticTracking.dominantEmotions': summaryData.dominant_emotion ? [summaryData.dominant_emotion] : [],
+            'therapeuticTracking.chronicTopics': summaryData.main_topics || [],
+            totalConversations: summaryData.session_count || 0
         });
     } catch (error) {
         console.warn('לא ניתן לעדכן פרופיל חדש:', error.message);
@@ -58,11 +62,22 @@ export async function getSummary(userId) {
             // המרה מהפרופיל החדש לפורמט הישן
             return {
                 userId,
-                dominant_emotion: profile.profile.dominantEmotions?.[0] || '',
-                main_topics: profile.profile.chronicTopics || [],
+                // נתונים מהמעקב הטיפולי
+                dominant_emotion: profile.profile.therapeuticTracking?.dominantEmotions?.[0] || '',
+                main_topics: profile.profile.therapeuticTracking?.chronicTopics || [],
+
+                // מידע אישי כללי
+                personal_info: profile.profile.personalInfo || {},
+
+                // מעקב טיפולי מורחב
+                therapeutic_tracking: profile.profile.therapeuticTracking || {},
+
+                // שדות legacy
                 emotion_keywords: [], // יצטרך להתמלא מהשיחות
                 questions_asked: [], // legacy
                 notable_user_responses: [], // legacy
+
+                // נתונים סטטיסטיים
                 conversation_count: profile.profile.totalMessages || 0,
                 session_count: profile.profile.totalConversations || 0,
                 last_updated: profile.profile.lastActive?.toISOString(),
@@ -87,4 +102,96 @@ export async function getSummary(userId) {
 export async function deleteSummary(userId) {
     const col = await connectMongo();
     await col.deleteOne({ userId });
+}
+
+// פונקציות חדשות לניהול מידע מורחב
+
+/**
+ * עדכון מידע אישי של המשתמש
+ */
+export async function updatePersonalInfo(userId, personalInfo) {
+    try {
+        await updateUserProfile(userId, {
+            'personalInfo.age': personalInfo.age,
+            'personalInfo.maritalStatus': personalInfo.maritalStatus,
+            'personalInfo.occupation': personalInfo.occupation,
+            'personalInfo.location': personalInfo.location,
+            'personalInfo.hasChildren': personalInfo.hasChildren,
+            'personalInfo.livingArrangement': personalInfo.livingArrangement,
+            'personalInfo.backgroundNotes': personalInfo.backgroundNotes
+        });
+        console.log(`👤 מידע אישי עודכן עבור משתמש ${userId}`);
+    } catch (error) {
+        console.error('שגיאה בעדכון מידע אישי:', error);
+        throw error;
+    }
+}
+
+/**
+ * עדכון מעקב טיפולי
+ */
+export async function updateTherapeuticTracking(userId, trackingData) {
+    try {
+        const updateFields = {};
+        Object.keys(trackingData).forEach(key => {
+            updateFields[`therapeuticTracking.${key}`] = trackingData[key];
+        });
+
+        await updateUserProfile(userId, updateFields);
+        console.log(`🧠 מעקב טיפולי עודכן עבור משתמש ${userId}`);
+    } catch (error) {
+        console.error('שגיאה בעדכון מעקב טיפולי:', error);
+        throw error;
+    }
+}
+
+/**
+ * קבלת תקציר מורחב עם כל הנתונים החדשים
+ */
+export async function getExtendedSummary(userId) {
+    try {
+        const profile = await getUserProfile(userId);
+        if (!profile) return null;
+
+        return {
+            userId,
+            // מידע אישי
+            personalInfo: profile.profile.personalInfo || {},
+
+            // מעקב טיפולי
+            therapeuticTracking: profile.profile.therapeuticTracking || {},
+
+            // נתונים סטטיסטיים
+            statistics: {
+                totalConversations: profile.profile.totalConversations || 0,
+                totalMessages: profile.profile.totalMessages || 0,
+                lastActive: profile.profile.lastActive
+            },
+
+            // נתונים טכניים
+            preferences: profile.preferences || {},
+            conversationHistory: profile.conversationHistory || []
+        };
+    } catch (error) {
+        console.error('שגיאה בקבלת תקציר מורחב:', error);
+        throw error;
+    }
+}
+
+/**
+ * עדכון רקע בעיה בשיחה ספציפית
+ */
+export async function updateIssueBackground(conversationId, issueData) {
+    try {
+        const updateFields = {};
+        Object.keys(issueData).forEach(key => {
+            updateFields[`summary.currentIssue.${key}`] = issueData[key];
+        });
+
+        await updateConversationSummary(conversationId, { currentIssue: issueData });
+        console.log(`📝 רקע בעיה עודכן עבור שיחה ${conversationId}`);
+    } catch (error) {
+        console.error('שגיאה בעדכון רקע בעיה:', error);
+        throw error;
+    }
 }
