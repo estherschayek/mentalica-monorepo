@@ -47,7 +47,7 @@ export const loginUser = async (req, res) => {
 export const verifyCode = async (req, res) => {
   try {
     const { email, code, tempData } = req.body;
-
+    
     if (!email || !code) {
       return res.status(400).json({ success: false, message: 'נדרש להזין את הקוד שנשלח למייל' });
     }
