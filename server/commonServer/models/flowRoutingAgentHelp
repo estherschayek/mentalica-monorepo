@@ -1,9 +1,133 @@
 const mongoose = require('mongoose');
 
-// Auxiliary schema for flow routing table
-const FlowRoutingAgentSchema = new mongoose.Schema({
-  patientStatement: { type: String, required: true }, // What the patient says
-  therapistResponse: { type: String, required: true }, // Therapist's response
-}, { _id: false }); // Disable _id for subdocuments
+// סכמה של כלל בודד בטבלה
+const RuleSchema = new mongoose.Schema({
+  ruleId: {
+    type: String,
+    default: () => new mongoose.Types.ObjectId().toString()
+  },
+  
+  // רגש או דפוס חשיבה מזוהה
+  emotionPattern: {
+    type: String,
+    required: true,
+    enum: ['כעס', 'עצב', 'חרדה', 'שמחה', 'פחד', 'בלבול', 'תסכול', 'בדידות', 'אחר']
+  },
+  
+  // מילות מפתח
+  keyWords: [{
+    type: String,
+    required: true
+  }],
+  
+  // סוג הסוכן שיפעל
+  agentType: {
+    type: String,
+    required: true,
+    enum: ['מקשיב', 'מטפל', 'יועץ', 'תומך', 'מנחה']
+  },
+  
+  // מה אומר הסוכן למטופל
+  agentResponse: {
+    type: String,
+    required: true
+  },
+  
+  // האם הכלל פעיל
+  isActive: {
+    type: Boolean,
+    default: true
+  },
+  
+  // תאריך יצירת הכלל
+  createdAt: {
+    type: Date,
+    default: Date.now
+  }
+}, { _id: false }); // ביטול _id עבור תת-מסמכים
 
-module.exports = mongoose.model('FlowRoutingAgentHelp', FlowRoutingAgentSchema ); 
+// הסכמה הראשית של טבלת הכללים
+const FlowRoutingAgentSchema = new mongoose.Schema({
+  // מידע המטפל והנתב
+  therapistId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
+  flowRouteId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'FlowRoute',
+    required: true
+  },
+  
+  // פרטי המטפל (לתצוגה מהירה)
+  therapistName: {
+    type: String,
+    required: true
+  },
+  therapistCode: {
+    type: String,
+    required: true
+  },
+  
+  // פרטי נתב השיחות
+  flowRouteName: {
+    type: String,
+    required: true
+  },
+  flowRouteCode: {
+    type: String,
+    required: true
+  },
+  
+  // תאריכי עדכון
+  createdAt: {
+    type: Date,
+    default: Date.now
+  },
+  lastUpdated: {
+    type: Date,
+    default: Date.now
+  },
+  
+  // כללי הטבלה - המערך החדש של הכללים
+  rules: [RuleSchema],
+  
+  // הגדרות נוספות
+  language: {
+    type: String,
+    enum: ['he', 'en'],
+    default: 'he'
+  },
+  
+  isActive: {
+    type: Boolean,
+    default: true
+  },
+
+  // שמירה על התמיכה לאחור עם השדות הישנים (אופציונלי)
+  patientStatement: { 
+    type: String, 
+    required: false 
+  }, 
+  therapistResponse: { 
+    type: String, 
+    required: false 
+  }
+}, {
+  timestamps: true
+});
+
+// אינדקסים לביצועים טובים
+FlowRoutingAgentSchema.index({ therapistId: 1, flowRouteId: 1 });
+FlowRoutingAgentSchema.index({ 'rules.emotionPattern': 1 });
+FlowRoutingAgentSchema.index({ 'rules.keyWords': 1 });
+FlowRoutingAgentSchema.index({ isActive: 1 });
+
+// מידלוור לעדכון תאריך
+FlowRoutingAgentSchema.pre('save', function(next) {
+  this.lastUpdated = new Date();
+  next();
+});
+
+module.exports = mongoose.model('FlowRoutingAgentHelp', FlowRoutingAgentSchema);

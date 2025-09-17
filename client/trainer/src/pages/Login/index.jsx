@@ -20,6 +20,12 @@ const Login = () => {
         ) : (
           <SignUp onToggleForm={toggleForm} t={t} />
         )}
+        <button 
+  onClick={() => window.location.href = '/trainer/guidance-table'}
+  style={{marginTop: '20px', padding: '10px', backgroundColor: '#orange'}}
+>
+  לחצו כאן לראות את הטבלה החדשה (זמני)
+</button>
       </div>
     </div>
   );
