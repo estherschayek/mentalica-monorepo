@@ -19,6 +19,8 @@ WORKDIR /app
 
 # --- Build Marketing ---
 COPY client/marketing/package*.json ./marketing/
+# נוסיף ניקוי לפני ההתקנה
+RUN rm -rf marketing/node_modules marketing/package-lock.json
 RUN cd marketing && npm install
 COPY client/marketing ./marketing
 RUN cd marketing && npm run build
@@ -30,6 +32,8 @@ COPY client/commonClient ./commonClient
 
 # --- Build Trainer ---
 COPY client/trainer/package*.json ./trainer/
+# נוסיף ניקוי לפני ההתקנה
+RUN rm -rf trainer/node_modules trainer/package-lock.json
 RUN cd trainer && npm install
 # --- העתקת קבצים משותפים
 COPY shared ./shared
@@ -38,6 +42,8 @@ RUN cd trainer && npm run build
 
 # --- Build AI Agent ---
 COPY client/ai-agent/ai-agent-gen/package*.json ./ai-agent-gen/
+# נוסיף ניקוי לפני ההתקנה
+RUN rm -rf ai-agent-gen/node_modules ai-agent-gen/package-lock.json
 RUN cd ai-agent-gen && npm install
 COPY client/ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
