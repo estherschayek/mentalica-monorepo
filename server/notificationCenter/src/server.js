@@ -6,12 +6,12 @@ const app = express();
 app.use(express.json());
 // Route לבדיקה פשוטה שהשרת עובד
 
-app.get('/api/hello', (req, res) => {
+app.get('/notification/api/hello', (req, res) => {
   res.json({ message: 'Hello from Notification Center!' });
 });
 
 
-app.use('/api',router);
+app.use('/notification/api',router);
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Notification Center running on port ${PORT}`);
