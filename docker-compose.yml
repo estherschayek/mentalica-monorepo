@@ -101,6 +101,4 @@ networks:
       driver: bridge
 
 volumes:
-
-  # client-dist:
-  weaviate_data:
+  weaviate_data: 
