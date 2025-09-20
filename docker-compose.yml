@@ -1,14 +1,41 @@
 version: "3.9"
 
 services:
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: always
+    networks:
+      - app-net
 
- # Marketing client 
-#  (כולל Trainer + AI Agent) && NGINX
+  notification-center:
+    build:
+      context: ./server/notificationCenter
+      dockerfile: Dockerfile
+    container_name: notification-center
+    env_file:
+      - ./server/notificationCenter/.env
+    ports:
+      - "3011:3011"
+    volumes:
+      - ./server/notificationCenter:/app
+      - ./server/commonServer:/app/commonServer:ro
+    depends_on:
+      - redis
+    restart: always
+    networks:
+      - app-net
+    
+
+  # Marketing client
+  #  (כולל Trainer + AI Agent) && NGINX
 
   client-nginx-mentalica:
     build:
-     context: ./
-     dockerfile: client/marketing/Dockerfile
+      context: ./
+      dockerfile: client/marketing/Dockerfile
     container_name: client-nginx-mentalica
     env_file:
       - ./client/trainer/.env
@@ -27,7 +54,7 @@ services:
     networks:
       - app-net
 
-# Certbot – מתקין ומחדש SSL
+  # Certbot – מתקין ומחדש SSL
   # certbot:
   #   depends_on:
   #     - client-nginx-mentalica
@@ -35,14 +62,14 @@ services:
   #   image: certbot/certbot
   #   container_name: certbot
   #   volumes:
-  #     - client-dist:/usr/share/nginx/html 
+  #     - client-dist:/usr/share/nginx/html
   #     - certbot-etc:/etc/letsencrypt
   #     - certbot-var:/var/www/certbot
   #   entrypoint: >
   #     sh -c "trap exit TERM;
   #            while :; do sleep 12h & wait $${!};
   #            certbot renew --webroot -w /usr/share/nginx/html; done"
-  #   command: > 
+  #   command: >
   #     while [ ! -d /usr/share/nginx/html ]; do
   #         echo "Waiting for /usr/share/nginx/html..."
   #     sleep 2
@@ -52,7 +79,7 @@ services:
   #     - app-net
   #   restart: always
 
-# SERVER
+  # SERVER
   weaviate:
     image: semitechnologies/weaviate:1.21.2
     ports:
@@ -61,13 +88,13 @@ services:
       - ./server/ai-agent/ai-agent-gen/.env
     environment:
       QUERY_DEFAULTS_LIMIT: 25
-      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: 'true'
-      PERSISTENCE_DATA_PATH: '/var/lib/weaviate'
-      DEFAULT_VECTORIZER_MODULE: 'text2vec-openai'
-      ENABLE_MODULES: 'text2vec-openai'
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+      PERSISTENCE_DATA_PATH: "/var/lib/weaviate"
+      DEFAULT_VECTORIZER_MODULE: "text2vec-openai"
+      ENABLE_MODULES: "text2vec-openai"
     volumes:
       - weaviate_data:/var/lib/weaviate
-  
+
   # AI AGENT
   server-agent:
     build: ./server/ai-agent/ai-agent-gen
@@ -87,7 +114,7 @@ services:
     networks:
       - app-net
 
-  # TRAINER  
+  # TRAINER
   server-trainer:
     build:
       context: ./
@@ -104,34 +131,29 @@ services:
       - "3000:3000"
     restart: always
     networks:
-      - app-net 
+      - app-net
 
 # VIDEO
-  # server-video:
-  #   build: ./server/video
-  #   container_name: server-video
-  #   env_file:
-  #     - ./server/video/.env
-  #   environment:
-  #     - NODE_ENV=production
-  #     - PORT=3002
-  #   ports:
-  #     - "3002:3002"
-  #   restart: always
-  #   networks:
-  #     - app-net 
+# server-video:
+#   build: ./server/video
+#   container_name: server-video
+#   env_file:
+#     - ./server/video/.env
+#   environment:
+#     - NODE_ENV=production
+#     - PORT=3002
+#   ports:
+#     - "3002:3002"
+#   restart: always
+#   networks:
+#     - app-net
 
 networks:
-    app-net:
-      driver: bridge
+  app-net:
+    driver: bridge
 
 volumes:
   # client-dist:
   weaviate_data:
   # certbot-etc:
   # certbot-var:
-
-
-
-
- 
