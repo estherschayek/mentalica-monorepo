@@ -62,7 +62,7 @@ WORKDIR /app/marketing
 # העתקת build של Trainer ו-Agent Video לתוך Marketing dist
 RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
 RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
-# RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
+RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
 
 # ---------------------------
 # Production NGINX stage
