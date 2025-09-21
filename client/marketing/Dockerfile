@@ -50,9 +50,9 @@ RUN cd ai-agent-gen && npm run build
 
 
 # --- Build Video ---
-COPY ./video/package*.json ./video/
+COPY client/video/package*.json ./video/
 RUN cd video && npm install
-COPY ./video ./video
+COPY client/video ./video
 RUN cd video && npm run build
 
 # ---------------------------
