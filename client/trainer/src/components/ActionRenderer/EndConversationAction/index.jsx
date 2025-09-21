@@ -4,7 +4,7 @@ import Input from '../../../../../commonClient/components/Input';
 import Button from '../../../../../commonClient/components/Button/Button';
 import styles from './style.module.scss';
 
-const EndConversationAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null }) => {
+const EndConversationAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null, willCompleteFlow = false }) => {
     const { t } = useTranslation();
     
     // initialize with existing data - prioritize value prop over initialData
@@ -76,7 +76,7 @@ const EndConversationAction = ({ isDisabled = false, onSave, value = null, onCha
                         onClick={handleEndConversation}
                         disabled={!endStep.endMessage.trim()}
                     >
-                        {t('saveAndEnd')}
+                        {willCompleteFlow ? t('finishFlowAndSave') : t('saveBranchEndAndContinue')}
                     </Button>
                 </div>
             )}

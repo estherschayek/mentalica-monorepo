@@ -11,7 +11,8 @@ const BranchEditor = ({
     onAddNewAction,
     onSelectOption,
     isComplete,
-    contextTitle
+    contextTitle,
+    willCompleteFlow = false
 }) => {
     // Create a ref for the scrolling container
     const scrollContainerRef = useRef(null);
@@ -26,25 +27,26 @@ const BranchEditor = ({
 
     return (
         <div className={styles.branchEditorContainer}>
-            {/* Display the context title at the top */}
-            {contextTitle && <h3 className={styles.contextTitle}>{contextTitle}</h3>}
 
             {/* The list of actions comes FIRST in the code */}
             <div ref={scrollContainerRef} className={styles.actionListWrapper}>
                 <ActionList
                     actions={actions}
-                />
+                    />
             </div>
 
             {/* The creator/input area comes SECOND in the code */}
             {!isComplete && (
                 <div className={styles.newActionWrapper}>
+                    {contextTitle && <h3 className={styles.contextTitle}>{contextTitle}</h3>}
+                                {/* Display the context title at the top */}
                     <NewActionCreator
                         options={actionOptions}
                         selectedOption={selectedOption}
                         initialStateMap={initialStateMap}
                         onSelectOption={onSelectOption}
                         addNewAction={onAddNewAction}
+                        willCompleteFlow={willCompleteFlow}
                     />
                 </div>
             )}

@@ -13,7 +13,7 @@
 .newActionWrapper {
     /* This part is no longer sticky, it's just a flex item at the bottom. */
     padding: 16px 8px;
-    border-top: 1px solid #e0e0e0; /* Border is now on top */
+    // border-top: 1px solid #e0e0e0; /* Border is now on top */
     background-color: white;
 }
 
@@ -45,5 +45,46 @@
 }
 
 .actionItem {
-    margin-bottom: 15px;
+    margin-bottom: 20px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background-color: #fafafa;
+    overflow: hidden;
+    transition: box-shadow 0.2s ease;
+    
+    &:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+}
+
+.actionHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background-color: #f5f5f5;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.actionNumber {
+    font-weight: 600;
+    color: #666;
+    font-size: 14px;
+    min-width: 20px;
+}
+
+.actionTypeBadge {
+    background-color: #2196F3;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0.3px;
+}
+
+.actionContent {
+    padding: 16px;
+    background-color: white;
 }

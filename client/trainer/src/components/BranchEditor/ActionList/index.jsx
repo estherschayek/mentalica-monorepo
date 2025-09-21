@@ -2,9 +2,13 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import ActionRenderer from '../../ActionRenderer/Index';
 import styles from '../style.module.scss'; // Import styles from the parent
+import { getActionTypeLabel } from '../../../i18n/actionTypeLabel';
 
 const ActionList = ({ actions }) => {
     const { t } = useTranslation();
+
+    // Get the display name for action types (centralized)
+    const getActionDisplayName = (actionType) => getActionTypeLabel(t, actionType);
 
     return (
         <div className={styles.actionList}>
@@ -17,13 +21,22 @@ const ActionList = ({ actions }) => {
             {actions.length === 0 ? (
                 <p className={styles.emptyListMessage}>{t('noActionsInBranch')}</p>
             ) : (
-                actions.map((action) => (
+                actions.map((action, index) => (
                     <div key={action.id} className={styles.actionItem}>
-                        <ActionRenderer
-                            action={action.type}
-                            value={action.content}
-                            isDisabled={true}
-                        />
+                        <div className={styles.actionHeader}>
+                            <span className={styles.actionNumber}>{index + 1}.</span>
+                            <span className={styles.actionTypeBadge}>
+                                {getActionDisplayName(action.type)}
+                            </span>
+                        </div>
+                        <div className={styles.actionContent}>
+                            <ActionRenderer
+                                action={action.type}
+                                value={action.content}
+                                isDisabled={true}
+                                isReadOnly={true}
+                            />
+                        </div>
                     </div>
                 ))
             )}

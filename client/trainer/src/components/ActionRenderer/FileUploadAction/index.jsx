@@ -9,12 +9,19 @@ import styles from './style.module.scss';
 // TODO: Modify the whole style of this component
 // TODO: Handle file upload, remove, and save
 
-const FileUploadAction = ({ isDisabled = false, onSave, initialData = null }) => {
+const FileUploadAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null, isReadOnly = false }) => {
     const { t } = useTranslation();
     
-    // initialize with existing data if in disabled mode
+    // initialize with existing data - prioritize value prop over initialData
     const [fileStep, setFileStep] = useState(() => {
-        if (initialData) {
+        if (value) {
+            return {
+                selectedFile: value.selectedFile || null,
+                description: value.description || '',
+                hasFile: !!value.selectedFile,
+                fileUrl: value.fileUrl || null
+            };
+        } else if (initialData) {
             return {
                 selectedFile: initialData.selectedFile || null,
                 description: initialData.description || '',
@@ -86,10 +93,16 @@ const FileUploadAction = ({ isDisabled = false, onSave, initialData = null }) =>
     // update description
     const handleDescriptionChange = (name, value) => {
         if (!isDisabled) {
-            setFileStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...fileStep,
                 description: value
-            }));
+            };
+            setFileStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_DESCRIPTION', payload: value });
+            }
         }
     };
 
@@ -106,6 +119,42 @@ const FileUploadAction = ({ isDisabled = false, onSave, initialData = null }) =>
             console.log('File data saved:', fileData);
         }
     };
+
+    // Read-only view for ActionList display
+    if (isReadOnly) {
+        console.log('🔍 FileUploadAction isReadOnly - fileStep:', fileStep);
+        console.log('🔍 value prop:', value);
+        
+        return (
+            <div className={styles.readOnlyContainer}>
+                {(fileStep.fileUrl || fileStep.hasFile) && fileStep.selectedFile && (
+                    <div className={styles.filePreview}>
+                        <div className={styles.fileInfo}>
+                            <span className={styles.fileName}>{fileStep.selectedFile.name}</span>
+                            <span className={styles.fileSize}>
+                                ({(fileStep.selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                            </span>
+                        </div>
+                        {fileStep.description && (
+                            <p className={styles.fileDescription}>{fileStep.description}</p>
+                        )}
+                        <a 
+                            href={fileStep.fileUrl} 
+                            download={fileStep.selectedFile.name}
+                            className={styles.downloadLink}
+                        >
+                            {t('downloadFile')}
+                        </a>
+                    </div>
+                )}
+                {!fileStep.fileUrl && !fileStep.hasFile && (
+                    <div className={styles.noFileMessage}>
+                        {t('noFileUploaded')}
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className={`${styles.formContainer} ${isDisabled ? styles.disabled : ''}`}>

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react'; // Add useEffect
 import { useTranslation } from 'react-i18next';
+import { v4 as uuid } from 'uuid';
 import Input from '../../../../../commonClient/components/Input';
 import ActionRenderer from '../../ActionRenderer/Index';
 
-const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOption, addNewAction }) => {
+const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOption, addNewAction, willCompleteFlow = false }) => {
     const { t } = useTranslation();
 
     // State to hold the data of the form currently being edited
@@ -35,10 +36,9 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
                 }));
                 break;
             case 'ADD_OPTION':
-                // You'd need uuid here, but this illustrates the concept
                 setFormValue(prev => ({
                     ...prev,
-                    options: [...prev.options, { id: 'new-id', label: '' }]
+                    options: [...prev.options, { id: uuid(), label: '' }]
                 }));
                 break;
             case 'UPDATE_CONTENT':
@@ -46,6 +46,21 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
                 break;
             case 'UPDATE_END_MESSAGE':
                 setFormValue(prev => ({ ...prev, endMessage: payload }));
+                break;
+            case 'UPDATE_RESPONSE':
+                setFormValue(prev => ({ ...prev, response: payload }));
+                break;
+            case 'UPDATE_TEXT':
+                setFormValue(prev => ({ ...prev, text: payload }));
+                break;
+            case 'UPDATE_URL':
+                setFormValue(prev => ({ ...prev, url: payload }));
+                break;
+            case 'UPDATE_CAPTION':
+                setFormValue(prev => ({ ...prev, caption: payload }));
+                break;
+            case 'UPDATE_DESCRIPTION':
+                setFormValue(prev => ({ ...prev, description: payload }));
                 break;
             default:
                 // Handle changes for other form types if needed
@@ -82,6 +97,7 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
                         onSave={handleSave}
                         value={formValue} // Pass the local form state
                         onChange={handleFormChange} // Pass the local handler
+                        willCompleteFlow={willCompleteFlow && selectedOption.value === 'endConversation'}
                     />
                 </div>
             )}

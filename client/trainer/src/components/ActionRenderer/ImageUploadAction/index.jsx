@@ -9,12 +9,19 @@ import styles from './style.module.scss';
 // TODO: Modify the whole style of this component
 // TODO: Handle image upload, remove, and save
 
-const ImageUploadAction = ({ isDisabled = false, onSave, initialData = null }) => {
+const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null, isReadOnly = false }) => {
     const { t } = useTranslation();
     
-    // initialize with existing data if in disabled mode
+    // initialize with existing data - prioritize value prop over initialData
     const [imageStep, setImageStep] = useState(() => {
-        if (initialData) {
+        if (value) {
+            return {
+                selectedFile: value.selectedFile || null,
+                caption: value.caption || '',
+                hasImage: !!value.selectedFile,
+                imageUrl: value.imageUrl || null
+            };
+        } else if (initialData) {
             return {
                 selectedFile: initialData.selectedFile || null,
                 caption: initialData.caption || '',
@@ -86,10 +93,16 @@ const ImageUploadAction = ({ isDisabled = false, onSave, initialData = null }) =
     // update caption
     const handleCaptionChange = (name, value) => {
         if (!isDisabled) {
-            setImageStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...imageStep,
                 caption: value
-            }));
+            };
+            setImageStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_CAPTION', payload: value });
+            }
         }
     };
 
@@ -106,6 +119,34 @@ const ImageUploadAction = ({ isDisabled = false, onSave, initialData = null }) =
             console.log('Image data saved:', imageData);
         }
     };
+
+    // Read-only view for ActionList display
+    if (isReadOnly) {
+        console.log('🔍 ImageUploadAction isReadOnly - imageStep:', imageStep);
+        console.log('🔍 value prop:', value);
+        
+        return (
+            <div className={styles.readOnlyContainer}>
+                {(imageStep.imageUrl || imageStep.hasImage) && (
+                    <div className={styles.imagePreview}>
+                        <img 
+                            src={imageStep.imageUrl} 
+                            alt={imageStep.caption || t('uploadedImage')} 
+                            className={styles.uploadedImage}
+                        />
+                        {imageStep.caption && (
+                            <p className={styles.imageCaption}>{imageStep.caption}</p>
+                        )}
+                    </div>
+                )}
+                {!imageStep.imageUrl && !imageStep.hasImage && (
+                    <div className={styles.noImageMessage}>
+                        {t('noImageUploaded')}
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className={`${styles.formContainer} ${isDisabled ? styles.disabled : ''}`}>
