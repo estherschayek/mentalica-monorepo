@@ -22,6 +22,7 @@ services:
     depends_on:
       - server-trainer
       - server-agent
+      - server-video
       # - server-video
     restart: always
     networks:
@@ -82,19 +83,19 @@ services:
       - app-net 
 
 # VIDEO
-  # server-video:
-  #   build: ./server/video
-  #   container_name: server-video
-  #   env_file:
-  #     - ./server/video/.env
-  #   environment:
-  #     - NODE_ENV=production
-  #     - PORT=3002
-  #   ports:
-  #     - "3002:3002"
-  #   restart: always
-  #   networks:
-  #     - app-net 
+  server-video:
+    build: ./server/video
+    container_name: server-video
+    env_file:
+      - ./server/video/.env
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+    ports:
+      - "3002:3002"
+    restart: always
+    networks:
+      - app-net 
 
 networks:
     app-net:

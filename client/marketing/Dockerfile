@@ -50,10 +50,10 @@ RUN cd ai-agent-gen && npm run build
 
 
 # --- Build Video ---
-# COPY ./video/package*.json ./video/
-# RUN cd video && npm install
-# COPY ./video ./video
-# RUN cd video && npm run build
+COPY ./video/package*.json ./video/
+RUN cd video && npm install
+COPY ./video ./video
+RUN cd video && npm run build
 
 # ---------------------------
 # Prepare final Marketing dist
