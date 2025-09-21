@@ -1,9 +1,0 @@
-const mongoose = require('mongoose');
-
-// Auxiliary schema for flow routing table
-const FlowRoutingAgentSchema = new mongoose.Schema({
-  patientStatement: { type: String, required: true }, // What the patient says
-  therapistResponse: { type: String, required: true }, // Therapist's response
-}, { _id: false }); // Disable _id for subdocuments
-
-module.exports = mongoose.model('FlowRoutingAgentHelp', FlowRoutingAgentSchema ); 

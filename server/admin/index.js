@@ -1,6 +1,16 @@
 // טעינת משתני סביבה מקובץ .env
 const dotenv = require('dotenv');
 dotenv.config();
+// ✅ טעינת ה־routes
+const therapistRoutes = require("./routes/therapistRoutes");
+const organizationRoutes = require("./routes/organizationRoutes");
+const actionTypeRoutes = require("./routes/actionTypeRoutes");
+const languageRoutes = require("./routes/languageRoutes");
+const genderRoutes = require("./routes/genderRoutes");
+const cancelReasonRoutes = require("./routes/cancelReasonRoutes");
+const orgUserRoutes = require("./routes/orgUserRoutes");
+const fixedTextRoutes = require("./routes/fixedTextRoutes");
+const statsRoutes = require("./routes/statsRoutes");
 
 // בדיקת משתני סביבה נדרשים
 const requiredEnvVars = ['MONGODB_URI', 'PORT'];
@@ -84,16 +94,7 @@ mongoose.connection.on('reconnected', () => {
   console.log('MongoDB reconnected');
 });
 
-// ✅ טעינת ה־routes
-const therapistRoutes = require("./routes/therapistRoutes");
-const organizationRoutes = require("./routes/organizationRoutes");
-const actionTypeRoutes = require("./routes/actionTypeRoutes");
-const languageRoutes = require("./routes/languageRoutes");
-const genderRoutes = require("./routes/genderRoutes");
-const cancelReasonRoutes = require("./routes/cancelReasonRoutes");
-const orgUserRoutes = require("./routes/orgUserRoutes");
-const fixedTextRoutes = require("./routes/fixedTextRoutes");
-const statsRoutes = require("./routes/statsRoutes");
+
 
 // API prefix מהמשתנה של הסביבה
 const apiPrefix = `/api/${process.env.API_VERSION || 'v1'}`;
