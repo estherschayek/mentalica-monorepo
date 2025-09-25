@@ -83,7 +83,7 @@ export function useRoom() {
 
     } catch (e) {
       console.error('שגיאה בהתחברות:', e);
-      setError('לא ניתן להצטרף לחדר. בדקי את שרת הטוקנים והדרשאות למצלמה/מיקרופון.');
+      setError('לא ניתן להצטרף לחדר. בדקי את שרת הטוקנים וההרשאות למצלמה/מיקרופון.');
       setIsConnecting(false);
       return false;
     }
