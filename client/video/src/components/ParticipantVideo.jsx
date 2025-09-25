@@ -79,9 +79,8 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       element.style.transform = isLocal ? 'scaleX(-1)' : 'none'; // מראה מקומית
       
       // ניקוי וידאו קודם אם קיים
-      while (videoRef.current.firstChild) {
-        videoRef.current.firstChild.remove();
-      }
+      Array.from(videoRef.current.childNodes)
+      .forEach(child => child.remove());
       
       videoRef.current.appendChild(element);
       attachedTracksRef.current.add({ track, element });
