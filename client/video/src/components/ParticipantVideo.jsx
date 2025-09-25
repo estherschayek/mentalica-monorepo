@@ -80,7 +80,9 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       
       // ניקוי וידאו קודם אם קיים
       while (videoRef.current.firstChild) {
-        videoRef.current.removeChild(videoRef.current.firstChild);
+        if (videoRef.current.contains(videoRef.current.firstChild)) {
+          videoRef.current.removeChild(videoRef.current.firstChild);
+        }
       }
       
       videoRef.current.appendChild(element);
