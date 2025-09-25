@@ -1,7 +1,7 @@
 import styles from './style.module.scss';
 import { useTranslation } from 'react-i18next';
 import useAuthStore from '../../stores/authStore';
-import taliImage from '../../../../commonClient/assets/tali.png';
+import taliImage from '@commonClient/assets/tali.png';
 
 const Profile = () => {
   const { t } = useTranslation();

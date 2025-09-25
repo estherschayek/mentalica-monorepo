@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'; // Add useEffect
 import { useTranslation } from 'react-i18next';
 import { v4 as uuid } from 'uuid';
-import Input from '../../../../../commonClient/components/Input';
+import Input from '@commonClient/components/Input';
 import ActionRenderer from '../../ActionRenderer/Index';
 
 const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOption, addNewAction, willCompleteFlow = false }) => {

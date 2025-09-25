@@ -6,9 +6,9 @@ import AddNewFlow from '../../components/AddNewFlow';
 import BranchNavigator from '../../components/BranchNavigator';
 import BranchEditor from '../../components/BranchEditor';
 import NavigationSidebar from '../../components/NavigationSidebar';
-import Button from '../../../../commonClient/components/Button/Button';
-import divider from '../../../../commonClient/assets/dividerPointer.svg';
-import sideBar from '../../../../commonClient/assets/sideBar.svg';
+import Button from '@commonClient/components/Button/Button';
+import divider from '@commonClient/assets/dividerPointer.svg';
+import sideBar from '@commonClient/assets/sideBar.svg';
 import { useFlowBuilderState } from './hooks/useFlowBuilderState';
 
 const FlowBuilder = () => {

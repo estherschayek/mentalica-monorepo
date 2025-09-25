@@ -1,9 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import Input from '../../../../../commonClient/components/Input';
-import Button from '../../../../../commonClient/components/Button/Button';
+import Input from '@commonClient/components/Input';
+import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
-import plusIcon from '../../../../../commonClient/assets/plus.svg';
+import plusIcon from '@commonClient/assets/plus.svg';
 
 const ChoiceAction = ({ isDisabled = false, onSave, value, onChange, activeOptionId, onSelectOption }) => {
     const { t } = useTranslation();

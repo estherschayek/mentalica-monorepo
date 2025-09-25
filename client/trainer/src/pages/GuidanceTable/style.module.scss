@@ -1,4 +1,4 @@
-@import '../../../../commonClient/styles/abstracts/vars';
+@use '@commonClient/styles/abstracts/vars' as *;
 
 .container {
   display: flex;

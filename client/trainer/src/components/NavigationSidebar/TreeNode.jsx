@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './NavigationSidebar.module.scss';
-import nodeIcon from '../../../../commonClient/assets/nodeIcon.svg';
+import nodeIcon from '@commonClient/assets/nodeIcon.svg';
 import { getActionTypeLabel } from '../../i18n/actionTypeLabel';
 
 const TreeNode = ({ node, onNavigate, currentPath = [] }) => {

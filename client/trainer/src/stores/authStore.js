@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { authService } from '../../../commonClient/api/authApi';
+import { authService } from '@commonClient/api/authApi';
 
 const useAuthStore = create(
   persist(
