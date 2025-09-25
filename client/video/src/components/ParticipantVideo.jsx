@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 export default function ParticipantVideo({ participant, isLocal, isDominant, isMain }) {
   const videoRef = useRef();
   const [hasVideo, setHasVideo] = useState(false);
-  const attachedTracksRef = useRef(new Set());
+  const attachedTracksRef = useRef(new Map());
 
   useEffect(() => {
     if (!participant) return;
@@ -68,10 +68,14 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
   }, [participant]);
 
   function attachVideoTrack(track) {
-    if (!videoRef.current) return;
+    if (!videoRef.current || !track) return;
 
     try {
-      const element = track.attach();
+
+      // אם כבר מחובר – דלג
+    if (attachedTracksRef.current.has(track)) return;
+      
+    const element = track.attach();
       element.style.width = '100%';
       element.style.height = '100%';
       element.style.objectFit = 'cover';
@@ -79,12 +83,12 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       element.style.transform = isLocal ? 'scaleX(-1)' : 'none'; // מראה מקומית
       
       // ניקוי וידאו קודם אם קיים
-      Array.from(videoRef.current.childNodes)
-      .forEach(child => child.remove());
-      
+      // Array.from(videoRef.current.childNodes)
+      // .forEach(child => child.remove());
+      videoRef.current.innerHTML = '';
       videoRef.current.appendChild(element);
-      attachedTracksRef.current.add({ track, element });
-      setHasVideo(track.isEnabled);
+      attachedTracksRef.current.set( track, element );
+      setHasVideo(track.isEnabled ?? true);
       
     } catch (e) {
       console.error('שגיאה בהצמדת מסלול וידאו:', e);
@@ -92,18 +96,36 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
   }
 
   function detachVideoTrack(track) {
-    const attachedData = Array.from(attachedTracksRef.current)
-      .find(item => item.track === track);
+    if(!track) return;
     
-    if (attachedData) {
-      try {
-        track.detach(attachedData.element);
-        attachedTracksRef.current.delete(attachedData);
-        setHasVideo(false);
-      } catch (e) {
-        console.error('שגיאה בהסרת מסלול וידאו:', e);
+  const element = attachedTracksRef.current.get(track);
+  if (!element) return; // כבר נותק
+
+    // const attachedData = Array.from(attachedTracksRef.current)
+    //   .find(item => item.track === track);
+    
+    // if (attachedData) {
+    //   try {
+    //     track.detach(attachedData.element);
+    //     attachedTracksRef.current.delete(attachedData);
+    //     setHasVideo(false);
+    //   } catch (e) {
+    //     console.error('שגיאה בהסרת מסלול וידאו:', e);
+    //   }
+    // }
+
+    try {
+      // בדיקה שהאלמנט עדיין ב־DOM
+      if (element.parentNode) {
+        track.detach(element);
+        element.remove();
       }
+      attachedTracksRef.current.delete(track);
+      setHasVideo(false);
+    } catch (e) {
+      console.error('שגיאה בהסרת מסלול וידאו:', e);
     }
+
   }
 
   const displayName = isLocal ? 'את/ה' : (participant?.identity || 'משתתף');
