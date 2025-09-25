@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 export default function ParticipantVideo({ participant, isLocal, isDominant, isMain }) {
   const videoRef = useRef();
   const [hasVideo, setHasVideo] = useState(false);
-  const attachedTracksRef = useRef(new Map());
+  const attachedTracksRef = useRef(new Set());
 
   useEffect(() => {
     if (!participant) return;
@@ -68,27 +68,34 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
   }, [participant]);
 
   function attachVideoTrack(track) {
-    if (!videoRef.current || !track) return;
+    if (!videoRef.current) return;
 
     try {
 
-      // אם כבר מחובר – דלג
-    if (attachedTracksRef.current.has(track)) return;
-      
-    const element = track.attach();
+       // קודם, ננקות את כל ה־tracks המצומדים הקודמים בצורה בטוחה
+    attachedTracksRef.current.forEach(({ track: oldTrack, element }) => {
+      try {
+        if (element.parentNode) {
+          oldTrack.detach(element);
+        }
+      } catch (e) {
+        console.error('שגיאה בניקוי מסלול קודם:', e);
+      }
+    });
+    attachedTracksRef.current.clear();
+
+      const element = track.attach();
       element.style.width = '100%';
       element.style.height = '100%';
       element.style.objectFit = 'cover';
       element.style.borderRadius = '18px';
       element.style.transform = isLocal ? 'scaleX(-1)' : 'none'; // מראה מקומית
       
-      // ניקוי וידאו קודם אם קיים
-      // Array.from(videoRef.current.childNodes)
-      // .forEach(child => child.remove());
-      videoRef.current.innerHTML = '';
+     
+      
       videoRef.current.appendChild(element);
-      attachedTracksRef.current.set( track, element );
-      setHasVideo(track.isEnabled ?? true);
+      attachedTracksRef.current.add({ track, element });
+      setHasVideo(track.isEnabled);
       
     } catch (e) {
       console.error('שגיאה בהצמדת מסלול וידאו:', e);
@@ -96,36 +103,18 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
   }
 
   function detachVideoTrack(track) {
-    if(!track) return;
+    const attachedData = Array.from(attachedTracksRef.current)
+      .find(item => item.track === track);
     
-  const element = attachedTracksRef.current.get(track);
-  if (!element) return; // כבר נותק
-
-    // const attachedData = Array.from(attachedTracksRef.current)
-    //   .find(item => item.track === track);
-    
-    // if (attachedData) {
-    //   try {
-    //     track.detach(attachedData.element);
-    //     attachedTracksRef.current.delete(attachedData);
-    //     setHasVideo(false);
-    //   } catch (e) {
-    //     console.error('שגיאה בהסרת מסלול וידאו:', e);
-    //   }
-    // }
-
-    try {
-      // בדיקה שהאלמנט עדיין ב־DOM
-      if (element.parentNode) {
-        track.detach(element);
-        element.remove();
+    if (attachedData) {
+      try {
+        track.detach(attachedData.element);
+        attachedTracksRef.current.delete(attachedData);
+        setHasVideo(false);
+      } catch (e) {
+        console.error('שגיאה בהסרת מסלול וידאו:', e);
       }
-      attachedTracksRef.current.delete(track);
-      setHasVideo(false);
-    } catch (e) {
-      console.error('שגיאה בהסרת מסלול וידאו:', e);
     }
-
   }
 
   const displayName = isLocal ? 'את/ה' : (participant?.identity || 'משתתף');
