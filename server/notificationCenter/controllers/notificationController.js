@@ -1,6 +1,6 @@
 // Saves a message in a Mongo database (messages collection).
 // Puts the message in a Redis queue (BullMQ) with support for delay, attempts, backoff.
-
+const enums = require("../src/models/enums");
 const { Message } = require("../src/models/message");
 const { enqueueNotification } = require("../queue/queue");
 
@@ -137,5 +137,21 @@ exports.health = (req, res) => {
     ok: true,
     service: "notification-center",
     time: new Date().toISOString(),
+  });
+};
+
+//הוספנו ראוט קריאה בלבד שמחזיר את כל ה־Enums ללקוח בפורמט JSON.
+// מטרתו לאפשר ל־Frontend למשוך אוטומטית את הערכים החוקיים במקום לקודד אותם ידנית.
+// כך, אם בעתיד מתווסף סוג הודעה או מודול חדש – ה־UI מתעדכן אוטומטית ללא שינוי קוד.
+exports.helpRouter = (req, res) => {
+  res.json({
+    ok: true,
+    enums: {
+      Direction: enums.Direction,
+      Channel: enums.Channel,
+      ModuleCode: enums.ModuleCode,
+      MessageKinds: enums.MessageKinds,
+      TypesByModule: enums.TypesByModule,
+    },
   });
 };
