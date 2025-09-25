@@ -32,7 +32,7 @@ router.post('/verify', async (req, res) => {
     // Set JWT in httpOnly cookie
     res.cookie('auth_token', token, {
       httpOnly: true,
-      secure: false, // Set to true if using HTTPS
+      secure: true, // Set to true if using HTTPS
       sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });

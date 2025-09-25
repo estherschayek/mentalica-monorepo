@@ -9,7 +9,7 @@ async function authMiddleware(req, res, next) {
   
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded._id);
+    const user = await User.findById(decoded.userId);
     req.user = user; // Attach user to request object
     next();
   } catch (err) {
