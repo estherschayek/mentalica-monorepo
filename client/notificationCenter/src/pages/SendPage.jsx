@@ -1,25 +1,71 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 
-// בסיס ה־API: מכוון לשורש /notification (הנתיב בפוסט: /notification/notifications)
+// בסיס ה־API: מכוון לשורש /notification (אפשר להחליף ב־.env)
 const API_BASE =
-  import.meta.env.VITE_API_BASE || "http://localhost:3011/notification";
+  import.meta.env.VITE_API_BASE || "http://localhost:3000/notification";
 
+// ——— ולידציות בסיסיות ———
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const e164Re = /^\+?[1-9]\d{7,14}$/;
+// E.164 קשיח (+XXXXXXXX…), 8–15 ספרות אחרי ה־+
+const strictE164Re = /^\+[1-9]\d{7,14}$/;
 
-const MODULES = ["users", "therapists", "video", "groups", "site"];
-const MESSAGE_KINDS = ["system_alert", "group_invite", "generic_notice"];
+//(אם השרת לא מחזיר enums)
+const FALLBACK_MODULES = ["users", "therapists", "video", "groups", "site"];
+
+const FALLBACK_TYPES_BY_MODULE = {
+  users: [
+    "user_register_confirm",
+    "user_login_verify",
+    "request_therapist",
+    "therapist_approved",
+    "therapist_rejected",
+    "session_reminder",
+    "feedback_request",
+    "group_invite",
+    "group_reminder",
+  ],
+  therapists: [
+    "therapist_register_confirm",
+    "therapist_login_verify",
+    "user_request_received",
+    "user_request_rejected",
+    "user_request_approved",
+    "session_confirm",
+    "session_reminder",
+    "feedback_request",
+  ],
+  video: [
+    "session_invite",
+    "session_reschedule",
+    "session_cancel",
+    "group_session_invite",
+    "group_session_reminder",
+  ],
+  groups: [
+    "group_invite",
+    "group_confirm",
+    "group_cancel",
+    "group_feedback_request",
+  ],
+  site: [
+    "contact_from_user",
+    "site_to_user",
+    "site_to_therapist",
+    "security_alert",
+  ],
+};
 
 export default function SendPage() {
+  //  מצב מסך וטופס
   const [form, setForm] = useState({
     // לוגיקה כללית
     createdBy: "system",
     direction: "outgoing",
     channel: "email", // email | sms | push | inapp
     module: "users",
-    type: "reminder_user_session",
+    type: "",
 
-    // שיוכים (מוזנים מהקשר/מהקוד – לא ע"י המשתמש במסך)
+    // שיוכים (נכנסים מבחוץ/קוד – לא מהמסך)
     userCode: "",
     therapistCode: "",
 
@@ -31,7 +77,7 @@ export default function SendPage() {
     // תוכן
     useTemplate: false,
     title: "בדיקת הודעה",
-    content: "שלום!",
+    content: "",
     templateId: "",
     payload: "", // JSON כטקסט
 
@@ -41,10 +87,60 @@ export default function SendPage() {
     priority: "normal", // low | normal | high
   });
 
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null); // הודעת שגיאה לתצוגה
+  const [result, setResult] = useState(null); // תגובת שרת מוצלחת ({ ok, id, enqueued, jobId })
   const [loading, setLoading] = useState(false);
+  const [payloadJsonError, setPayloadJsonError] = useState(null); // שגיאת JSON בזמן אמת
 
+  //  טעינת enums מהשרת (עם Fallback)
+  const [modules, setModules] = useState(FALLBACK_MODULES);
+  const [typesByModule, setTypesByModule] = useState(FALLBACK_TYPES_BY_MODULE);
+  const [enumsLoaded, setEnumsLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadEnums() {
+      try {
+        const res = await fetch(`${API_BASE}/meta/enums`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const m = json?.enums?.ModuleCode;
+        const map = json?.enums?.TypesByModule;
+        if (
+          !cancelled &&
+          Array.isArray(m) &&
+          m.length &&
+          map &&
+          typeof map === "object"
+        ) {
+          setModules(m);
+          setTypesByModule(map);
+        }
+      } catch {
+        // Fallbacks כבר בקוד – אין צורך לשבור את המסך
+      } finally {
+        if (!cancelled) setEnumsLoaded(true);
+      }
+    }
+    loadEnums();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // כשיש enums (מהשרת או fallback), ודאי של-form.type יש ערך חוקי
+  const typeOptions = useMemo(() => {
+    return typesByModule[form.module] ?? [];
+  }, [typesByModule, form.module]);
+
+  useEffect(() => {
+    if (!typeOptions.includes(form.type)) {
+      setForm((f) => ({ ...f, type: typeOptions[0] || "" }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typeOptions.join("|")]); // טריק כדי לירות כשמערך האופציות משתנה
+
+  //  flags להצגה
   const showEmail = form.channel === "email";
   const showSMS = form.channel === "sms";
   const showPushApp = form.channel === "push" || form.channel === "inapp";
@@ -53,56 +149,78 @@ export default function SendPage() {
     form.channel === "push" ||
     form.channel === "inapp";
 
+  //  ולידציה לשליחה + נירמול E.164
   const canSubmit = useMemo(() => {
     if (form.direction !== "outgoing") return false;
 
     const emails = splitList(form.toEmails);
-    const phones = splitList(form.toPhones);
+    const phonesRaw = splitList(form.toPhones);
+    const phones = phonesRaw.map(normalizePhoneToE164).filter(Boolean);
     const recips = splitList(form.recipients);
 
-    // אימות תבנית/תוכן
     const hasContent = !!form.content.trim();
     const hasTemplate = !!form.templateId.trim();
     const contentOrTpl = form.useTemplate ? hasTemplate : hasContent;
+
+    if (!typeOptions.includes(form.type)) return false;
 
     if (showEmail) {
       if (!emails.length) return false;
       if (!emails.every((e) => emailRe.test(e))) return false;
       if (!contentOrTpl) return false;
     }
-
     if (showSMS) {
       if (!phones.length) return false;
-      if (!phones.every((p) => e164Re.test(p))) return false;
-      // ב-SMS בדרך כלל חייבים content (אם תרצי לתמוך בתבניות ל-SMS — הורידי את התנאי)
-      if (!hasContent) return false;
+      if (!phones.every((p) => strictE164Re.test(p))) return false; // שולחים רק E.164 אמיתי
+      if (!hasContent) return false; // ל‑SMS חובה content
     }
-
     if (showPushApp) {
       if (!recips.length) return false;
       if (!contentOrTpl) return false;
     }
 
-    return true;
-  }, [form, showEmail, showSMS, showPushApp]);
+    // שדה payload – אם מולא, חייב להיות JSON תקין
+    if (form.useTemplate && form.payload.trim()) {
+      try {
+        JSON.parse(form.payload);
+        setPayloadJsonError(null);
+      } catch (e) {
+        setPayloadJsonError("Payload איננו JSON תקין");
+        return false;
+      }
+    } else {
+      setPayloadJsonError(null);
+    }
 
+    return true;
+  }, [form, showEmail, showSMS, showPushApp, typeOptions]);
+
+  //  שינויי קלט
   function onChange(e) {
     const { name, value, type, checked } = e.target;
     setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
   }
 
+  //  שליחה לשרת
   async function onSubmit(e) {
     e.preventDefault();
     setError(null);
     setResult(null);
     setLoading(true);
     try {
-      // חישוב delayMs אם נבחר sendAt
+      // מחשבים delayMs אם נבחר sendAt
       let delayMs;
       if (form.sendAt) {
         const dt = new Date(form.sendAt).getTime();
         delayMs = Math.max(0, dt - Date.now());
       }
+
+      // בניית נמענים לפי הערוץ
+      const toEmails = showEmail ? splitList(form.toEmails) : undefined;
+      const toPhones = showSMS
+        ? splitList(form.toPhones).map(normalizePhoneToE164).filter(Boolean)
+        : undefined;
+      const recipients = showPushApp ? splitList(form.recipients) : undefined;
 
       // בניית payload לפי הערוץ
       const payload = {
@@ -112,12 +230,12 @@ export default function SendPage() {
         module: form.module,
         type: form.type,
 
-        // נמענים
-        toEmails: showEmail ? splitList(form.toEmails) : undefined,
-        toPhones: showSMS ? splitList(form.toPhones) : undefined,
-        recipients: showPushApp ? splitList(form.recipients) : undefined,
+        // נמענים – רק מה שרלוונטי
+        toEmails,
+        toPhones,
+        recipients,
 
-        // שיוכים (נכנסים רק אם הוזנו מבחוץ/מהקשר)
+        // שיוכים
         userCode: form.userCode || undefined,
         therapistCode: form.therapistCode || undefined,
 
@@ -139,7 +257,7 @@ export default function SendPage() {
         priority: form.priority || "normal",
       };
 
-      // ניקוי undefined
+      // ניקוי undefined כדי לשלוח רק מה שרלוונטי
       Object.keys(payload).forEach(
         (k) => payload[k] === undefined && delete payload[k]
       );
@@ -161,9 +279,16 @@ export default function SendPage() {
     }
   }
 
+  //  UI
   return (
     <div className="card">
       <h3 style={{ marginTop: 0 }}>שליחת הודעה</h3>
+
+      {!enumsLoaded && (
+        <div className="alert" style={{ marginBottom: 12 }}>
+          טוען אפשרויות… (Modules & Types)
+        </div>
+      )}
 
       <form onSubmit={onSubmit}>
         {/* אזור בסיסי */}
@@ -183,23 +308,31 @@ export default function SendPage() {
             <label>
               Module
               <select name="module" value={form.module} onChange={onChange}>
-                {MODULES.map((m) => (
-                  <option key={m}>{m}</option>
+                {modules.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
                 ))}
               </select>
             </label>
 
             <label>
               Type
-              <select name="type" value={form.type} onChange={onChange}>
-                {MESSAGE_KINDS.map((t) => (
-                  <option key={t}>{t}</option>
+              <select
+                name="type"
+                value={form.type}
+                onChange={onChange}
+                disabled={!typeOptions.length}
+              >
+                {typeOptions.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
                 ))}
               </select>
             </label>
           </div>
 
-          {/* שדות שיוך הוסרו מה־UI לבקשתך */}
           <div className="row cols-3">
             <label>
               Priority
@@ -229,13 +362,16 @@ export default function SendPage() {
 
           {showSMS && (
             <label>
-              To Phones (E.164, מופרד בפסיקים)
+              To Phones (מופרד בפסיקים)
               <input
                 name="toPhones"
                 value={form.toPhones}
                 onChange={onChange}
-                placeholder="+9725..., +9725..."
+                placeholder="050..., +9725..."
               />
+              <small style={{ display: "block", opacity: 0.7 }}>
+                יומר אוטומטית ל‑E.164 (למשל 053‑... ⇒ +97253‑...)
+              </small>
             </label>
           )}
 
@@ -318,9 +454,11 @@ export default function SendPage() {
                   placeholder='{"firstName":"דוגמה","when":"10:00 מחר"}'
                 />
               </label>
-              {/* {payloadJsonError && (
-                <div className="alert">{payloadJsonError}</div>
-              )} */}
+              {payloadJsonError && (
+                <div className="alert" style={{ color: "crimson" }}>
+                  {payloadJsonError}
+                </div>
+              )}
             </>
           )}
         </fieldset>
@@ -353,22 +491,6 @@ export default function SendPage() {
           </div>
         </fieldset>
 
-        {/* טכני/אודיט
-        <fieldset style={{ marginBottom: 16 }}>
-          <legend>טכני</legend>
-          <div className="row cols-3">
-            <label>
-              Created By
-              <input
-                name="createdBy"
-                value={form.createdBy}
-                onChange={onChange}
-                placeholder="system / admin"
-              />
-            </label>
-          </div>
-        </fieldset> */}
-
         {error && <div className="alert">שגיאה: {error}</div>}
         {result && (
           <div className="success">
@@ -382,7 +504,7 @@ export default function SendPage() {
           </div>
         )}
 
-        <button disabled={!canSubmit || loading}>
+        <button disabled={!canSubmit || loading || !enumsLoaded}>
           {loading ? "שולח…" : "שלח"}
         </button>
       </form>
@@ -396,6 +518,29 @@ function splitList(s) {
     .split(",")
     .map((v) => v.trim())
     .filter(Boolean);
+}
+
+// נירמול מספרי טלפון ל‑E.164 לפני שליחה לשרת
+function normalizePhoneToE164(raw) {
+  if (!raw) return null;
+  // מוריד רווחים/מקפים/סוגריים
+  const digits = String(raw).replace(/[^\d+]/g, "");
+  // אם כבר תקין (עם +) – מחזיר כמו שהוא
+  if (/^\+[1-9]\d{7,14}$/.test(digits)) return digits;
+
+  // תמיכה במספרי ישראל 0XXXXXXXXX (10 ספרות) → +972XXXXXXXXX (בלי ה־0)
+  const onlyDigits = digits.replace(/\D/g, "");
+  if (/^0\d{9}$/.test(onlyDigits)) {
+    return "+972" + onlyDigits.slice(1);
+  }
+
+  // מקרה של 972… בלי +
+  if (/^972\d{8,12}$/.test(onlyDigits)) {
+    return "+" + onlyDigits;
+  }
+
+  // כל מקרה אחר שלא עובר – מחזירים null (ייפול בוalidation)
+  return null;
 }
 
 function parseJSONorNull(s) {

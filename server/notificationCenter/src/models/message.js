@@ -1,6 +1,4 @@
-// const { Schema, model } = require("mongoose");
-const mongoose = require("mongoose");
-const { Schema } = mongoose;
+const { Schema, model } = require("mongoose");
 const {
   Direction,
   Channel,
@@ -8,6 +6,7 @@ const {
   Status,
   CreatedBy,
   MessageKinds,
+  TypesByModule,
 } = require("./enums");
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,8 +46,19 @@ const MessageSchema = new Schema(
     channel: { type: String, enum: Channel, required: true },
 
     module: { type: String, enum: ModuleCode, required: true },
-    type: { type: String, enum: MessageKinds, required: true },
-
+    type: {
+      type: String,
+      required: true,
+      validate: {
+        validator: function (v) {
+          const mod = this.module;
+          const list = TypesByModule[mod] || [];
+          return list.includes(v);
+        },
+        message: (props) =>
+          `type "${props.value}" is not a valid enum value for module "${props.instance.module}"`,
+      },
+    },
     //send or recive
     sender: { type: String, default: "noreply@mentalica.com" }, // For outgoing/email
     fromEmail: { type: String }, // For incoming/email
@@ -182,7 +192,5 @@ MessageSchema.index({ therapistCode: 1, status: 1, createdAt: -1 });
 MessageSchema.index({ threadId: 1, createdAt: 1 });
 MessageSchema.index({ channel: 1, type: 1, status: 1, createdAt: -1 });
 
-// const Message = model("Message", MessageSchema);
-const Message =
-  mongoose.models.Message || mongoose.model("Message", MessageSchema);
+const Message = model("Message", MessageSchema);
 module.exports = { Message };

@@ -1,78 +1,12 @@
-// import { useState } from "react";
-// import { json } from "zod";
-
-// // אותו בסיס כמו במסך השליחה
-// const API =
-//   import.meta.env.VITE_API_BASE || "http://localhost:3011/notification";
-
-// export default function StatusPage() {
-//   const [id, setId] = useState("");
-//   const [data, setData] = useState(null);
-//   const [error, setError] = useState(null);
-//   const [loading, setLoading] = useState(false);
-
-//   async function safeJson(res) {
-//     const text = await res.text(); // קודם טקסט
-//     try {
-//       return JSON.parse(text || "null");
-//     } catch {
-//       const snippet = text?.slice(0, 180).replace(/\s+/g, " ");
-//       throw new Error(
-//         `HTTP ${res.status} ${res.statusText} — not JSON. Body starts with: ${snippet}`
-//       );
-//     }
-//   }
-
-//   const fetchStatus = async () => {
-//     setLoading(true);
-//     setError(null);
-//     setData(null);
-//     try {
-//       // 1) ראוט סטטוס רשמי
-//       let res = await fetch(`${API}/dev/status/${id}`);
-//       const json = await res.json();
-//       if (!res.ok) throw new Error(json?.error || "Request failed");
-//       setData(json);
-//     } catch (e) {
-//       setError(e.message);
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   return (
-//     <div>
-//       <h3>סטטוס הודעה</h3>
-//       <div style={{ display: "flex", gap: 8 }}>
-//         <input
-//           placeholder="notification id"
-//           value={id}
-//           onChange={(e) => setId(e.target.value)}
-//           style={{ flex: 1 }}
-//         />
-//         <button onClick={fetchStatus} disabled={!id || loading}>
-//           {loading ? "טוען…" : "בדיקת סטטוס"}
-//         </button>
-//       </div>
-
-//       {error && <p style={{ color: "crimson" }}>שגיאה: {error}</p>}
-//       {data && (
-//         <pre style={{ background: "#f7f7f7", padding: 12, marginTop: 12 }}>
-//           {JSON.stringify(data, null, 2)}
-//         </pre>
-//       )}
-//     </div>
-//   );
-// }
 import { useEffect, useMemo, useRef, useState } from "react";
 const API =
-  import.meta.env.VITE_API_BASE || "http://localhost:3011/notification";
+  import.meta.env.VITE_API_BASE || "http://localhost:3000/notification";
 
-export default function StatusPage() {
-  const [id, setId] = useState("");
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(false);
+export function StatusPage() {
+  const [id, setId] = useState(""); // id of the message to check status
+  const [data, setData] = useState(null); // result JSON from server
+  const [error, setError] = useState(null); // error text if request failed
+  const [loading, setLoading] = useState(false); // Loading while contacting the server
   const [auto, setAuto] = useState(true); // רענון אוטומטי
   const timerRef = useRef(null);
 
@@ -114,20 +48,37 @@ export default function StatusPage() {
   }
 
   async function fetchStatus(showSpinner = true) {
+    if (!id) return;
     showSpinner && setLoading(true);
     setError(null);
-    try {
-      const res = await fetch(`${API}/dev/status/${id}`);
-      const json = await res.json();
-      if (!res.ok || json?.ok === false) {
-        throw new Error(json?.error || `HTTP ${res.status}`);
-      }
-      setData(json);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      showSpinner && setLoading(false);
+    // try {
+    //   // 1) נתיב רשמי של שלב 2 (שירה): GET /notifications/:id/status
+    //   let res = await fetch(`${API}/notifications/${id}/status`);
+    //   let json = await res.json().catch(() => ({}));
+    //   if (res.ok && json && json.status) {
+    //     setData(json);
+    //   } else {
+    //     // 2) Fallback לנתיב dev: /dev/status/:id
+    //     res = await fetch(`${API}/dev/status/${id}`);
+    //     json = await res.json();
+    //     if (!res.ok || json?.ok === false) {
+    //       throw new Error(json?.error || `HTTP ${res.status}`);
+    //     }
+    //     setData(json);
+    //   }
+    // } catch (e) {
+    //   setError(e.message);
+    //   setData(null);
+    // } finally {
+    //   showSpinner && setLoading(false);
+    // }
+    let res = await fetch(`${API}/dev/status/${id}`);
+    let json = await res.json();
+    if (!res.ok || json?.ok === false) {
+      throw new Error(json?.error || `HTTP ${res.status}`);
     }
+    setData(json);
+    showSpinner && setLoading(false);
   }
 
   function copyId() {
@@ -237,3 +188,5 @@ export default function StatusPage() {
     </div>
   );
 }
+
+export default StatusPage;
