@@ -13,6 +13,7 @@
 
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage } from "@langchain/core/messages";
+// ייבוא המודל לשמירת החלטות הסוכן - ייטען באופן דינמי
 
 const llm = new ChatOpenAI({
     temperature: 0.3, // נמוך יותר להחלטות עקביות
@@ -72,7 +73,7 @@ async function getConversationStep(message, emotionAnalysis, currentStep = null,
 
         console.log(`[AI-Decision] החלטת AI: ${aiDecision.decision} | סיבה: ${aiDecision.reasoning}`);
         console.log(`[AI-Decision] ניתוח מתקדם: קריטריונים ${aiDecision.criteriaCount}/5 | רקע מספיק: ${aiDecision.backgroundSufficient} | מוכן למעבר: ${aiDecision.transitionReady}`);
-        
+
         // הצגת פירוט הקריטריונים שה-AI זיהה
         if (aiDecision.criteriaAnalysis) {
             const criteria = aiDecision.criteriaAnalysis;
@@ -102,7 +103,26 @@ async function getConversationStep(message, emotionAnalysis, currentStep = null,
         if (aiDecision.confusionOrResistance) {
             console.log(`[AI-Decision] ⚠️ יש בלבול או התנגדות לפעולה`);
         }
-        
+
+        // שמירת ההחלטה במסד הנתונים
+        const decisionData = {
+            decision: aiDecision.decision,
+            reasoning: aiDecision.reasoning,
+            criteriaAnalysis: aiDecision.criteriaAnalysis,
+            backgroundAnalysis: aiDecision.backgroundAnalysis,
+            criteriaCount: aiDecision.criteriaCount,
+            explicitHelpRequest: aiDecision.explicitHelpRequest,
+            newEmotionalIssues: aiDecision.newEmotionalIssues,
+            confusionOrResistance: aiDecision.confusionOrResistance,
+            backgroundSufficient: aiDecision.backgroundSufficient,
+            transitionReady: aiDecision.transitionReady,
+            confidence: aiDecision.confidence,
+            startTime: Date.now()
+        };
+
+        // שמירה אסינכרונית - לא מחכים לתוצאה
+        saveAgentDecision(decisionData, message, emotionAnalysis, currentStep, context);
+
         return aiDecision.decision;
 
     } catch (error) {
@@ -137,7 +157,7 @@ async function analyzeConversationStageWithAI(message, emotionAnalysis, currentS
     // הכנת פרופיל המשתמש
     const userProfile = personalContext?.profile ?
         `רגשות דומיננטיים: ${personalContext.profile.dominantEmotions?.join(', ') || 'לא זוהו'}
-נושאים כרוניים: ${personalContext.profile.chronicTopics?.join(', ') || 'לא זוהו'}
+        נושאים כרוניים: ${personalContext.profile.chronicTopics?.join(', ') || 'לא זוהו'}
 סה"כ שיחות: ${personalContext.profile.totalConversations || 0}
 התקדמות טיפולית: ${personalContext.profile.therapeuticProgress || 'לא זוהתה'}`
         : 'אין מידע פרופיל';
@@ -148,32 +168,23 @@ async function analyzeConversationStageWithAI(message, emotionAnalysis, currentS
 
 📍 LISTENER (מאזין אמפתי):
 - תפקיד: הקשבה אקטיבית למשתמש, שיקוף רגש, עידוד שיתוף
-- : כשהמשתמש צריך להרגיש מובן ונתמך רגשית
 - לא עושה: לא שואל שאלות חודרניות, לא מציע פתרונות, לא מנתח
 - דוגמאות למצבים: רגשות חזקים, תחילת שיחה, בלבול רגשי, צורך בתמיכה
 
 📍 INVESTIGATOR (חוקר עדין):
 - תפקיד: שאלות פתוחות להעמקה, איסוף נתוני רקע, הבנת הקשר
 -: כשיש בסיס רגשי/סיפור וצריך להעמיק את ההבנה
-- איך לזהות מידע רקע מספיק: 
-  * זמן (מתי התחיל, כמה זמן נמשך)
-  * הקשר (איפה קורה - עבודה/בית, עם מי, באיזה מצבים)
-  * תדירות (כל יום/לפעמים/בזמנים מסוימים)
-  * גורמים מעורבים (מה גורם להחרפה/שיפור)
-  * השפעה (איך זה משפיע על החיים)
 - לא עושה: לא מציע פתרונות, לא מסכם, רק חוקר ומבין
 
 📍 ADVISOR (יועץ מקצועי):
 - תפקיד: ייעוץ, המלצות מקצועיות, הכוונה לפעולה
-
 - מה הוא עושה: נותן עצות מעשיות, מציע דרכי התמודדות, מסכם תובנות
 
 
 
 🎯 כללי החלטה:
-🧭 קריטריונים מיוחדים למעבר LISTENER → INVESTIGATOR:
-בדוק האם מתקיימים לפחות 3 מתוך 5 הקריטריונים הבאים:
-
+מעבר מ-LISTENER ל-INVESTIGATOR:
+  אם מתקיימים לפחות 3 מתוך 5 הקריטריונים הבאים :
 1. שיתוף רגשי (emotional_disclosure):
    - המשתמש משתף רגש או תחושה ברורה (מילים כמו "מרגיש", "עצוב", "כועס", "מועקה")
    
@@ -189,13 +200,38 @@ async function analyzeConversationStageWithAI(message, emotionAnalysis, currentS
 5. מיצוי שיתוף (silence_or_exhaustion):
    - תחושת מיצוי בשיתוף או הפסקה טבעית ("זה הכל", "לא יודע מה עוד", הודעות קצרות)
 
-מעבר בין INVESTIGATOR → ADVISOR:
-אחד משלושת התנאים הבאים מתקיים:
-     נאסף מידע רקע מספיק (רגשי ועובדתי) 
-      בקשה מפורשת לעזרה מהמשתמש
-   יש הבנה ברורה של הבעיה
+מעבר מ INVESTIGATOR → ADVISOR:
+רק כאשר אחד משני התנאים הבאים מתקיים:
+    1. נאסף מידע רקע מספיק (רגשי ועובדתי) :
+     מענה מספק על לפחות 4 מתוך 5 נתוני רקע עובדתיים:
+     "background_analysis": {
+    "time_info": " - יש מידע על זמן (מתי התחיל, כמה זמן)",
+    "context_info": " - יש מידע על הקשר (איפה, עם מי)",
+    "frequency_info": " - יש מידע על תדירות",
+    "triggers_info": " - יש מידע על גורמים",
+    "impact_info": " - יש מידע על השפעה"
+  },
+  נאסף מידע רגשי על לפחות 2 מתוך 3 נושאים רגשיים מרכזיים:
+        - רגשות עיקריים (מה מרגיש, עוצמת הרגש)
+        - כוונות (מה רוצה להשיג, לשנות, לקבל)
+        - נושאים מרכזיים (מה חשוב לו, מה מטריד אותו)
+
+    2. בקשה מפורשת לעזרה מהמשתמש
+
+    אחרת להשאר ב INVESTIGATOR!
+
+    להשאר ב ADVISOR עד שיכלול בשיח שלו עם המשתמש לפחות 3 מהבאים:
+    1. גיבוש הבנה עצמית אחת
+    2. הצעת פתרון אחד 
+    3. הצעת צעד מעשי אחד קטן
 
 ⚠️ תנאים לחזרה לשלבים קודמים:
+  אף פעם לא להעביר חזרה מ INVESTIGATOR → LISTENER
+  רק אם המשתמש מבקש במפורש לדבר על נושא אחר
+
+ADVISOR → LISTENER באחד משני התנאים הבאים:
+1. המשתמש קיבל את ההכוונה אבל נראה לא מוכן להמשיך - יש בלבול, התנגדות, צורך בתמיכה רגשית
+2. המשתמש מעלה נושא חדש אחר וחזק שדורש הקשבה ותמיכה רגשית 
 - חזרה ל-INVESTIGATOR: אם במהלך ADVISOR המשתמש מבולבל או מתנגד לפעולה (צריך הבהרה נוספת)
 
 📊 נתוני השיחה:
@@ -212,8 +248,17 @@ async function analyzeConversationStageWithAI(message, emotionAnalysis, currentS
 שלב נוכחי: ${currentStep || 'אין'}
 מספר הודעות בשיחה: ${currentConversationMessages?.length || 0}
 
-השיחה הנוכחית:
-${currentConversationSummary}
+
+מהלך ההודעות בשיחה זו:
+${currentConversationMessages?.map((msg, index) => {
+        if (msg.type === 'agent' && msg.metadata?.step) {
+            const stepName = msg.metadata.step === 'listener' ? 'מקשיב' :
+                msg.metadata.step === 'investigator' ? 'חוקר' :
+                    msg.metadata.step === 'advisor' ? 'יועץ' : msg.metadata.step;
+            return `${index + 1}. ${stepName} -> "${msg.content}"`;
+        }
+        return null;
+    }).filter(Boolean).join('\n') || 'אין הודעות קודמות'}
 
 פרופיל המשתמש:
 ${userProfile}
@@ -251,6 +296,8 @@ ${professionalContext || 'לא זוהה'}
   "transition_ready": "true|false - האם מתקיימים תנאים למעבר לשלב הבא",
   "confidence": "0.0-1.0 - רמת הביטחון בהחלטה"
 }`;
+    console.log('[contextAwareAgent] Prompt שנשלח ל-AI:', prompt);
+
 
     const response = await llm.call([new HumanMessage(prompt)]);
     const content = response.content || response.text || "";
@@ -287,6 +334,123 @@ ${professionalContext || 'לא זוהה'}
     } else {
         console.error('[AI-Decision] לא נמצא JSON בתשובת AI:', content);
         throw new Error('תשובת AI ללא JSON');
+    }
+}
+
+/**
+ * פונקציית עזר לשמירת החלטת הסוכן במסד הנתונים
+ * @param {Object} decisionData - נתוני ההחלטה לשמירה
+ * @param {Object} message - ההודעה המקורית
+ * @param {Object} emotionAnalysis - ניתוח הרגש
+ * @param {string} currentStep - השלב הקודם
+ * @param {Object} context - קונטקסט השיחה
+ */
+async function saveAgentDecision(decisionData, message, emotionAnalysis, currentStep, context) {
+    try {
+        // וידוי חיבור למונגו
+        const { ensureMongooseConnection } = await import('./mongooseConnect.js');
+        const connected = await ensureMongooseConnection();
+
+        if (!connected) {
+            console.log('[DB-Decision] מונגו לא זמין - מדלג על שמירת החלטה');
+            return null;
+        }
+
+        // טעינה דינמית של המודל
+        const { default: AgentDecision } = await import('../models/AgentDecision.js');
+
+        const { currentConversationMessages = [], conversation } = context;
+
+        // חישוב מעבר שלב
+        let stepTransition = 'stay';
+        if (currentStep && currentStep !== decisionData.decision) {
+            const steps = ['listener', 'investigator', 'advisor'];
+            const currentIndex = steps.indexOf(currentStep);
+            const newIndex = steps.indexOf(decisionData.decision);
+            stepTransition = newIndex > currentIndex ? 'forward' : 'backward';
+        }
+
+        // לוגים לזיהוי מזהה שיחה
+        console.log('[DB-Decision] conversation?.id:', conversation?.id);
+        console.log('[DB-Decision] context.conversationId:', context.conversationId);
+        console.log('[DB-Decision] מזהה שישמר:', conversation?.id || context.conversationId || `temp_${Date.now()}`);
+
+        const agentDecision = new AgentDecision({
+            // זיהוי השיחה
+            conversationId: conversation?.id || context.conversationId || `temp_${Date.now()}`,
+            userId: conversation?.userId || context.userId,
+            // חישוב messageIndex לפי הודעות משתמש בלבד
+            messageIndex: currentConversationMessages.filter(msg => msg.type === 'user').length - 1,
+
+            // תוכן ההודעה
+            messageContent: message.content || '',
+            messageLength: (message.content || '').length,
+
+            // ההחלטה
+            decision: decisionData.decision,
+            previousStep: currentStep,
+            stepTransition: stepTransition,
+
+            // נימוקי ההחלטה
+            reasoning: decisionData.reasoning,
+            confidence: decisionData.confidence,
+
+            // ניתוח קריטריונים
+            criteriaAnalysis: {
+                emotionalDisclosure: decisionData.criteriaAnalysis?.emotional_disclosure === 'true',
+                eventOrContext: decisionData.criteriaAnalysis?.event_or_context === 'true',
+                opennessScore: decisionData.criteriaAnalysis?.openness_score === 'true',
+                readinessForGuidance: decisionData.criteriaAnalysis?.readiness_for_guidance === 'true',
+                silenceOrExhaustion: decisionData.criteriaAnalysis?.silence_or_exhaustion === 'true'
+            },
+            criteriaCount: decisionData.criteriaCount,
+
+            // ניתוח רקע
+            backgroundAnalysis: {
+                timeInfo: decisionData.backgroundAnalysis?.time_info === 'true',
+                contextInfo: decisionData.backgroundAnalysis?.context_info === 'true',
+                frequencyInfo: decisionData.backgroundAnalysis?.frequency_info === 'true',
+                triggersInfo: decisionData.backgroundAnalysis?.triggers_info === 'true',
+                impactInfo: decisionData.backgroundAnalysis?.impact_info === 'true'
+            },
+            backgroundSufficient: decisionData.backgroundSufficient,
+
+            // מצבים מיוחדים
+            explicitHelpRequest: decisionData.explicitHelpRequest,
+            newEmotionalIssues: decisionData.newEmotionalIssues,
+            confusionOrResistance: decisionData.confusionOrResistance,
+            transitionReady: decisionData.transitionReady,
+
+            // ניתוח רגשי
+            emotionAnalysis: {
+                dominantEmotion: emotionAnalysis.dominant_emotion,
+                emotionIntensity: emotionAnalysis.emotion_intensity,
+                intent: emotionAnalysis.intent,
+                topics: emotionAnalysis.topics || [],
+                urgencyLevel: emotionAnalysis.urgency_level,
+                emotionConfidence: emotionAnalysis.confidence
+            },
+
+            // מטאדטה של קונטקסט
+            conversationContext: {
+                messageCount: currentConversationMessages.length,
+                hasPersonalContext: !!context.personalContext,
+                hasPreviousConversations: !!context.lastConversationsSummary,
+                hasProfessionalContext: !!context.professionalContext
+            },
+
+            processingTimeMs: Date.now() - (decisionData.startTime || Date.now())
+        });
+
+        await agentDecision.save();
+        console.log(`[DB-Decision] החלטה נשמרה: ${decisionData.decision} | ID: ${agentDecision._id}`);
+
+        return agentDecision._id;
+
+    } catch (error) {
+        console.error('[DB-Decision] שגיאה בשמירת החלטה:', error.message);
+        // לא נזרוק שגיאה כדי לא להפריע לזרימת השיחה
+        return null;
     }
 }
 

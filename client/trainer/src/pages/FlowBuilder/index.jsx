@@ -66,6 +66,12 @@ const FlowBuilder = () => {
             ) : (
                 <>
                         <SubHeader
+                            conversationName={conversationFlow?.name}
+                            lastUpdated={conversationFlow?.lastUpdated}
+                            description={conversationFlow?.description}
+                            topic={conversationFlow?.topic}
+                            subTopic={conversationFlow?.subTopic}
+                            audience={conversationFlow?.audience}
                             onSave={handleSaveFlow}
                             isPending={isPending}
                             error={error}

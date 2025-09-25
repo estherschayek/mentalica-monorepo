@@ -30,9 +30,9 @@ COPY shared ./shared
 
 
 # התקנת PM2 גלובלית
-RUN npm install pm2 -g
+RUN npm install 
 
 EXPOSE 3000
 
 # הפעלת השרת עם PM2
-CMD ["pm2-runtime", "start", "trainer/app.js", "--name", "trainer-app"]
+CMD ["npm", "start", "trainer/app.js", "--name", "trainer-app"]

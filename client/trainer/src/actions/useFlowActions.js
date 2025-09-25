@@ -23,8 +23,8 @@ export const useFlowActions = () => {
             console.log('✅ מבנה Flow תקין');
           }
           
-          // בדיקה אם זהו Flow חדש או עדכון
-          const isNewFlow = !flowData.id || flowData.id === "";
+          // בדיקה אם זהו Flow חדש או עדכון (נחשב חדש אם אין _id שהוחזר מהשרת)
+          const isNewFlow = !(flowData && (flowData._id || flowData.id));
           
           let result;
           if (isNewFlow) {
@@ -32,7 +32,8 @@ export const useFlowActions = () => {
             result = await flowService.saveFlow(flowData);
           } else {
             // Flow קיים - עדכון
-            result = await flowService.updateFlow(flowData.id, flowData);
+            const flowIdForUpdate = flowData.id || flowData._id;
+            result = await flowService.updateFlow(flowIdForUpdate, flowData);
           }
           
           setSuccess(result.message || 'Flow נשמר בהצלחה');

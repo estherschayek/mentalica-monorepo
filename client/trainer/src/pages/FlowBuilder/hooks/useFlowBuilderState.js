@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { v4 as uuid } from 'uuid';
 import { useTranslation } from 'react-i18next';
 import { useFlowActions } from '../../../actions/useFlowActions';
-import useAuthStore from '../../../stores/authStore';
 import { findChoiceActionById, addActionToBranch, areAllBranchesComplete, computeNextContextAfterEnd, getCurrentPositionDescription, isEntireFlowComplete } from '../utils/flowUtils';
 import { getActionTypeLabel } from '../../../i18n/actionTypeLabel';
 
@@ -57,7 +56,6 @@ const initialStateMap = {
 export const useFlowBuilderState = () => {
     const { t } = useTranslation();
     const { saveFlowAction, isPending, error, success, clearMessages } = useFlowActions();
-    const { user } = useAuthStore();
 
     // -- STATE MANAGEMENT --
     const [isFlowCreated, setIsFlowCreated] = useState(false);
@@ -110,8 +108,8 @@ export const useFlowBuilderState = () => {
 
     // -- HANDLER FUNCTIONS --
 
-    // Handler for creating a new flow
-    const handleFlowCreated = (formData) => {
+    // Handler for creating a new flow (creates on server immediately via POST)
+    const handleFlowCreated = async (formData) => {
         console.log('📝 Creating new flow with data:', formData);
 
         // Reset all form states before creating new flow
@@ -120,39 +118,15 @@ export const useFlowBuilderState = () => {
         setContextStack([]);
         setIsFlowComplete(false);
 
-        // Ensure we have a valid user before creating flow
-        let userId = user?._id || user?.id;
-
-        if (!userId && user?.email) {
-            // Create a deterministic 24-character hex string from email (valid ObjectId format)
-            const emailHash = user.email.toLowerCase().split('').reduce((hash, char) => {
-                return ((hash << 5) - hash + char.charCodeAt(0)) & 0xffffffff;
-            }, 0);
-
-            const positiveHash = Math.abs(emailHash);
-            userId = positiveHash.toString(16).padStart(24, '0').substring(0, 24);
-
-            console.warn('⚠️ TEMPORARY: Generated ObjectId from email:', userId);
-            console.warn('📝 TO FIX: Add _id to user object in authController.js getCurrentUser function (line ~387)');
-        }
-
-        if (!userId) {
-            console.error('❌ Cannot create flow: User not authenticated', { user });
-            return;
-        }
-
-        console.log('🔍 Using userId for flow creation:', userId, 'from field:', user?._id ? '_id' : user?.id ? 'id' : 'generated from email (TEMPORARY)');
-
+        // Build initial flow payload WITHOUT id/createdBy (server derives user from JWT)
         const newConversationFlow = {
-            id: formData.id || uuid(),
             name: formData.conversationName || t('newFlow'),
-            description: formData.description || `${formData.mainTopic || t('mentalHealth')}${formData.subTopic ? `, ${formData.subTopic}` : ''}`,
+            description: `${formData.mainTopic || t('mentalHealth')}${formData.subTopic ? `, ${formData.subTopic}` : ''}`,
             audience: `${formData.gender || t('generalAudience')}, ${formData.ageRange || t('allAges')}`,
             topic: formData.mainTopic || t('mentalHealth'),
             subTopic: formData.subTopic || t('recovery'),
             lastUpdated: new Date().toISOString(),
             metadata: {
-                createdBy: userId,
                 specialty: formData.mainTopic || t('mentalHealth'),
                 subSpecialty: formData.subTopic || t('recovery'),
                 audience: {
@@ -161,23 +135,26 @@ export const useFlowBuilderState = () => {
                 },
                 createdAt: new Date().toISOString()
             },
-            actions: [],
-            createdBy: userId
+            actions: []
         };
 
-        console.log('✅ Created conversation flow with all required fields:', {
-            id: newConversationFlow.id,
-            name: newConversationFlow.name,
-            description: newConversationFlow.description,
-            audience: newConversationFlow.audience,
-            topic: newConversationFlow.topic,
-            subTopic: newConversationFlow.subTopic,
-            createdBy: newConversationFlow.createdBy,
-            userId: userId
-        });
-
-        setConversationFlow(newConversationFlow);
-        setIsFlowCreated(true);
+        try {
+            // Create on server (POST) – server extracts user from JWT cookie
+            const result = await saveFlowAction(newConversationFlow);
+            const persisted = result?.data || null;
+            if (persisted) {
+                setConversationFlow(persisted);
+                setIsFlowCreated(true);
+                console.log('✅ Flow created and persisted with _id:', persisted._id);
+            } else {
+                // Fallback: keep local state to avoid blank UI
+                setConversationFlow(newConversationFlow);
+                setIsFlowCreated(true);
+                console.warn('⚠️ Flow saved but no data returned. Using local state.');
+            }
+        } catch (err) {
+            console.error('❌ Failed to create flow on server:', err);
+        }
     };
 
     // Handler for choice form changes
