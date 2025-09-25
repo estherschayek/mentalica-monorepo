@@ -1,5 +1,3 @@
-// server/notificationCenter/src/models/notification.enums.js
-
 const Direction = ["outgoing", "incoming"];
 const Channel = ["email", "sms", "push", "inapp"];
 const ModuleCode = ["therapists", "users", "video", "groups", "site"];
@@ -28,7 +26,7 @@ const CreatedBy = [
 ];
 
 /**
- * ✅ מקור אמת: types לפי מודול
+ *  מקור אמת: types לפי מודול
  * (אלו הערכים המותרים במודל Message לפי this.module)
  */
 const TypesByModule = {
@@ -76,7 +74,7 @@ const TypesByModule = {
 };
 
 /**
- * 🧩 טייפים “היסטוריים/גנריים” (aliases) שהיו קיימים אצלך
+ * טייפים “היסטוריים/גנריים” (aliases) שהיו קיימים אצלך
  * נשמרים לצורך תאימות/דוקומנטציה/לקוח. לא מחייבים בוולידציה.
  */
 const LegacyGenericKinds = [
@@ -131,7 +129,7 @@ const LegacyGenericKinds = [
 ];
 
 /**
- * 🎛 MessageKinds לפרונט/דוקומנטציה:
+ * MessageKinds לפרונט/דוקומנטציה:
  * יוניון של כל ה-types מכל המודולים + הלגאסי, ללא כפילויות.
  * (המודל לא משתמש בזה לוולידציה!)
  */
