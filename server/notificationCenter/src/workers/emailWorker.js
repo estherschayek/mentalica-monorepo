@@ -1,6 +1,8 @@
 const {Worker} = require('bullmq');
 const {redisConfig, mailConfig} = require('../config');
 const nodemailer = require('nodemailer');
+// הוספנו את updateNotificationStatus כדי שה-Worker יוכל לעדכן סטטוס---
+const nodemailer = require('nodemailer');
 
 const transporter = nodemailer.createTransport({
     host: mailConfig.host,
@@ -19,6 +21,10 @@ const emailWorker  = new Worker('emailQueue', async job => {
         text: job.data.body,
     });
     console.log(`Email sent to ${job.data.to}`);
+      // עדכון סטטוס ההודעה אחרי שליחה---
+    if(job.data.notificationId){
+        await updateNotificationStatus(job.data.notificationId, 'SENT');
+    }
 }, {connection: redisConfig});
 
 // לוג של משימות שהושלמו
