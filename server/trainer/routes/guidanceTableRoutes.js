@@ -3,21 +3,21 @@ const router = express.Router();
 const guidanceTableController = require('../controllers/guidanceTableController');
 
 // יצירת או קבלת טבלת כללים
-router.post('/guidance-table', guidanceTableController.getOrCreateGuidanceTable);
+router.post('/', guidanceTableController.getOrCreateGuidanceTable);
 
 // הוספת כלל חדש לטבלה
-router.post('/guidance-table/:tableId/rules', guidanceTableController.addRule);
+router.post('/:tableId/rules', guidanceTableController.addRule);
 
 // עדכון כלל קיים
-router.put('/guidance-table/:tableId/rules/:ruleId', guidanceTableController.updateRule);
+router.put('/:tableId/rules/:ruleId', guidanceTableController.updateRule);
 
 // ביטול כלל (soft delete)
-router.delete('/guidance-table/:tableId/rules/:ruleId', guidanceTableController.cancelRule);
+router.delete('/:tableId/rules/:ruleId', guidanceTableController.cancelRule);
 
 // קבלת כל הכללים הפעילים
-router.get('/guidance-table/:tableId/rules', guidanceTableController.getActiveRules);
+router.get('/:tableId/rules', guidanceTableController.getActiveRules);
 
 // קבלת אפשרויות לרשימות נפתחות
-router.get('/guidance-table/dropdown-options', guidanceTableController.getDropdownOptions);
+router.get('/dropdown-options', guidanceTableController.getDropdownOptions);
 
 module.exports = router;

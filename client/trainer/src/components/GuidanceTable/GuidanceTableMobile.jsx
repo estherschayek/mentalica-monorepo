@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FaPlus, FaEdit, FaTrash, FaSave, FaTimes, FaChevronDown, FaChevronUp } from 'react-icons/fa';
+import { sweetAlertService } from '../../services/sweetAlertService'; // ייבוא SweetAlert Service
 
 const GuidanceTableMobile = ({ 
   rules, 
@@ -18,6 +19,33 @@ const GuidanceTableMobile = ({
   });
   const [showNewRuleForm, setShowNewRuleForm] = useState(false);
 
+  // validation מחוזק - זהה לקומפוננט Desktop
+  const validateRuleData = (ruleData) => {
+    const errors = [];
+    
+    if (!ruleData.emotionPattern || ruleData.emotionPattern.trim() === '') {
+      errors.push('יש לבחור רגש או דפוס חשיבה');
+    }
+    
+    if (!ruleData.agentType || ruleData.agentType.trim() === '') {
+      errors.push('יש לבחור סוכן');
+    }
+    
+    if (!ruleData.agentResponse || ruleData.agentResponse.trim() === '') {
+      errors.push('יש להזין תגובת סוכן');
+    }
+    
+    if (!ruleData.keyWords || ruleData.keyWords.length === 0 || ruleData.keyWords.every(kw => !kw.trim())) {
+      errors.push('יש להזין לפחות מילת מפתח אחת');
+    }
+    
+    if (ruleData.agentResponse && ruleData.agentResponse.trim().length < 10) {
+      errors.push('תגובת הסוכן חייבת להכיל לפחות 10 תווים');
+    }
+    
+    return errors;
+  };
+
   const toggleRuleExpansion = (ruleId) => {
     setExpandedRule(expandedRule === ruleId ? null : ruleId);
   };
@@ -32,6 +60,13 @@ const GuidanceTableMobile = ({
 
   const handleSaveEdit = async () => {
     if (!editingRule) return;
+
+    // בדיקת תקינות לפני שמירה
+    const errors = validateRuleData(editingRule);
+    if (errors.length > 0) {
+      await sweetAlertService.warning('שגיאה', '', errors);
+      return;
+    }
 
     const success = await onUpdateRule(editingRule.ruleId, {
       emotionPattern: editingRule.emotionPattern,
@@ -51,6 +86,13 @@ const GuidanceTableMobile = ({
   };
 
   const handleAddNewRule = async () => {
+    // בדיקת תקינות לפני הוספה
+    const errors = validateRuleData(newRule);
+    if (errors.length > 0) {
+      await sweetAlertService.warning('שגיאה', '', errors);
+      return;
+    }
+
     const ruleData = {
       ...newRule,
       keyWords: newRule.keyWords.filter(kw => kw.trim())
@@ -70,11 +112,21 @@ const GuidanceTableMobile = ({
 
   const addKeywordField = (isEditing = false) => {
     if (isEditing) {
+      const currentKeywords = editingRule.keyWords;
+      if (currentKeywords.length >= 10) {
+        sweetAlertService.warning('מגבלה', 'ניתן להוסיף עד 10 מילות מפתח');
+        return;
+      }
       setEditingRule(prev => ({
         ...prev,
         keyWords: [...prev.keyWords, '']
       }));
     } else {
+      const currentKeywords = newRule.keyWords;
+      if (currentKeywords.length >= 10) {
+        sweetAlertService.warning('מגבלה', 'ניתן להוסיף עד 10 מילות מפתח');
+        return;
+      }
       setNewRule(prev => ({
         ...prev,
         keyWords: [...prev.keyWords, '']
@@ -129,6 +181,7 @@ const GuidanceTableMobile = ({
                       emotionPattern: e.target.value
                     }))}
                     className="form-select mobile-select"
+                    required
                   >
                     <option value="">בחר רגש</option>
                     {dropdownOptions.emotions.map(emotion => (
@@ -148,12 +201,14 @@ const GuidanceTableMobile = ({
                           onChange={(e) => updateKeyword(index, e.target.value, true)}
                           className="form-input keyword-input"
                           placeholder="מילת מפתח"
+                          maxLength="50"
                         />
                         {editingRule.keyWords.length > 1 && (
                           <button
                             type="button"
                             onClick={() => removeKeywordField(index, true)}
                             className="btn-remove-keyword"
+                            title="הסר מילת מפתח"
                           >
                             ×
                           </button>
@@ -164,8 +219,9 @@ const GuidanceTableMobile = ({
                       type="button"
                       onClick={() => addKeywordField(true)}
                       className="btn-add-keyword"
+                      disabled={editingRule.keyWords.length >= 10}
                     >
-                      + הוסף מילת מפתח
+                      + הוסף מילת מפתח ({editingRule.keyWords.length}/10)
                     </button>
                   </div>
                 </div>
@@ -179,6 +235,7 @@ const GuidanceTableMobile = ({
                       agentType: e.target.value
                     }))}
                     className="form-select mobile-select"
+                    required
                   >
                     <option value="">בחר סוכן</option>
                     {dropdownOptions.agentTypes.map(type => (
@@ -197,8 +254,14 @@ const GuidanceTableMobile = ({
                     }))}
                     className="form-textarea mobile-textarea"
                     rows="4"
-                    placeholder="מה אומר הסוכן למטופל"
+                    placeholder="מה אומר הסוכן למטופל (לפחות 10 תווים)"
+                    minLength="10"
+                    maxLength="500"
+                    required
                   />
+                  <small className="text-muted">
+                    {editingRule.agentResponse.length}/500 תווים
+                  </small>
                 </div>
 
                 <div className="mobile-action-buttons">
@@ -303,6 +366,7 @@ const GuidanceTableMobile = ({
                     emotionPattern: e.target.value
                   }))}
                   className="form-select mobile-select"
+                  required
                 >
                   <option value="">בחר רגש</option>
                   {dropdownOptions.emotions.map(emotion => (
@@ -322,12 +386,14 @@ const GuidanceTableMobile = ({
                         onChange={(e) => updateKeyword(index, e.target.value)}
                         className="form-input keyword-input"
                         placeholder="מילת מפתח"
+                        maxLength="50"
                       />
                       {newRule.keyWords.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeKeywordField(index)}
                           className="btn-remove-keyword"
+                          title="הסר מילת מפתח"
                         >
                           ×
                         </button>
@@ -338,8 +404,9 @@ const GuidanceTableMobile = ({
                     type="button"
                     onClick={() => addKeywordField()}
                     className="btn-add-keyword"
+                    disabled={newRule.keyWords.length >= 10}
                   >
-                    + הוסף מילת מפתח
+                    + הוסף מילת מפתח ({newRule.keyWords.length}/10)
                   </button>
                 </div>
               </div>
@@ -353,6 +420,7 @@ const GuidanceTableMobile = ({
                     agentType: e.target.value
                   }))}
                   className="form-select mobile-select"
+                  required
                 >
                   <option value="">בחר סוכן</option>
                   {dropdownOptions.agentTypes.map(type => (
@@ -371,8 +439,14 @@ const GuidanceTableMobile = ({
                   }))}
                   className="form-textarea mobile-textarea"
                   rows="4"
-                  placeholder="מה אומר הסוכן למטופל"
+                  placeholder="מה אומר הסוכן למטופל (לפחות 10 תווים)"
+                  minLength="10"
+                  maxLength="500"
+                  required
                 />
+                <small className="text-muted">
+                  {newRule.agentResponse.length}/500 תווים
+                </small>
               </div>
 
               <div className="mobile-action-buttons">

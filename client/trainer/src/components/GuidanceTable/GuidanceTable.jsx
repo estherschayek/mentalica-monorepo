@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
-import Swal from 'sweetalert2';
 import GuidanceTableDesktop from './GuidanceTableDesktop';
 import GuidanceTableMobile from './GuidanceTableMobile';
 import { guidanceTableAPI } from '../../services/guidanceTableService';
+import { sweetAlertService } from '../../services/sweetAlertService'; // ייבוא SweetAlert Service
 import './GuidanceTable.css';
 
 const GuidanceTable = ({ 
@@ -58,7 +58,7 @@ const GuidanceTable = ({
       }
     } catch (error) {
       console.error('Error initializing table:', error);
-      toast.error('שגיאה בטעינת טבלת הכללים');
+      await sweetAlertService.error('שגיאה', 'שגיאה בטעינת טבלת הכללים');
     } finally {
       setLoading(false);
     }
@@ -81,24 +81,14 @@ const GuidanceTable = ({
       if (response.success) {
         setRules(prev => [...prev, response.data]);
         
-        // הודעת הצלחה פשוטה כמו שביקשת
-        Swal.fire({
-          title: 'השורה נשמרה בהצלחה',
-          icon: 'success',
-          timer: 2000,
-          showConfirmButton: false
-        });
+        await sweetAlertService.success('השורה נשמרה בהצלחה');
         
         return true;
       }
       return false;
     } catch (error) {
       console.error('Error adding rule:', error);
-      Swal.fire({
-        title: 'שגיאה',
-        text: 'שגיאה בהוספת כלל חדש',
-        icon: 'error'
-      });
+      await sweetAlertService.error('שגיאה', 'שגיאה בהוספת כלל חדש');
       return false;
     }
   };
@@ -111,77 +101,56 @@ const GuidanceTable = ({
           rule.ruleId === ruleId ? { ...rule, ...ruleData } : rule
         ));
         
-        // הודעת הצלחה פשוטה כמו שביקשת
-        Swal.fire({
-          title: 'השורה נשמרה בהצלחה',
-          icon: 'success',
-          timer: 2000,
-          showConfirmButton: false
-        });
+        // עדכון תאריך עדכון אחרון
+        setTableData(prev => ({
+          ...prev,
+          updatedAt: new Date()
+        }));
+        
+        await sweetAlertService.success('השורה נשמרה בהצלחה');
         
         return true;
       }
       return false;
     } catch (error) {
       console.error('Error updating rule:', error);
-      Swal.fire({
-        title: 'שגיאה',
-        text: 'שגיאה בעדכון הכלל',
-        icon: 'error'
-      });
+      await sweetAlertService.error('שגיאה', 'שגיאה בעדכון הכלל');
       return false;
     }
   };
 
   const handleDeleteRule = async (ruleId) => {
     try {
-      // חלונית אישור לביטול בדיוק כמו שביקשת
-      const result = await Swal.fire({
-        title: 'האם אתה בטוח שאתה רוצה לבטל את השורה המסומנת?',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
-        confirmButtonText: 'כן',
-        cancelButtonText: 'לא',
-        reverseButtons: true
-      });
+      const confirmed = await sweetAlertService.confirmCancel(
+        'האם אתה בטוח שאתה רוצה לבטל את השורה המסומנת?'
+      );
 
-      if (result.isConfirmed) {
+      if (confirmed) {
         const response = await guidanceTableAPI.cancelRule(tableData._id, ruleId);
         if (response.success) {
           setRules(prev => prev.filter(rule => rule.ruleId !== ruleId));
           
-          Swal.fire({
-            title: 'הכלל בוטל!',
-            text: 'הכלל נשמר במסד הנתונים עם סימון מבוטל',
-            icon: 'success',
-            timer: 3000,
-            showConfirmButton: false
-          });
+          await sweetAlertService.cancelSuccess(
+            'הכלל נשמר במסד הנתונים עם סימון מבוטל'
+          );
         }
       }
     } catch (error) {
       console.error('Error deleting rule:', error);
-      Swal.fire({
-        title: 'שגיאה',
-        text: 'שגיאה בביטול הכלל',
-        icon: 'error'
-      });
+      await sweetAlertService.error('שגיאה', 'שגיאה בביטול הכלל');
     }
   };
 
-  // פונקציה לפורמט תאריך בטוח
   const formatDate = (dateValue) => {
+    let date;
     if (!dateValue) {
-      return new Date().toLocaleDateString('he-IL');
+      date = new Date();
+    } else {
+      date = new Date(dateValue);
+      if (isNaN(date.getTime())) {
+        date = new Date();
+      }
     }
-    
-    const date = new Date(dateValue);
-    if (isNaN(date.getTime())) {
-      return new Date().toLocaleDateString('he-IL');
-    }
-    
     return date.toLocaleDateString('he-IL');
   };
 
@@ -215,7 +184,7 @@ const GuidanceTable = ({
           </div>
           <div className="info-row">
             <span>עדכון אחרון:</span>
-            <span>{formatDate(tableData?.lastUpdated)}</span>
+            <span>{formatDate(tableData?.updatedAt)}</span>
           </div>
         </div>
       </div>

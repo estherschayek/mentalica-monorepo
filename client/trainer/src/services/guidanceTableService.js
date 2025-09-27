@@ -1,4 +1,6 @@
-const API_BASE_URL = 'http://localhost:3001/api';
+// תיקון: שימוש במשתני סביבה נכונים עבור React
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001/api/trainer';
+
 class GuidanceTableService {
   
   async makeRequest(url, options = {}) {
@@ -12,7 +14,8 @@ class GuidanceTableService {
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
 
       return await response.json();
