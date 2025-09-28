@@ -1,370 +1,357 @@
-// Saves a message in a Mongo database (messages collection).
-// Puts the message in a Redis queue (BullMQ) with support for delay, attempts, backoff.
-const enums = require("../src/models/enums");
-const { Message } = require("../src/models/message");
 const { enqueueNotification } = require("../queue/queue");
 
-// ===== In-memory templates registry (אפשר להחליף לקריאה מ-DB בהמשך) =====
+const { validationResult } = require("express-validator");
+const { nanoid } = require("nanoid");
+const Handlebars = require("handlebars");
 
-// POST /notification/notifications
-exports.createNotification = async (req, res) => {
+// מודלים (שים/י לב לא לייבא בפירוק את Message!)
+const Message = require("../src/models/message");
+const template = require("../src/models/template");
+
+let TYPES = [];
+try {
+  // אם יש enums עם TYPES, נטען; אחרת נשאיר []
+  ({ TYPES } = require("../src/models/enums"));
+} catch {
+  /* optional */
+}
+
+function applyTemplateSnapshot(doc, t) {
+  const ctx = doc.payload || {};
+  doc.module = doc.module || t.module;
+  doc.typeCode = doc.typeCode || t.typeCode || t.key;
+  doc.type = doc.type || t.type || t.key;
+  doc.channel = doc.channel || t.channel || "email";
+  doc.title = Handlebars.compile(t.title || "")(ctx);
+  doc.bodyHtml = Handlebars.compile(t.body || "")(ctx);
+}
+
+function labelFromTypeCode(typeCode, fallback) {
+  const match = TYPES?.find?.((x) => x.code === typeCode);
+  return match ? match.label : fallback;
+}
+
+function calcDelay(sendAt) {
+  if (!sendAt) return 0;
+  const ms = new Date(sendAt).getTime() - Date.now();
+  return Math.max(0, ms);
+}
+
+exports.createMessage = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty())
+    return res.status(400).json({ errors: errors.array() });
+
+  // נרמול קלט
+  for (const k of Object.keys(req.body))
+    if (req.body[k] === "") req.body[k] = undefined;
+  if (req.body.payload && typeof req.body.payload === "object") {
+    for (const k of Object.keys(req.body.payload)) {
+      if (req.body.payload[k] === "") delete req.body.payload[k];
+    }
+    if (!Object.keys(req.body.payload).length) delete req.body.payload;
+  }
+
+  const sourceIp = req.ip;
+  const sourceEmail = process.env.SMTP_FROM || "noreply@system.local";
+
+  const data = {
+    ...req.body,
+    type: labelFromTypeCode(req.body.typeCode, req.body.type),
+    sourceIp,
+    sourceEmail,
+  };
+
+  // צילום מצב מתבנית (אם נשלח templateKey)
+  if (data.templateKey) {
+    const t = await template.findOne({ key: data.templateKey }).lean();
+    if (t) applyTemplateSnapshot(data, t);
+  }
+
+  if (data.channel !== "email") delete data.targetEmail;
+  if (!data.sendAt) delete data.sendAt;
+
+  const msg = await Message.create({ ...data, shortId: nanoid(10) });
+
+  // === דחיפה לתור ===
   try {
-    const data = req.body;
+    const delay = calcDelay(msg.sendAt);
+    const payload = {
+      messageId: String(msg._id),
+      channel: msg.channel,
+      module: msg.module,
+      typeCode: msg.typeCode,
+      templateKey: msg.templateKey || null,
+      payload: msg.payload || {},
+      targetEmail: msg.targetEmail || null,
+      // מה שיעזור ל־Worker שלך לשלוח את ההודעה
+      title: msg.title || null,
+      bodyHtml: msg.bodyHtml || null,
+    };
 
-    // Basic required fields (channel, type,module) - if not - return 400
-    if (!data?.channel)
-      return res.status(400).json({ ok: false, error: "channel is required" });
-    if (!data?.module)
-      return res.status(400).json({ ok: false, error: "module is required" });
-    if (!data?.type)
-      return res.status(400).json({ ok: false, error: "type is required" });
-
-    //Conversion to Numbers
-    const delayMs = Number(data.delayMs) || 0;
-    const attempts = data.attempts ?? 3;
-    const backoffMs = data.backoffMs != null ? Number(data.backoffMs) : null;
-
-    // 1) Save in Mongo
-    const messageDoc = await Message.create({
-      createdBy: data.createdBy || "system",
-      therapistCode: data.therapistCode,
-      userCode: data.userCode,
-      direction: "outgoing",
-      channel: data.channel,
-      module: data.module,
-      type: data.type,
-      sender: "noreply@mentalica.com",
-      toEmails: data.toEmails,
-      toPhones: data.toPhones,
-      recipients: data.recipients,
-      title: data.title,
-      content: data.content,
-      templateId: data.templateId,
-      payload: data.payload,
-      status: "queued",
-      priority: data.priority || "normal",
-      meta: data.meta,
-      sendAt: delayMs ? new Date(Date.now() + delayMs) : undefined,
+    const { enqueued, jobId } = await enqueueNotification(payload, {
+      delay, // שליחה מתוזמנת? BullMQ ידאג
+      attempts: 3,
+      backoff: { type: "exponential", delay: 3000 },
     });
 
-    // 2) Push to Queue (אם יש Redis)
-    const enqueueResult = await enqueueNotification(
-      {
-        messageId: messageDoc._id.toString(),
-        channel: messageDoc.channel,
-        type: messageDoc.type,
-        toEmails: messageDoc.toEmails,
-        toPhones: messageDoc.toPhones,
-        payload: messageDoc.payload,
-        templateId: messageDoc.templateId,
-      },
-      {
-        delay: delayMs,
-        attempts,
-        backoff:
-          backoffMs != null
-            ? { type: "fixed", delay: backoffMs }
-            : { type: "exponential", delay: 3000 },
-      }
-    );
-
-    return res.status(201).json({
-      ok: true,
-      id: messageDoc._id,
-      enqueued: enqueueResult.enqueued,
-      jobId: enqueueResult.jobId || null,
-    });
+    if (enqueued) {
+      await Message.updateOne(
+        { _id: msg._id },
+        { $set: { jobId, status: delay ? "scheduled" : "queued" } }
+      );
+      msg.status = delay ? "scheduled" : "queued"; // לסנכרון תשובה
+      msg.jobId = jobId;
+    } else {
+      // אין REDIS_URL -> נשאר כ-scheduled (כבר ברירת מחדל), זה בסדר לשלב 3
+    }
   } catch (err) {
-    console.error("createNotification error:", err);
-    return res.status(400).json({ ok: false, error: err.message });
+    await Message.updateOne(
+      { _id: msg._id },
+      { $set: { status: "failed", lastError: String(err) } }
+    );
+    // לא מפילים את הבקשה; מחזירים שנוצר אבל נכשל enqueue
   }
+
+  res.status(201).json({
+    id: msg._id,
+    shortId: msg.shortId,
+    status: msg.status,
+    jobId: msg.jobId || null,
+  });
 };
 
-// ====== STATUS: רשמי ======
-///GET notifications/:id/status
-exports.getMessageStatus = async (req, res) => {
+exports.getMessageById = async (req, res) => {
+  const msg = await Message.findById(req.params.id);
+  if (!msg) return res.status(404).json({ error: "not_found" });
+  res.json(msg);
+};
+
+exports.getMessageByShortId = async (req, res) => {
+  const msg = await Message.findOne({ shortId: req.params.shortId });
+  if (!msg) return res.status(404).json({ error: "not_found" });
+  res.json(msg);
+};
+
+exports.postReply = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty())
+    return res.status(400).json({ errors: errors.array() });
+
+  // נרמול
+  for (const k of Object.keys(req.body))
+    if (req.body[k] === "") req.body[k] = undefined;
+  if (req.body.payload && typeof req.body.payload === "object") {
+    for (const k of Object.keys(req.body.payload)) {
+      if (req.body.payload[k] === "") delete req.body.payload[k];
+    }
+    if (!Object.keys(req.body.payload).length) delete req.body.payload;
+  }
+
+  const parent = await Message.findById(req.params.id);
+  if (!parent) return res.status(404).json({ error: "parent_not_found" });
+
+  const rootThreadId = parent.threadId || parent._id;
+  const sourceIp = req.ip;
+  const sourceEmail = process.env.SMTP_FROM || "noreply@system.local";
+
+  const relatedIds = Array.isArray(req.body.relatedIds)
+    ? req.body.relatedIds.map(String)
+    : [];
+  if (!relatedIds.includes(String(parent._id)))
+    relatedIds.push(String(parent._id));
+
+  const replyData = {
+    ...req.body,
+    type: labelFromTypeCode(req.body.typeCode, req.body.type),
+    sourceIp,
+    sourceEmail,
+    threadId: rootThreadId,
+    relatedIds,
+  };
+
+  if (replyData.channel !== "email") delete replyData.targetEmail;
+  if (!replyData.sendAt) delete replyData.sendAt;
+
+  if (replyData.templateKey) {
+    const t = await template.findOne({ key: replyData.templateKey }).lean();
+    if (t) applyTemplateSnapshot(replyData, t);
+  }
+
+  const reply = await Message.create({ ...replyData, shortId: nanoid(10) });
+
   try {
-    const doc = await Message.findById(req.params.id).lean();
-    if (!doc) return res.status(404).json({ ok: false, error: "Not found" });
+    const delay = calcDelay(reply.sendAt);
+    const payload = {
+      messageId: String(reply._id),
+      channel: reply.channel,
+      module: reply.module,
+      typeCode: reply.typeCode,
+      templateKey: reply.templateKey || null,
+      payload: reply.payload || {},
+      targetEmail: reply.targetEmail || null,
+      title: reply.title || null,
+      bodyHtml: reply.bodyHtml || null,
+    };
 
-    res.json({
-      ok: true,
-      id: doc._id,
-      status: doc.status,
-      channel: doc.channel,
-      module: doc.module,
-      type: doc.type,
-      createdAt: doc.createdAt,
-      deliveredAt: doc.deliveredAt || null,
-      readAt: doc.readAt || null,
+    const { enqueued, jobId } = await enqueueNotification(payload, {
+      delay,
+      attempts: 3,
+      backoff: { type: "exponential", delay: 3000 },
     });
-  } catch (e) {
-    res.status(400).json({ ok: false, error: e.message });
+
+    if (enqueued) {
+      await Message.updateOne(
+        { _id: reply._id },
+        { $set: { jobId, status: delay ? "scheduled" : "queued" } }
+      );
+    }
+  } catch (err) {
+    await Message.updateOne(
+      { _id: reply._id },
+      { $set: { status: "failed", lastError: String(err) } }
+    );
   }
+
+  res.status(201).json({
+    id: reply._id,
+    shortId: reply.shortId,
+    status: reply.status,
+  });
 };
 
-// GET /notification/dev/status/:id (זמני)
-exports.getMessageStatusDev = async (req, res) => {
-  try {
-    // const { Message } = require("../src/models/message");
-    const doc = await Message.findById(req.params.id).lean();
-    if (!doc) return res.status(404).json({ ok: false, error: "Not found" });
+exports.getThreadsById = async (req, res) => {
+  const base = await Message.findById(req.params.id).lean();
+  if (!base) return res.status(404).json({ error: "not_found" });
 
-    res.json({
-      ok: true,
-      id: doc._id,
-      status: doc.status,
-      channel: doc.channel,
-      module: doc.module,
-      type: doc.type,
-      createdAt: doc.createdAt,
-      deliveredAt: doc.deliveredAt || null,
-      readAt: doc.readAt || null,
-    });
-  } catch (e) {
-    res.status(400).json({ ok: false, error: e.message });
-  }
+  const threadRootId = base.threadId || base._id;
+  const messages = await Message.find({
+    $or: [{ _id: threadRootId }, { threadId: threadRootId }],
+  })
+    .sort({ createdAt: 1 })
+    .lean();
+
+  res.json({ threadRootId, count: messages.length, messages });
 };
 
-// POST /notification/dev/create-message (זמני)
-exports.createMessageDev = async (req, res) => {
-  try {
-    const doc = await Message.create({
-      direction: "outgoing",
-      channel: "email",
-      module: "users",
-      type: "reminder_user_session",
-      userCode: "user_42",
-      toEmails: ["test@example.com"],
-      title: "תזכורת",
-      content: "פגישה מחר ב-10:00",
+exports.getEnums = async (_req, res) => {
+  const tpls = await template
+    .find({}, "key module type typeCode channel")
+    .lean();
+
+  // types = נגזר מהתבניות; מפתח ייחודי לפי module+code כדי למנוע כפילויות
+  const types = [];
+  const seen = new Set();
+
+  for (const t of tpls) {
+    if (!t.module) continue; // חייב מודול
+
+    const code = t.typeCode || t.key; // קוד סוג הודעה
+    const label = t.type || t.key; //טקסט לתצוגה
+    const uniq = `${t.module}:${code}`;
+    if (seen.has(uniq)) continue;
+    seen.add(uniq);
+
+    types.push({
+      code,
+      label,
+      module: t.module,
+      templateKey: t.key, // כדי שה-UI ידע לאיזו תבנית לרנדר
+      channel: t.channel || "email",
     });
-    res.json({ id: doc._id });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: e.message });
   }
+
+  // modules = כל המודולים שמופיעים בפועל בתבניות; אם אין בכלל—תחזירו fallback
+  const modulesFromTpls = Array.from(new Set(tpls.map((t) => t.module))).filter(
+    Boolean
+  );
+  const modules = modulesFromTpls.length
+    ? modulesFromTpls
+    : ["therapists", "users", "video_calls", "group_calls", "site"];
+
+  res.json({
+    modules,
+    channels: ["email", "sms", "in_app"], // קבועים/מנוהלים אחרת – לבחירתך
+    types,
+  });
 };
 
-// POST /notification/_demo/status (זמני)
-exports.demoStatus = (req, res) => {
-  const gw = req.app.get("gateway"); //take from app
-  if (gw && typeof gw.notifyStatus == "function") {
-    const { messageId, status } = req.body || {};
-    gw.notifyStatus(messageId || "demo-id", status || "queued");
-  }
+exports.getTemplates = async (_req, res) => {
+  const list = await template.find().sort({ updatedAt: -1 }).lean();
+  res.json(list);
+};
+
+exports.postTemplates = async (req, res) => {
+  const { key, title, body, channel, module, type, typeCode } = req.body;
+  if (!key || !title || !body)
+    return res.status(400).json({ error: "missing fields" });
+  const doc = await template.findOneAndUpdate(
+    { key },
+    { key, title, body, channel, module, type, typeCode },
+    { upsert: true, new: true }
+  );
+  res.status(201).json(doc);
+};
+//////////
+
+exports.putTemplates = async (req, res) => {
+  const doc = await template.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+  });
+  if (!doc) return res.status(404).json({ error: "not_found" });
+  res.json(doc);
+};
+
+exports.deleteTemplates = async (req, res) => {
+  await template.findByIdAndDelete(req.params.id);
   res.json({ ok: true });
 };
 
-// GET /notification/health
-exports.health = (req, res) => {
+exports.postTemplatesRender = async (req, res) => {
+  const { templateKey, payload = {} } = req.body;
+  const t = await template.findOne({ key: templateKey });
+  if (!t) return res.status(404).json({ error: "template_not_found" });
+
+  const compile = (s) => Handlebars.compile(s || "");
+  const title = compile(t.title)(payload);
+  const bodyHtml = compile(t.body)(payload);
+
+  res.json({ title, bodyHtml });
+};
+//////////////
+
+exports.getStatusById = async (req, res) => {
+  const msg = await Message.findById(req.params.id).lean();
+  if (!msg) return res.status(404).json({ error: "not_found" });
   res.json({
-    ok: true,
-    service: "notification-center",
-    time: new Date().toISOString(),
+    id: msg._id,
+    shortId: msg.shortId,
+    status: msg.status,
+    attempts: msg.attempts,
+    lastError: msg.lastError || null,
+    createdAt: msg.createdAt,
+    updatedAt: msg.updatedAt,
+    sendAt: msg.sendAt || null,
   });
 };
 
-//הוספנו ראוט קריאה בלבד שמחזיר את כל ה־Enums ללקוח בפורמט JSON.
-// מטרתו לאפשר ל־Frontend למשוך אוטומטית את הערכים החוקיים במקום לקודד אותם ידנית.
-// כך, אם בעתיד מתווסף סוג הודעה או מודול חדש – ה־UI מתעדכן אוטומטית ללא שינוי קוד.
-exports.helpRouter = (req, res) => {
+exports.getStatusByShortId = async (req, res) => {
+  const msg = await Message.findOne({ shortId: req.params.shortId }).lean();
+  if (!msg) return res.status(404).json({ error: "not_found" });
   res.json({
-    ok: true,
-    enums: {
-      Direction: enums.Direction,
-      Channel: enums.Channel,
-      ModuleCode: enums.ModuleCode,
-      MessageKinds: enums.MessageKinds,
-      TypesByModule: enums.TypesByModule,
-    },
+    id: msg._id,
+    shortId: msg.shortId,
+    status: msg.status,
+    attempts: msg.attempts,
+    lastError: msg.lastError || null,
+    createdAt: msg.createdAt,
+    updatedAt: msg.updatedAt,
+    sendAt: msg.sendAt || null,
   });
 };
 
-// ====== Templates: preview ======
-// POST /notification/meta/templates/render  { channel, templateId, payload, title? }
-exports.renderTemplate = (req, res) => {
-  try {
-    const { templateId, payload = {}, title } = req.body || {};
-    if (!templateId)
-      return res
-        .status(400)
-        .json({ ok: false, error: "templateId is required" });
-    const tpl = TEMPLATES.find((t) => t.id === templateId);
-    if (!tpl)
-      return res.status(404).json({ ok: false, error: "template not found" });
-
-    // ולידציית requiredFields פשוטה (נתמכים key מקונן באמצעות a.b.c? כאן נשאיר פלט)
-    if (Array.isArray(tpl.requiredFields) && tpl.requiredFields.length) {
-      const missing = tpl.requiredFields.filter((k) => payload[k] == null);
-      if (missing.length) {
-        return res.status(400).json({
-          ok: false,
-          error: `Missing payload fields: ${missing.join(", ")}`,
-        });
-      }
-    }
-
-    const rendered = tpl.render({ title, payload });
-    res.json({ ok: true, ...rendered });
-  } catch (e) {
-    res.status(400).json({ ok: false, error: e.message });
-  }
-};
-
-// ===== In-memory templates registry (אפשר להחליף לקריאה מ-DB בהמשך) =====
-const TEMPLATES = [
-  {
-    id: "email.session_reminder.v1",
-    name: "תזכורת פגישה - מייל",
-    channel: "email",
-    module: "users",
-    type: "session_reminder",
-    requiredFields: ["firstName", "when", "zoomUrl"],
-    examplePayload: {
-      firstName: "דנה",
-      when: "מחר 10:00",
-      zoomUrl: "https://...",
-    },
-    // renderer: פונקציה פשוטה; אפשר להחליף ל-handlebars, וכו'
-    render: ({ title, payload }) => ({
-      subject: title || "תזכורת פגישה",
-      html: `<h2>שלום ${payload.firstName || ""}</h2><p>תזכורת לפגישה: ${
-        payload.when || ""
-      }</p><p><a href="${payload.zoomUrl || "#"}">קישור</a></p>`,
-      text: `שלום ${payload.firstName || ""}\nתזכורת לפגישה: ${
-        payload.when || ""
-      }\n${payload.zoomUrl || ""}`,
-    }),
-  },
-  {
-    id: "push.session_reminder.v1",
-    name: "תזכורת פגישה - Push",
-    channel: "push",
-    module: "users",
-    type: "session_reminder",
-    requiredFields: ["firstName", "when"],
-    examplePayload: { firstName: "דוד", when: "היום 16:00" },
-    render: ({ title, payload }) => ({
-      text: `${title || "תזכורת"}: שלום ${payload.firstName || ""}, הפגישה ${
-        payload.when || ""
-      }`,
-    }),
-  },
-];
-
-// ====== ENUMS:רשמי======
-exports.getEnums = (req, res) => {
-  res.json({
-    ok: true,
-    enums: {
-      Direction: enums.Direction,
-      Channel: enums.Channel,
-      ModuleCode: enums.ModuleCode,
-      MessageKinds: enums.MessageKinds,
-      TypesByModule: enums.TypesByModule,
-    },
-  });
-};
-
-// ====== Templates: list ======
-// GET /notification/meta/templates?channel=&module=&type=
-exports.listTemplates = (req, res) => {
-  const { channel, module, type } = req.query || {};
-  const out = TEMPLATES.filter(
-    (t) =>
-      (!channel || t.channel === String(channel)) &&
-      (!module || t.module === String(module)) &&
-      (!type || t.type === String(type))
-  ).map((t) => ({
-    id: t.id,
-    name: t.name,
-    channel: t.channel,
-    module: t.module,
-    type: t.type,
-    requiredFields: t.requiredFields || [],
-    examplePayload: t.examplePayload || {},
-  }));
-  res.json(out);
-};
-
-// ====== CANCEL (פשוט: סימון כ-archived אם טרם נשלח) ======
-exports.cancelMessage = async (req, res) => {
-  try {
-    const doc = await Message.findById(req.params.id);
-    if (!doc) return res.status(404).json({ ok: false, error: "Not found" });
-    // לוגיקה עסקית: אם כבר נשלח/נכשל – אפשר להחליט מה מותר. כאן נסמן archived תמיד.
-    doc.status = "archived";
-    await doc.save();
-    res.json({ ok: true, id: doc._id, status: doc.status });
-  } catch (e) {
-    res.status(400).json({ ok: false, error: e.message });
-  }
-};
-
-// ====== ARCHIVE ======
-exports.archiveMessage = async (req, res) => {
-  try {
-    const doc = await Message.findByIdAndUpdate(
-      req.params.id,
-      { $set: { status: "archived" } },
-      { new: true }
-    ).lean();
-    if (!doc) return res.status(404).json({ ok: false, error: "Not found" });
-    res.json({ ok: true, id: doc._id, status: doc.status });
-  } catch (e) {
-    res.status(400).json({ ok: false, error: e.message });
-  }
-};
-
-// ====== RESEND ======
-exports.resendMessage = async (req, res) => {
-  try {
-    const orig = await Message.findById(req.params.id).lean();
-    if (!orig) return res.status(404).json({ ok: false, error: "Not found" });
-
-    // יוצר מסמך חדש (clone) עם status=queued ומכניס לתור
-    const clone = await Message.create({
-      createdBy: orig.createdBy || "system",
-      therapistCode: orig.therapistCode,
-      userCode: orig.userCode,
-      direction: "outgoing",
-      channel: orig.channel,
-      module: orig.module,
-      type: orig.type,
-      sender: orig.sender || "noreply@mentalica.com",
-      toEmails: orig.toEmails,
-      toPhones: orig.toPhones,
-      recipients: orig.recipients,
-      title: orig.title,
-      content: orig.content,
-      templateId: orig.templateId,
-      payload: orig.payload,
-      status: "queued",
-      priority: orig.priority || "normal",
-      meta: { ...orig.meta, resentFrom: String(orig._id) },
-    });
-
-    const enq = await enqueueNotification(
-      {
-        messageId: clone._id.toString(),
-        channel: clone.channel,
-        type: clone.type,
-        toEmails: clone.toEmails,
-        toPhones: clone.toPhones,
-        payload: clone.payload,
-        templateId: clone.templateId,
-      },
-      { delay: 0, attempts: 3, backoff: { type: "exponential", delay: 3000 } }
-    );
-
-    res.json({
-      ok: true,
-      id: clone._id,
-      enqueued: enq.enqueued,
-      jobId: enq.jobId || null,
-    });
-  } catch (e) {
-    res.status(400).json({ ok: false, error: e.message });
-  }
+exports.getTemplatesByKey = async (req, res) => {
+  const t = await template.findOne({ key: req.params.key }).lean();
+  if (!t) return res.status(404).json({ error: "not_found" });
+  res.json(t);
 };

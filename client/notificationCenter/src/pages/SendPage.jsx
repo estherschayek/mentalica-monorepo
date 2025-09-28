@@ -1,716 +1,511 @@
-// ===============================
-// File: src/pages/SendPage.jsx
-// מסך "שליחת הודעה" – enums + Templates + Locked Fields + Preview + E.164
-// ===============================
-import { useMemo, useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  createMessage,
+  getEnums,
+  getTemplateByKey,
+  getTemplates,
+  renderTemplate,
+} from "../lib/api";
 
-const API_BASE =
-  import.meta.env.VITE_API_BASE || "http://localhost:3000/notification";
-
-// ולידציות בסיסיות
-const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const strictE164Re = /^\+[1-9]\d{7,14}$/;
+const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Fallbacks אם השרת לא מחזיר enums/תבניות
-const FALLBACK_MODULES = ["users", "therapists", "video", "groups", "site"];
-const FALLBACK_TYPES_BY_MODULE = {
-  users: [
-    "user_register_confirm",
-    "user_login_verify",
-    "request_therapist",
-    "therapist_approved",
-    "therapist_rejected",
-    "session_reminder",
-    "feedback_request",
-    "group_invite",
-    "group_reminder",
-  ],
-  therapists: [
-    "therapist_register_confirm",
-    "therapist_login_verify",
-    "user_request_received",
-    "user_request_rejected",
-    "user_request_approved",
-    "session_confirm",
-    "session_reminder",
-    "feedback_request",
-  ],
-  video: [
-    "session_invite",
-    "session_reschedule",
-    "session_cancel",
-    "group_session_invite",
-    "group_session_reminder",
-  ],
-  groups: [
-    "group_invite",
-    "group_confirm",
-    "group_cancel",
-    "group_feedback_request",
-  ],
-  site: [
-    "contact_from_user",
-    "site_to_user",
-    "site_to_therapist",
-    "security_alert",
-  ],
-};
-const FALLBACK_TEMPLATES = [
+const FALLBACK_MODULES = [
+  "therapists",
+  "users",
+  "video_calls",
+  "group_calls",
+  "site",
+];
+const FALLBACK_TYPES = [
   {
-    id: "email.session_reminder.v1",
-    name: "מייל - תזכורת פגישה",
-    channel: "email",
+    code: "user_register_confirm",
+    label: "אישור רישום משתמש",
     module: "users",
-    type: "session_reminder",
-    requiredFields: ["firstName", "when", "zoomUrl"],
-    examplePayload: {
-      firstName: "",
-      when: "",
-      zoomUrl: "",
-    },
   },
+  {
+    code: "therapist_register_confirm",
+    label: "אישור רישום מטפל",
+    module: "therapists",
+  },
+  {
+    code: "video_session_reminder",
+    label: "תזכורת לשיחת וידאו",
+    module: "video_calls",
+  },
+  {
+    code: "group_session_invite",
+    label: "זימון לשיחה קבוצתית",
+    module: "group_calls",
+  },
+  { code: "site_to_user", label: "הודעה מהאתר למשתמש", module: "site" },
 ];
 
-export default function SendPage() {
-  // מצב טופס למשתמש – שדות מערכת/שיוך לא מוצגים (מתמלאים בצד שרת)
-  const [form, setForm] = useState({
-    channel: "email", // email | sms | push | inapp
-    module: "users",
-    type: "",
-
-    // נמענים
-    toEmails: "test@example.com",
-    toPhones: "",
-    recipients: "",
-
-    // תוכן
-    useTemplate: false,
-    title: "בדיקת הודעה",
-    content: "",
-    templateId: "",
-
-    // תזמון/תור
-    sendAt: "",
-    backoffMs: 3000,
-    priority: "normal", // low | normal | high
+export default function SendMessage() {
+  const [enums, setEnums] = useState({
+    modules: FALLBACK_MODULES,
+    channels: ["email", "sms", "in_app"],
+    types: FALLBACK_TYPES,
   });
 
-  // UI/מצב
-  const [error, setError] = useState(null);
+  const [form, setForm] = useState({
+    module: "users",
+    typeCode: "user_register_confirm",
+    type: "register",
+    channel: "email",
+    targetEmail: "",
+    therapistCode: "",
+    userCode: "",
+    sendAt: "",
+    templateKey: "therapist_register_confirm",
+    payload: { phoneE164: "" },
+
+    // עבור שרשור/הודעות קשורות
+    threadId: "",
+    relatedIdsCsv: "", // טקסט, נפרק למערך לפני שליחה
+  });
+  const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  // enums & templates
-  const [modules, setModules] = useState(FALLBACK_MODULES);
-  const [typesByModule, setTypesByModule] = useState(FALLBACK_TYPES_BY_MODULE);
-  const [enumsLoaded, setEnumsLoaded] = useState(false);
-
+  const [error, setError] = useState("");
+  const [tplFields, setTplFields] = useState([]); // ['userName','sessionDate', ...]
+  const [tplLoading, setTplLoading] = useState(false);
   const [templates, setTemplates] = useState([]);
-  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [payloadKeys, setPayloadKeys] = useState([]);
+  const [preview, setPreview] = useState(null);
+  const [pbusy, setPbusy] = useState(false);
+  const [perror, setPerror] = useState("");
 
+  function extractPlaceholders(str) {
+    const re = /{{\s*([a-zA-Z0-9_]+)\s*}}/g;
+    const set = new Set();
+    let m;
+    while ((m = re.exec(str))) set.add(m[1]);
+    return [...set];
+  }
 
-  // כאן נשמור את ערכי השדות הנדרשים של התבנית (ה”נעולים”)
-  const [payloadValues, setPayloadValues] = useState({});
-
-  const [missingRequired, setMissingRequired] = useState([]);
-
-
-  // טעינת enums (עם Fallback)
   useEffect(() => {
-    let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/meta/enums`);
-        if (!res.ok) throw new Error("bad enums");
-        const json = await res.json();
-        const m = json?.enums?.ModuleCode;
-        const map = json?.enums?.TypesByModule;
-        if (
-          !cancelled &&
-          Array.isArray(m) &&
-          m.length &&
-          map &&
-          typeof map === "object"
-        ) {
-          setModules(m);
-          setTypesByModule(map);
-        }
-      } catch {
-        // נשאר עם Fallbacks
-      } finally {
-        if (!cancelled) setEnumsLoaded(true);
+        setEnums(await getEnums());
+      } catch (e) {
+        console.warn("enums fallback", e);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
-  // אופציות type לפי module
-  const typeOptions = useMemo(
-    () => typesByModule[form.module] ?? [],
-    [typesByModule, form.module]
-  );
-
-  // ודא שתמיד יש type חוקי
+  //עבור טעינת תבנית
   useEffect(() => {
-    if (!typeOptions.includes(form.type)) {
-      setForm((f) => ({ ...f, type: typeOptions[0] || "" }));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typeOptions.join("|")]);
+    (async () => setTemplates(await getTemplates()))();
+  }, []);
 
-  // טעינת Templates לפי channel/module/type
+  //כדי שהשדות ב“נתוני תבנית” יתעדכנו לפי הבחירה:
   useEffect(() => {
-    let cancel = false;
+    const t = templates.find((x) => x.key === form.templateKey);
+    if (!t) return;
+    const keys = extractPlaceholders(`${t.title || ""} ${t.body || ""}`);
+    // את יכולה לאתחל/לעדכן form.payload לפי keys:
+    setForm((prev) => ({
+      ...prev,
+      payload: Object.fromEntries(
+        keys.map((k) => [k, prev.payload?.[k] || ""])
+      ),
+    }));
+  }, [templates, form.templateKey]);
+
+  useEffect(() => {
     (async () => {
-      if (!form.useTemplate) {
-        setTemplates([]);
-        setPayloadValues({});
+      if (!form.templateKey) {
+        setTplFields([]);
         return;
       }
-      setTemplatesLoading(true);
       try {
-        const q = new URLSearchParams({
-          channel: form.channel,
-          module: form.module,
-          type: form.type,
-        }).toString();
-        const res = await fetch(`${API_BASE}/meta/templates?${q}`);
-        if (!res.ok) throw new Error();
-        const list = await res.json();
-        if (!cancel) setTemplates(Array.isArray(list) ? list : []);
-      } catch {
-        if (!cancel) {
-          setTemplates(
-            FALLBACK_TEMPLATES.filter(
-              (t) =>
-                t.channel === form.channel &&
-                t.module === form.module &&
-                t.type === form.type
-            )
-          );
+        setTplLoading(true);
+        const tpl = await getTemplateByKey(form.templateKey);
+        if (!tpl) {
+          setTplFields([]);
+          return;
         }
+        const fields = [
+          ...extractFieldsFromHandlebars(tpl.title),
+          ...extractFieldsFromHandlebars(tpl.body),
+        ];
+        // איחוד ושמירה
+        setTplFields(Array.from(new Set(fields)));
+      } catch (e) {
+        console.warn("load template failed", e);
+        setTplFields([]);
       } finally {
-        if (!cancel) setTemplatesLoading(false);
+        setTplLoading(false);
       }
     })();
-    return () => {
-      cancel = true;
-    };
-  }, [form.useTemplate, form.channel, form.module, form.type]);
+  }, [form.templateKey]);
 
-  // ודא templateId חוקי כשמתחלפות תבניות + אפס/קבע דוגמה ל־payloadValues
+  //נבחר את רשימת הסוגים לפי המודול שנבחר
+  const typesForModule = useMemo(
+    () => enums.types.filter((t) => t.module === form.module),
+    [enums.types, form.module]
+  );
+
   useEffect(() => {
-    if (!form.useTemplate) return;
-    const ids = templates.map((t) => t.id);
-    const first = ids[0] || "";
-    setForm((f) => ({
-      ...f,
-      templateId: ids.includes(f.templateId) ? f.templateId : first,
+    if (!typesForModule.length) {
+      // אין תבניות למודול – איפוס מלא
+      setForm((prev) => ({
+        ...prev,
+        typeCode: next.code,
+        type: next.label,
+        templateKey: next.templateKey,
+        channel: next.channel || prev.channel,
+        payload: {}, //איפוס
+      }));
+      setPayloadKeys([]);
+      return;
+    }
+    const next = typesForModule[0]; // ברירת מחדל הראשונה
+    setForm((prev) => ({
+      ...prev,
+      typeCode: next.code,
+      type: next.label,
+      templateKey: next.templateKey,
+      channel: next.channel || prev.channel,
+      payload: {},
     }));
+  }, [form.module, typesForModule.length]); // ← מתרענן בכל מעבר מודול
 
-    // אם יש examplePayload לתבנית הנבחרת – נטען אותו כברירת מחדל
-    const tpl = templates.find(
-      (t) => t.id === (ids.includes(form.templateId) ? form.templateId : first)
-    );
-    setPayloadValues(tpl?.examplePayload ? { ...tpl.examplePayload } : {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [templates.map((t) => t.id).join("|"), form.useTemplate]);
-
-  // flags להצגה
-  const showEmail = form.channel === "email";
-  const showSMS = form.channel === "sms";
-  const showPushApp = form.channel === "push" || form.channel === "inapp";
-  const showTitle =
-    form.channel === "email" ||
-    form.channel === "push" ||
-    form.channel === "inapp";
-
-  // ולידציות + requiredFields מתבנית (ללא JSON חופשי)
-  const canSubmit = useMemo(() => {
-    const emails = splitList(form.toEmails);
-    const phones = splitList(form.toPhones)
-      .map(normalizePhoneToE164)
-      .filter(Boolean);
-    const recips = splitList(form.recipients);
-
-    const hasContent = !!form.content.trim();
-    const hasTemplate = !!form.templateId.trim();
-    const contentOrTpl = form.useTemplate ? hasTemplate : hasContent;
-
-    if (!typeOptions.includes(form.type)) return false;
-
-    if (showEmail) {
-      if (!emails.length || !emails.every((e) => emailRe.test(e))) return false;
-      if (!contentOrTpl) return false;
-    }
-    if (showSMS) {
-      if (!phones.length || !phones.every((p) => strictE164Re.test(p)))
-        return false;
-      if (!hasContent) return false; // SMS דורש content
-    }
-    if (showPushApp) {
-      if (!recips.length) return false;
-      if (!contentOrTpl) return false;
-    }
-
-    // אם בתבנית – בדוק requiredFields מול payloadValues (לא JSON טקסטואלי)
-    if (form.useTemplate) {
-      const tpl = templates.find((t) => t.id === form.templateId);
-      if (tpl?.requiredFields?.length) {
-        const miss = tpl.requiredFields.filter(
-          (k) => !hasPathValue(payloadValues, k)
-        );
-        setMissingRequired(miss); //נשמור להצגה 
-        if (miss.length) return false; //חוסם שליחה
-      }else{
-        setMissingRequired([]);
-      }
-    }else{
-      setMissingRequired([]);
-    }
-
-    return true;
-  }, [
-    form,
-    showEmail,
-    showSMS,
-    showPushApp,
-    typeOptions,
-    templates,
-    payloadValues,
-  ]);
-
-  // שינויי קלט
   function onChange(e) {
-    const { name, value, type, checked } = e.target;
-    setForm((f) => ({ ...f, [name]: type === "checkbox" ? checked : value }));
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
   }
 
-  // Preview
-  async function onPreview() {
-    setError(null);
-    try {
-      if (form.useTemplate && form.templateId) {
-        const body = {
-          channel: form.channel,
-          templateId: form.templateId,
-          payload: payloadValues, // כאן – הערכים ה"נעולים"
-          title: showTitle ? form.title || undefined : undefined,
-        };
-        const res = await fetch(`${API_BASE}/meta/templates/render`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || "Preview failed");
-        alertPreview(data.html || data.text || JSON.stringify(data));
-      } else {
-        if (!form.content.trim()) throw new Error("אין תוכן להצגה");
-        alertPreview(form.content.trim());
-      }
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
-  // שליחה
   async function onSubmit(e) {
     e.preventDefault();
-    setError(null);
+    setBusy(true);
+    setError("");
     setResult(null);
-    setLoading(true);
     try {
-      // delayMs מסendAt
-      let delayMs;
-      if (form.sendAt) {
-        const dt = new Date(form.sendAt).getTime();
-        delayMs = Math.max(0, dt - Date.now());
+      if (form.channel === "email" && !emailRe.test(form.targetEmail))
+        throw new Error("האימייל יעד אינו תקין");
+      if (
+        form.channel === "sms" &&
+        !strictE164Re.test(form.payload.phoneE164 || "")
+      )
+        throw new Error("מספר טלפון חייב להיות בפורמט E.164");
+      // לפני createMessage(payload) ב-onSubmit – ניקוי/המרה:
+      const payload = { ...form };
+
+      // relatedIds
+      if (payload.relatedIdsCsv) {
+        payload.relatedIds = payload.relatedIdsCsv
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+      delete payload.relatedIdsCsv;
+
+      // if (payload.payloadJson) {
+      //   let parsed;
+      //   try {
+      //     parsed = JSON.parse(payload.payloadJson);
+      //   } catch {
+      //     throw new Error("payload JSON לא תקין");
+      //   }
+      //   // מיזוג עם payload קיים (למשל phoneE164), בלי לדרוס
+      //   payload.payload = { ...(payload.payload || {}), ...parsed };
+      //   delete payload.payloadJson;
+      // }
+
+      // ניקוי payload ריק (רשות)
+      if (
+        payload.payload &&
+        typeof payload.payload === "object" &&
+        Object.keys(payload.payload).length === 0
+      ) {
+        delete payload.payload;
       }
 
-      const toEmails = showEmail ? splitList(form.toEmails) : undefined;
-      const toPhones = showSMS
-        ? splitList(form.toPhones).map(normalizePhoneToE164).filter(Boolean)
-        : undefined;
-      const recipients = showPushApp ? splitList(form.recipients) : undefined;
+      // sendAt ל-ISO או להסרה
+      if (payload.sendAt) {
+        const dt =
+          payload.sendAt.length === 16
+            ? payload.sendAt + ":00"
+            : payload.sendAt;
+        payload.sendAt = new Date(dt).toISOString();
+      } else {
+        delete payload.sendAt;
+      }
 
-      const payload = {
-        createdBy: "system",
-        direction: "outgoing",
-        channel: form.channel,
-        module: form.module,
-        type: form.type,
-
-        toEmails,
-        toPhones,
-        recipients,
-
-        title: showTitle && form.title.trim() ? form.title.trim() : undefined,
-        content:
-          !form.useTemplate && form.content.trim()
-            ? form.content.trim()
-            : undefined,
-        templateId:
-          form.useTemplate && form.templateId.trim()
-            ? form.templateId.trim()
-            : undefined,
-        // אם תבנית – שולחים את payloadValues; אחרת אין payload (או שתוסיפי שדה נפרד אם תרצי)
-        payload: form.useTemplate ? payloadValues : undefined,
-
-        delayMs: typeof delayMs === "number" ? delayMs : undefined,
-        backoffMs: form.backoffMs !== "" ? Number(form.backoffMs) : undefined,
-        priority: form.priority || "normal",
-      };
-      Object.keys(payload).forEach(
-        (k) => payload[k] === undefined && delete payload[k]
-      );
-
-      const res = await fetch(`${API_BASE}/notifications`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      // אם אינם נדרשים – למחוק:
+      [
+        "targetEmail",
+        "templateKey",
+        "therapistCode",
+        "userCode",
+        "threadId",
+      ].forEach((k) => {
+        if (!payload[k]) delete payload[k];
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `Server ${res.status}`);
+      if (payload.channel !== "email") delete payload.targetEmail;
 
-      setResult(data); // { ok, id, enqueued, jobId }
+      const res = await createMessage(payload);
+      setResult(res);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || String(err));
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   }
 
-  // UI
+  async function onPreview() {
+    try {
+      setPbusy(true);
+      setPerror("");
+      setPreview(null);
+      if (!form.templateKey) throw new Error("אין templateKey");
+      // שולחת רק templateKey + payload
+      const res = await renderTemplate(form.templateKey, form.payload || {});
+      setPreview(res); // {title, bodyHtml}
+    } catch (e) {
+      setPerror(e.message || String(e));
+    } finally {
+      setPbusy(false);
+    }
+  }
+
+  function extractFieldsFromHandlebars(str) {
+    if (!str) return [];
+    const re = /{{\s*([#\/>]|else)?\s*([\w.]+)(?:\s+[^}]*)?}}/g;
+    const out = new Set();
+    let m;
+    while ((m = re.exec(str))) {
+      const prefix = m[1];
+      const name = m[2];
+      if (prefix || name === "else") continue; // דלגי על #if/#each/else וכד'
+      // ניקוי עזר/מסלול לא לגיטימי
+      if (!/^[A-Za-z0-9_.]+$/.test(name)) continue;
+      out.add(name);
+    }
+    return Array.from(out);
+  }
+
+  function getDeep(obj, path) {
+    return (path || "")
+      .split(".")
+      .reduce((o, k) => (o && o[k] != null ? o[k] : ""), obj);
+  }
+  function setDeep(obj, path, val) {
+    const parts = (path || "").split(".");
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const k = parts[i];
+      if (typeof cur[k] !== "object" || cur[k] === null) cur[k] = {};
+      cur = cur[k];
+    }
+    cur[parts[parts.length - 1]] = val;
+  }
+
   return (
-    <div className="card">
-      <h3 style={{ marginTop: 0 }}>שליחת הודעה</h3>
-
-      {!enumsLoaded && (
-        <div className="alert" style={{ marginBottom: 12 }}>
-          טוען אפשרויות… (Modules & Types)
-        </div>
-      )}
-
+    <div style={{ maxWidth: 780, margin: "24px auto", padding: 16 }}>
+      <h2>שליחת הודעה</h2>
       <form onSubmit={onSubmit}>
-        {/* בסיס */}
-        <fieldset style={{ marginBottom: 16 }}>
-          <legend>בסיס</legend>
-          <div className="row cols-3">
-            <label>
-              Channel
-              <select name="channel" value={form.channel} onChange={onChange}>
-                <option value="email">email</option>
-                <option value="sms">sms</option>
-                <option value="push">push</option>
-                <option value="inapp">inapp</option>
-              </select>
-            </label>
-
-            <label>
-              Module
-              <select name="module" value={form.module} onChange={onChange}>
-                {modules.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Type
-              <select
-                name="type"
-                value={form.type}
-                onChange={onChange}
-                disabled={!typeOptions.length}
-              >
-                {typeOptions.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="row cols-3">
-            <label>
-              Priority
-              <select name="priority" value={form.priority} onChange={onChange}>
-                <option>low</option>
-                <option>normal</option>
-                <option>high</option>
-              </select>
-            </label>
-          </div>
-        </fieldset>
-
-        {/* נמענים */}
-        <fieldset style={{ marginBottom: 16 }}>
-          <legend>נמענים</legend>
-          {showEmail && (
-            <label>
-              To Emails (מופרד בפסיקים)
-              <input
-                name="toEmails"
-                value={form.toEmails}
-                onChange={onChange}
-                placeholder="user@example.com, other@site.com"
-              />
-            </label>
-          )}
-          {showSMS && (
-            <label>
-              To Phones (מופרד בפסיקים)
-              <input
-                name="toPhones"
-                value={form.toPhones}
-                onChange={onChange}
-                placeholder="050..., +9725..."
-              />
-              <small style={{ display: "block", opacity: 0.7 }}>
-                יומר אוטומטית ל-E.164 (053-… ⇒ +97253-…)
-              </small>
-            </label>
-          )}
-          {showPushApp && (
-            <label>
-              Recipients (IDs, מופרד בפסיקים)
-              <input
-                name="recipients"
-                value={form.recipients}
-                onChange={onChange}
-                placeholder="user_42, user_99"
-              />
-            </label>
-          )}
-        </fieldset>
-
-        {/* תוכן/תבנית */}
-        <fieldset style={{ marginBottom: 16 }}>
-          <legend>תוכן</legend>
-
-          <label
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              marginBottom: 8,
+        <div>
+          <label>מודול: </label>
+          <select name="module" value={form.module} onChange={onChange}>
+            {enums.modules.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label>סוג הודעה: </label>
+          <select
+            name="typeCode"
+            value={form.typeCode}
+            onChange={(e) => {
+              const next = typesForModule.find(
+                (t) => t.code === e.target.value
+              );
+              setForm((prev) => ({
+                ...prev,
+                typeCode: next.code,
+                type: next.label,
+                templateKey: next.templateKey,
+                channel: next.channel || prev.channel,
+                payload: {}, // איפוס כדי שלא יישמרו ערכים ישנים
+              }));
             }}
           >
+            {typesForModule.length === 0 ? (
+              <option value="" disabled>
+                אין סוגים למודול זה
+              </option>
+            ) : (
+              typesForModule.map((t) => (
+                <option key={`${t.module}:${t.code}`} value={t.code}>
+                  {t.label}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+        <div>
+          <label>ערוץ: </label>
+          <select name="channel" value={form.channel} onChange={onChange}>
+            {enums.channels.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+        {form.channel === "email" && (
+          <div>
+            <label>אימייל יעד: </label>
             <input
-              type="checkbox"
-              name="useTemplate"
-              checked={form.useTemplate}
+              name="targetEmail"
+              value={form.targetEmail}
               onChange={onChange}
+              placeholder="user@example.com"
             />
-            שימוש בתבנית (Template)
-          </label>
-
-          {showTitle && (
-            <label>
-              Title
-              <input name="title" value={form.title} onChange={onChange} />
-            </label>
-          )}
-
-          {!form.useTemplate && (
-            <label>
-              Content
-              <textarea
-                name="content"
-                value={form.content}
-                onChange={onChange}
-              />
-            </label>
-          )}
-
-          {form.useTemplate && (
-            <>
-              <label>
-                Template
-                <select
-                  name="templateId"
-                  value={form.templateId}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setForm((f) => ({ ...f, templateId: val }));
-                    const tpl = templates.find((t) => t.id === val);
-                    setPayloadValues(
-                      tpl?.examplePayload ? { ...tpl.examplePayload } : {}
-                    );
-                  }}
-                  disabled={templatesLoading || !templates.length}
-                >
-                  {templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name || t.id}
-                    </option>
-                  ))}
-                </select>
-                {templatesLoading && (
-                  <small style={{ marginInlineStart: 8 }}>טוען…</small>
-                )}
-              </label>
-
-              {/* שדות חובה - “נעולים” לפי שמות התבנית */}
-              {(() => {
-                const tpl = templates.find((t) => t.id === form.templateId);
-                if (!tpl) return null;
-                return (
-                  <div style={{ marginTop: 8 }}>
-                    <div style={{ marginBottom: 6 }}>
-                      <small>שדות נדרשים:</small>{" "}
-                      {tpl.requiredFields?.length ? (
-                        tpl.requiredFields.map((f) => (
-                          <code key={f} style={{ marginInlineEnd: 6 }}>
-                            {f}
-                          </code>
-                        ))
-                      ) : (
-                        <small>(אין דרישות ספציפיות)</small>
-                      )}
-                    </div>
-
-                    {tpl.requiredFields?.map((f) => (
-                      <label key={f} style={{ display: "block" }}>
-                        {f}
-                        <input
-                          value={payloadValues[f] ?? ""}
-                          onChange={(e) =>
-                            setPayloadValues((prev) => ({
-                              ...prev,
-                              [f]: e.target.value,
-                            }))
-                          }
-                          placeholder={tpl.examplePayload?.[f] ?? ""}
-                        />
-                      </label>
-                    ))}
-
-                    {/* תצוגה מקדימה READONLY של ה־JSON שנשלח */}
-                    <label style={{ marginTop: 10, display: "block" }}>
-                      Payload (Preview)
-                      <textarea
-                        readOnly
-                        value={JSON.stringify(payloadValues, null, 2)}
-                        style={{ fontFamily: "monospace" }}
-                      />
-                    </label>
-
-                    {tpl.examplePayload && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPayloadValues({ ...tpl.examplePayload })
-                        }
-                        style={{ marginTop: 6 }}
-                      >
-                        מלא דוגמה
-                      </button>
-                    )}
-                  </div>
-                );
-              })()}
-            </>
-          )}
-
-          <div style={{ marginTop: 8 }}>
-            <button type="button" onClick={onPreview}>
-              תצוגה מקדימה
-            </button>
-          </div>
-        </fieldset>
-
-        {/* תזמון ותור */}
-        <fieldset style={{ marginBottom: 16 }}>
-          <legend>תזמון</legend>
-          <div className="row cols-2">
-            <label>
-              Send At (אופציונלי)
-              <input
-                type="datetime-local"
-                name="sendAt"
-                value={form.sendAt}
-                onChange={onChange}
-                dir="ltr"
-              />
-            </label>
-            <label>
-              Backoff (ms)
-              <input
-                type="number"
-                min={0}
-                name="backoffMs"
-                value={form.backoffMs}
-                onChange={onChange}
-              />
-            </label>
-          </div>
-        </fieldset>
-
-        {error && <div className="alert">שגיאה: {error}</div>}
-        {result && (
-          <div className="success">
-            נוצר: <code>{result.id || result._id}</code>
-            {result.enqueued ? (
-              <>
-                {" "}
-                | Job: <code>{result.jobId}</code>
-              </>
-            ) : null}
           </div>
         )}
+        {form.channel === "sms" && (
+          <div>
+            <label>טלפון (E.164): </label>
+            <input
+              value={form.payload.phoneE164}
+              onChange={(e) =>
+                setForm((p) => ({
+                  ...p,
+                  payload: { ...p.payload, phoneE164: e.target.value },
+                }))
+              }
+              placeholder="+972531234567"
+            />
+          </div>
+        )}
+        <div>
+          <label>therapistCode: </label>
+          <input
+            name="therapistCode"
+            value={form.therapistCode}
+            onChange={onChange}
+          />
+        </div>
+        <div>
+          <label>userCode: </label>
+          <input name="userCode" value={form.userCode} onChange={onChange} />
+        </div>
+        <div>
+          <label>templateKey: </label>
+          <input
+            name="templateKey"
+            value={form.templateKey}
+            readOnly
+            onChange={onChange}
+            placeholder="therapist_register_confirm"
+          />
+        </div>
 
-        <button disabled={!canSubmit || loading || !enumsLoaded}>
-          {loading ? "שולח…" : "שלח"}
+        <div>
+          <label>sendAt (אופציונלי): </label>
+          <input
+            name="sendAt"
+            value={form.sendAt}
+            onChange={onChange}
+            type="datetime-local"
+          />
+        </div>
+        {/* סעיף 8: שרשור */}
+        <fieldset style={{ marginTop: 16 }}>
+          <legend>שרשור (אופציונלי)</legend>
+          <div>
+            <label>threadId: </label>
+            <input
+              name="threadId"
+              value={form.threadId}
+              onChange={onChange}
+              placeholder="ObjectId של הודעת השורש/אב"
+            />
+          </div>
+          <div>
+            <label>relatedIds (CSV): </label>
+            <input
+              name="relatedIdsCsv"
+              value={form.relatedIdsCsv || ""}
+              onChange={onChange}
+              placeholder="id1,id2,id3"
+            />
+          </div>
+        </fieldset>
+        {tplFields.length > 0 && (
+          <fieldset style={{ marginTop: 16 }}>
+            <legend>נתוני תבנית</legend>
+            {tplLoading && <div>טוען שדות…</div>}
+            {!tplLoading &&
+              tplFields.map((name) => (
+                <div
+                  key={name}
+                  style={{
+                    display: "flex",
+                    gap: 8,
+                    alignItems: "center",
+                    marginBottom: 8,
+                  }}
+                >
+                  <label style={{ minWidth: 180 }}>
+                    <code>{name}</code>
+                  </label>
+                  <input
+                    value={getDeep(form.payload || {}, name)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setForm((p) => {
+                        const next = {
+                          ...p,
+                          payload: { ...(p.payload || {}) },
+                        };
+                        setDeep(next.payload, name, v);
+                        return next;
+                      });
+                    }}
+                    placeholder="הכנסי ערך"
+                    style={{ flex: 1 }}
+                  />
+                </div>
+              ))}
+          </fieldset>
+        )}
+
+        <button disabled={busy} type="submit">
+          {busy ? "שולח…" : "שלח הודעה"}
         </button>
+
+        <button
+          type="button"
+          disabled={pbusy || !form.templateKey}
+          onClick={onPreview}
+        >
+          {pbusy ? "טוען תצוגה…" : "תצוגה מקדימה"}
+        </button>
+
+        {perror && <p style={{ color: "crimson" }}>{perror}</p>}
+        {preview && (
+          <div style={{ marginTop: 16, border: "1px solid #ddd", padding: 12 }}>
+            <h4>כותרת:</h4>
+            <div>{preview.title}</div>
+            <h4 style={{ marginTop: 8 }}>תוכן:</h4>
+            <div dangerouslySetInnerHTML={{ __html: preview.bodyHtml }} />
+          </div>
+        )}
       </form>
+
+      {error && <p style={{ color: "crimson" }}>{error}</p>}
+      {result && (
+        <pre style={{ background: "#f5f5f5", padding: 12, marginTop: 12 }}>
+          {JSON.stringify(result, null, 2)}
+        </pre>
+      )}
     </div>
-  );
-}
-
-/* Helpers */
-function splitList(s) {
-  return (s || "")
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
-}
-function normalizePhoneToE164(raw) {
-  if (!raw) return null;
-  const digits = String(raw).replace(/[^\d+]/g, "");
-  if (/^\+[1-9]\d{7,14}$/.test(digits)) return digits; // כבר E.164
-  const onlyDigits = digits.replace(/\D/g, "");
-  if (/^0\d{9}$/.test(onlyDigits)) return "+972" + onlyDigits.slice(1); // ישראל
-  if (/^972\d{8,12}$/.test(onlyDigits)) return "+" + onlyDigits;
-  return null;
-}
-// בדיקת קיום שדות גם במסלולים מקוננים (a.b.c)
-// function hasPath(obj, path) {
-//   return String(path)
-//     .split(".")
-//     .every((k) => (obj = obj?.[k]) !== undefined);
-// }
-
-// מחזיר true רק אם יש ערך קיים ולא-ריק (גם עבור שדות מקוננים a.b.c)
-function hasPathValue(obj, path) {
-  let cur = obj;
-  for (const k of String(path).split(".")) {
-    if (cur == null || !(k in cur)) return false;
-    cur = cur[k];
-  }
-  if (cur == null) return false;
-  if (typeof cur === "string") return cur.trim() !== "";
-  return true; // מספרים/בוליאני/אובייקטים
-}
-
-function alertPreview(content) {
-  alert(
-    typeof content === "string" ? content : JSON.stringify(content, null, 2)
   );
 }

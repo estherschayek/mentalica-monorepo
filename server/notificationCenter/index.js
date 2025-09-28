@@ -17,6 +17,8 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
 
+app.set("trust proxy", true);
+
 // health
 // app.get("/health", notificationsRoutes);
 
