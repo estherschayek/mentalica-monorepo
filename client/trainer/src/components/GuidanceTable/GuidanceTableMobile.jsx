@@ -20,31 +20,45 @@ const GuidanceTableMobile = ({
   const [showNewRuleForm, setShowNewRuleForm] = useState(false);
 
   // validation מחוזק - זהה לקומפוננט Desktop
-  const validateRuleData = (ruleData) => {
-    const errors = [];
-    
-    if (!ruleData.emotionPattern || ruleData.emotionPattern.trim() === '') {
-      errors.push('יש לבחור רגש או דפוס חשיבה');
-    }
-    
-    if (!ruleData.agentType || ruleData.agentType.trim() === '') {
-      errors.push('יש לבחור סוכן');
-    }
-    
-    if (!ruleData.agentResponse || ruleData.agentResponse.trim() === '') {
-      errors.push('יש להזין תגובת סוכן');
-    }
-    
-    if (!ruleData.keyWords || ruleData.keyWords.length === 0 || ruleData.keyWords.every(kw => !kw.trim())) {
-      errors.push('יש להזין לפחות מילת מפתח אחת');
-    }
-    
-    if (ruleData.agentResponse && ruleData.agentResponse.trim().length < 10) {
-      errors.push('תגובת הסוכן חייבת להכיל לפחות 10 תווים');
-    }
-    
-    return errors;
-  };
+ // validation מחוזק - מותאם לרשימות החדשות
+const validateRuleData = (ruleData) => {
+  const errors = [];
+  
+  const validEmotions = [
+    'שמחה', 'עצב', 'כעס', 'פחד', 'הפתעה', 'גאווה', 'תסכול', 'חרדה', 
+    'תקווה', 'בדידות', 'הקלה', 'בלבול', 'שלווה', 'עניין', 'אהדה', 
+    'בושה', 'אשמה', 'קנאה', 'סיפוק', 'אכזבה', 'ביטחון', 'חמלה', 
+    'ייאוש', 'שקט', 'דכאון', 'לחץ', 'עייפות רגשית', 'חרטה'
+  ];
+  
+  const validAgentTypes = ['מקשיב', 'חוקר', 'יועץ'];
+  
+  if (!ruleData.emotionPattern || ruleData.emotionPattern.trim() === '') {
+    errors.push('יש לבחור רגש או דפוס חשיבה');
+  } else if (!validEmotions.includes(ruleData.emotionPattern)) {
+    errors.push('רגש לא תקין. נא לבחור מהרשימה המוגדרת');
+  }
+  
+  if (!ruleData.agentType || ruleData.agentType.trim() === '') {
+    errors.push('יש לבחור סוכן');
+  } else if (!validAgentTypes.includes(ruleData.agentType)) {
+    errors.push('סוכן לא תקין. נא לבחור מהרשימה המוגדרת');
+  }
+  
+  if (!ruleData.agentResponse || ruleData.agentResponse.trim() === '') {
+    errors.push('יש להזין תגובת סוכן');
+  }
+  
+  if (!ruleData.keyWords || ruleData.keyWords.length === 0 || ruleData.keyWords.every(kw => !kw.trim())) {
+    errors.push('יש להזין לפחות מילת מפתח אחת');
+  }
+  
+  if (ruleData.agentResponse && ruleData.agentResponse.trim().length < 10) {
+    errors.push('תגובת הסוכן חייבת להכיל לפחות 10 תווים');
+  }
+  
+  return errors;
+};
 
   const toggleRuleExpansion = (ruleId) => {
     setExpandedRule(expandedRule === ruleId ? null : ruleId);

@@ -41,28 +41,39 @@ const GuidanceTable = ({
   }, [therapistId, flowRouteId]);
 
   const initializeTable = async () => {
-    try {
-      setLoading(true);
-      const response = await guidanceTableAPI.getOrCreateTable({
-        therapistId,
-        flowRouteId,
-        therapistName,
-        therapistCode,
-        flowRouteName,
-        flowRouteCode
-      });
+  try {
+    setLoading(true);
+    const response = await guidanceTableAPI.getOrCreateTable({
+      therapistId,
+      flowRouteId,
+      therapistName,
+      therapistCode,
+      flowRouteName,
+      flowRouteCode
+    });
 
-      if (response.success) {
-        setTableData(response.data);
-        setRules(response.data.rules ? response.data.rules.filter(rule => rule.isActive) : []);
+    if (response.success) {
+      setTableData(response.data);
+      setRules(response.data.rules ? response.data.rules.filter(rule => rule.isActive) : []);
+      
+      // טיפול בהודעות חדשות מהשרת
+      if (response.isEmpty && response.message) {
+        await sweetAlertService.warning('מידע', response.message);
       }
-    } catch (error) {
-      console.error('Error initializing table:', error);
-      await sweetAlertService.error('שגיאה', 'שגיאה בטעינת טבלת הכללים');
-    } finally {
-      setLoading(false);
+    } else {
+      // טיפול בשגיאות
+      await sweetAlertService.error('שגיאה', response.error || 'שגיאה בטעינת הנתונים');
     }
-  };
+  } catch (error) {
+    console.error('Error initializing table:', error);
+    await sweetAlertService.error(
+      'שגיאה', 
+      'אירעה בעיה בטעינת הנתונים. נסה לרענן את הדף או פנה לתמיכה.'
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   const loadDropdownOptions = async () => {
     try {

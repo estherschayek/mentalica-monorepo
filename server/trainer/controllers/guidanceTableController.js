@@ -1,5 +1,7 @@
 const { v4: uuidv4 } = require('uuid');
 const GuidanceTable = require('../../commonServer/models/flowRoutingAgentHelp');
+const emotions = require('../../commonServer/constants/emotions');
+const agentTypes = require('../../commonServer/constants/agentTypes');
 
 class GuidanceTableController {
   
@@ -11,7 +13,8 @@ class GuidanceTableController {
       if (!therapistId || !flowRouteId) {
         return res.status(400).json({
           success: false,
-          error: 'חסר מזהה מטפל או נתב שיחות'
+          error: 'חסר מזהה מטפל או נתב שיחות',
+          isEmpty: false
         });
       }
 
@@ -36,16 +39,22 @@ class GuidanceTableController {
         
         await guidanceTable.save();
       }
+
+      // בדיקה אם הטבלה ריקה מכללים
+      const activeRules = guidanceTable.rules.filter(rule => rule.isActive);
       
       res.status(200).json({
         success: true, 
-        data: guidanceTable
+        data: guidanceTable,
+        isEmpty: activeRules.length === 0,
+        message: activeRules.length === 0 ? 'לא נמצאו נתונים להצגה. אנא ודא שהוזנו נתונים או נסה שוב מאוחר יותר.' : null
       });
     } catch (error) {
       console.error('Error in getOrCreateGuidanceTable:', error);
       res.status(500).json({
         success: false, 
-        error: 'שגיאה בשרת - לא ניתן לטעון את הטבלה'
+        error: 'אירעה בעיה בטעינת הנתונים. נסה לרענן את הדף או פנה לתמיכה.',
+        isEmpty: false
       });
     }
   }
@@ -70,6 +79,21 @@ class GuidanceTableController {
         });
       }
 
+      // בדיקת ערכים תקינים מול enum
+      if (!emotions.includes(emotionPattern)) {
+        return res.status(400).json({
+          success: false,
+          error: 'רגש לא תקין. נא לבחור מהרשימה המוגדרת'
+        });
+      }
+
+      if (!agentTypes.includes(agentType)) {
+        return res.status(400).json({
+          success: false,
+          error: 'סוכן לא תקין. נא לבחור מהרשימה המוגדרת'
+        });
+      }
+
       // מציאת הטבלה
       const guidanceTable = await GuidanceTable.findById(tableId);
       if (!guidanceTable) {
@@ -81,7 +105,7 @@ class GuidanceTableController {
 
       // יצירת כלל חדש
       const newRule = {
-        ruleId: uuidv4(), // שימוש ב-UUID
+        ruleId: uuidv4(),
         emotionPattern,
         keyWords: keyWords.filter(kw => kw.trim()),
         agentType,
@@ -123,6 +147,21 @@ class GuidanceTableController {
         return res.status(400).json({
           success: false,
           error: 'נדרשת לפחות מילת מפתח אחת'
+        });
+      }
+
+      // בדיקת ערכים תקינים מול enum
+      if (!emotions.includes(emotionPattern)) {
+        return res.status(400).json({
+          success: false,
+          error: 'רגש לא תקין. נא לבחור מהרשימה המוגדרת'
+        });
+      }
+
+      if (!agentTypes.includes(agentType)) {
+        return res.status(400).json({
+          success: false,
+          error: 'סוכן לא תקין. נא לבחור מהרשימה המוגדרת'
         });
       }
 
@@ -178,7 +217,6 @@ class GuidanceTableController {
         });
       }
 
-      // מציאת הטבלה
       const guidanceTable = await GuidanceTable.findById(tableId);
       if (!guidanceTable) {
         return res.status(404).json({
@@ -187,7 +225,6 @@ class GuidanceTableController {
         });
       }
 
-      // מציאת הכלל וביטולו (soft delete)
       const ruleIndex = guidanceTable.rules.findIndex(rule => rule.ruleId === ruleId);
       if (ruleIndex === -1) {
         return res.status(404).json({
@@ -224,7 +261,6 @@ class GuidanceTableController {
         });
       }
 
-      // החזרת כללים פעילים בלבד
       const activeRules = guidanceTable.rules.filter(rule => rule.isActive);
 
       res.status(200).json({
@@ -245,15 +281,8 @@ class GuidanceTableController {
       res.status(200).json({ 
         success: true, 
         data: {
-          emotions: [
-            'כעס', 'עצב', 'חרדה', 'שמחה', 'פחד', 'בלבול', 'תסכול',
-            'תקווה', 'אכזבה', 'גאווה', 'בושה', 'אשמה', 'קנאה', 'חרטה',
-            'דכאון', 'לחץ', 'בדידות', 'עייפות רגשית'
-          ],
-          agentTypes: [
-            'מקשיב', 'מטפל', 'יועץ', 'תומך', 'מנחה', 'מרגיע',
-            'מעודד', 'מאתגר', 'מפרט', 'מסכם', 'מתחקר'
-          ]
+          emotions: emotions,
+          agentTypes: agentTypes
         }
       });
     } catch (error) {
