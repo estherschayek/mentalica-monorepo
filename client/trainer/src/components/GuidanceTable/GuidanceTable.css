@@ -1,0 +1,667 @@
+/* גוונים ומשתנים עיקריים */
+:root {
+  --primary-color: #2196F3;
+  --success-color: #4CAF50;
+  --danger-color: #f44336;
+  --warning-color: #ff9800;
+  --secondary-color: #6c757d;
+  --light-color: #f8f9fa;
+  --dark-color: #343a40;
+  --border-color: #dee2e6;
+  --shadow: 0 2px 4px rgba(0,0,0,0.1);
+  --border-radius: 8px;
+  --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* קונטיינר ראשי */
+.guidance-table-container {
+  font-family: var(--font-family);
+  direction: rtl;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+  background: #fff;
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow);
+}
+
+/* כותרת הטבלה */
+.guidance-table-header {
+  margin-bottom: 30px;
+  padding: 20px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-radius: var(--border-radius);
+  border-right: 4px solid var(--primary-color);
+}
+
+.guidance-table-header h2 {
+  margin: 0 0 10px 0;
+  color: var(--dark-color);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.guidance-table-header p {
+  margin: 0 0 20px 0;
+  color: var(--secondary-color);
+  font-style: italic;
+}
+
+.table-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.info-row span:first-child {
+  font-weight: 600;
+  color: var(--dark-color);
+}
+
+.info-row span:last-child {
+  color: var(--secondary-color);
+}
+
+/* טעינה */
+.guidance-table-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 50px;
+  color: var(--secondary-color);
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--light-color);
+  border-top: 4px solid var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ======================== תצוגת דסקטופ ======================== */
+
+.guidance-table-desktop .table-container {
+  overflow-x: auto;
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow);
+}
+
+.guidance-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  font-size: 14px;
+}
+
+.guidance-table th {
+  background: var(--primary-color);
+  color: white;
+  padding: 15px 12px;
+  text-align: right;
+  font-weight: 600;
+  border-bottom: 2px solid var(--primary-color);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.guidance-table th:first-child {
+  border-top-right-radius: var(--border-radius);
+}
+
+.guidance-table th:last-child {
+  border-top-left-radius: var(--border-radius);
+}
+
+.guidance-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+  max-width: 250px;
+}
+
+.guidance-table tr:hover {
+  background-color: #f8f9fa;
+}
+
+.guidance-table tr.new-rule-row {
+  background-color: #fff3cd;
+}
+
+.guidance-table tr.new-rule-row:hover {
+  background-color: #ffeaa7;
+}
+
+/* עמודות מיוחדות */
+.agent-response {
+  max-width: 300px;
+  word-wrap: break-word;
+  line-height: 1.4;
+}
+
+.keywords-display {
+  direction: rtl;
+  word-wrap: break-word;
+}
+
+/* כפתורי פעולות */
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  border: none;
+  border-radius: 4px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.3s ease;
+  min-width: 60px;
+  justify-content: center;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.btn-sm {
+  padding: 6px 10px;
+  font-size: 11px;
+  min-width: 50px;
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.btn-primary:hover {
+  background-color: #1976D2;
+}
+
+.btn-success {
+  background-color: var(--success-color);
+  color: white;
+}
+
+.btn-success:hover {
+  background-color: #45a049;
+}
+
+.btn-danger {
+  background-color: var(--danger-color);
+  color: white;
+}
+
+.btn-danger:hover {
+  background-color: #d32f2f;
+}
+
+.btn-secondary {
+  background-color: var(--secondary-color);
+  color: white;
+}
+
+.btn-secondary:hover {
+  background-color: #5a6268;
+}
+
+/* שדות טופס */
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: inherit;
+  direction: rtl;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.2);
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 60px;
+  line-height: 1.4;
+}
+
+/* מילות מפתח */
+.keywords-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.keyword-input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.keyword-input {
+  flex: 1;
+}
+
+.btn-remove-keyword {
+  background: var(--danger-color);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.btn-remove-keyword:hover {
+  background: #d32f2f;
+}
+
+.btn-add-keyword {
+  background: var(--success-color);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.btn-add-keyword:hover {
+  background: #45a049;
+}
+
+/* הוספת שורה */
+.add-rule-section {
+  margin-top: 20px;
+  text-align: center;
+  padding: 20px;
+  border: 2px dashed var(--border-color);
+  border-radius: var(--border-radius);
+  background: #fafafa;
+}
+
+.add-rule-section .btn {
+  font-size: 14px;
+  padding: 12px 24px;
+}
+
+/* ======================== תצוגת מובייל ======================== */
+
+.guidance-table-mobile {
+  display: none;
+}
+
+/* כותרת נעולה במובייל */
+@media (max-width: 768px) {
+  .guidance-table-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: white;
+    border-bottom: 2px solid var(--primary-color);
+    margin-bottom: 0;
+  }
+  
+  .mobile-rules-container {
+    margin-top: 10px;
+  }
+}
+
+.mobile-rules-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.mobile-rule-card {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.mobile-rule-card.new-rule-card {
+  border-color: var(--warning-color);
+  background: #fffbf0;
+}
+
+.mobile-rule-header {
+  padding: 15px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8f9fa;
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color 0.3s ease;
+}
+
+.mobile-rule-header:hover {
+  background: #e9ecef;
+}
+
+.rule-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.emotion-tag {
+  background: var(--primary-color);
+  color: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  align-self: flex-start;
+}
+
+.keywords-preview {
+  font-size: 13px;
+  color: var(--secondary-color);
+  direction: rtl;
+}
+
+.expand-icon {
+  color: var(--secondary-color);
+  font-size: 14px;
+}
+
+.mobile-rule-details {
+  padding: 15px;
+  background: white;
+}
+
+.detail-row {
+  display: flex;
+  margin-bottom: 12px;
+  align-items: flex-start;
+}
+
+.detail-row.full-width {
+  flex-direction: column;
+}
+
+.detail-label {
+  font-weight: 600;
+  color: var(--dark-color);
+  min-width: 80px;
+  margin-left: 10px;
+}
+
+.detail-value {
+  color: var(--secondary-color);
+  flex: 1;
+  word-wrap: break-word;
+}
+
+.detail-value.agent-response {
+  margin-top: 5px;
+  padding: 10px;
+  background: #f8f9fa;
+  border-radius: 4px;
+  border-right: 3px solid var(--primary-color);
+  line-height: 1.4;
+}
+
+/* טופס מובייל */
+.mobile-rule-form {
+  padding: 20px;
+}
+
+.mobile-rule-form h4 {
+  margin: 0 0 20px 0;
+  color: var(--dark-color);
+  text-align: center;
+}
+
+.form-group {
+  margin-bottom: 15px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 600;
+  color: var(--dark-color);
+  font-size: 14px;
+}
+
+.mobile-select, .mobile-textarea {
+  font-size: 16px; /* מונע זום באייפון */
+}
+
+.mobile-textarea {
+  min-height: 80px;
+}
+
+/* כפתורי מובייל */
+.mobile-action-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+
+.mobile-btn {
+  flex: 1;
+  min-width: 120px;
+  padding: 12px 16px;
+  font-size: 14px;
+  justify-content: center;
+}
+
+.mobile-add-section {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.mobile-add-btn {
+  width: 100%;
+  max-width: 300px;
+  padding: 15px 20px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ======================== מדיה קוויריז ======================== */
+
+/* טאבלט */
+@media (max-width: 1024px) {
+  .guidance-table-container {
+    padding: 15px;
+  }
+  
+  .guidance-table th,
+  .guidance-table td {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+  
+  .table-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* מובייל */
+@media (max-width: 768px) {
+  .guidance-table-desktop {
+    display: none;
+  }
+  
+  .guidance-table-mobile {
+    display: block;
+  }
+  
+  .guidance-table-container {
+    padding: 10px;
+  }
+  
+  .guidance-table-header {
+    padding: 15px;
+  }
+  
+  .guidance-table-header h2 {
+    font-size: 20px;
+  }
+  
+  .table-info {
+    grid-template-columns: 1fr;
+  }
+  
+  .info-row {
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 0;
+  }
+  
+  .info-row span:first-child {
+    font-size: 14px;
+  }
+  
+  .info-row span:last-child {
+    font-size: 13px;
+    color: var(--secondary-color);
+  }
+}
+
+/* מסכים קטנים מאוד */
+@media (max-width: 480px) {
+  .guidance-table-container {
+    padding: 5px;
+  }
+  
+  .mobile-rule-header {
+    padding: 12px;
+  }
+  
+  .mobile-rule-details {
+    padding: 12px;
+  }
+  
+  .mobile-action-buttons {
+    flex-direction: column;
+  }
+  
+  .mobile-btn {
+    min-width: auto;
+  }
+}
+
+/* אנימציות ומעברים */
+.mobile-rule-details {
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    max-height: 500px;
+  }
+}
+
+/* גלילה חלקה */
+.guidance-table-container * {
+  scroll-behavior: smooth;
+}
+
+/* מיקוד נגישות */
+.btn:focus,
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* כפתור שמירה קבוע למובייל */
+.mobile-save-section {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 15px;
+  border-top: 2px solid var(--primary-color);
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+  z-index: 50;
+}
+
+.mobile-save-btn {
+  width: 100%;
+  max-width: 400px;
+  padding: 15px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  background: var(--success-color);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.mobile-save-btn:hover {
+  background: #45a049;
+  transform: translateY(-1px);
+}
+
+/* מצב מודפס */
+@media print {
+  .guidance-table-container {
+    box-shadow: none;
+    border: 1px solid #000;
+  }
+  
+  .action-buttons,
+  .add-rule-section,
+  .mobile-save-section {
+    display: none;
+  }
+  
+  .mobile-rule-header {
+    cursor: default;
+  }
+}
