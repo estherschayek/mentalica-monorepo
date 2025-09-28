@@ -1,35 +1,36 @@
-# React + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-
-# 📦 <שם התיקייה>
-
-## 🧠 תיאור הרכיב
-תיאור קצר של מטרת הרכיב ומה הוא עושה.
-
-## 👤 בעל/ת אחריות
+📦 Mentalica Admin Panel
+🧠 תיאור הרכיב
+פאנל ניהול עבור מערכת Mentalica - פלטפורמה לניהול מטפלים, ארגונים וקהילות בתחום הבריאות הנפשית. המערכת מאפשרת ניהול נתונים קבועים, טקסטים קבועים וצפייה בסטטיסטיקות המערכת.
+👤 בעל/ת אחריות
 חדוי
+📌 תחומי אחריות
 
-## 📌 תחומי אחריות
-- <משימה עיקרית 1>
-- <משימה עיקרית 2>
-- ...
+ניהול מטפלים ופרטיהם האישיים והמקצועיים
+ניהול ארגונים וקהילות במערכת
+ניהול סוגי פעולות לנתב שיחות
+ניהול נתונים בסיסיים (שפות, מגדרים, סיבות ביטול)
+ניהול משתמשים ארגוניים
+ניהול טקסטים קבועים המופיעים במערכת
+צפייה בסטטיסטיקות מפורטות של פעילות המערכת
+מערכת אימות והרשאות למשתמשי מנהל
 
-## 🗂 תלות בתיקיות אחרות
-- `<relative/path>` – הסבר קצר
-- ...
 
-## 🛠 טכנולוגיות/כלים
-- REACT VITE JS
 
-## 🚧 הערות פיתוח
-- הערות חשובות לצוותים אחרים
+🛠 טכנולוגיות/כלים
+
+REACT - ספריית ממשק המשתמש
+VITE - כלי build מהיר ושרת פיתוח
+React Router - ניווט ונתיבים
+Axios - HTTP client לקריאות API
+Session Storage - אחסון טוכן אימות
+CSS-in-JS - עיצוב inline לרכיבים
+
+🚧 הערות פיתוח
+
+המערכת משתמשת בטוכן דמי לצורך הדגמה (admin/admin123)
+כל הקריאות ל-API מוגנות במערכת אימות אוטומטית
+תמיכה מלאה בעברית עם עיצוב RTL
+כל הטפסים כוללים ולידציה מתקדמת ומשוב למשתמש
+המערכת מותאמת לעבודה עם API Backend ב-Node.js
+עיצוב רספונסיבי המותאם למסכים שונים
+מערכת ההרשאות מפנה אוטומטית למסך התחברות במקרה של אובדן הרשאה

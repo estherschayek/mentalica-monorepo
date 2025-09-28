@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import Input from '../../../../../../../commonClient/components/Input';
-import Button from '../../../../../../../commonClient/components/Button/Button';
-import circleIcon from '../../../../../../../commonClient/assets/circle.svg';
+import Input from '@commonClient/components/Input';
+import Button from '@commonClient/components/Button/Button';
+import circleIcon from '@commonClient/assets/circle.svg';
 import styles from '../style.module.scss';
 
 const SetupStep = ({ 

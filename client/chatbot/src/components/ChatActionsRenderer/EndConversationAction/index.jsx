@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import TextBubble from '../../TextBubble';
-import Button from '../../../../../commonClient/components/Button/Button';
+import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 
 const EndConversationAction = ({ endMessage }) => {

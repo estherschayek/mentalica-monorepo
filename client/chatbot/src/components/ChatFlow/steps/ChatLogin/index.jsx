@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
-import Button from '../../../../../../commonClient/components/Button/Button';
-import ProgressStatus from '../../../../../../commonClient/components/ProgressStatus';
+import Button from '@commonClient/components/Button/Button';
+import ProgressStatus from '@commonClient/components/ProgressStatus';
 import AssistantBubble from '../../../AssistantBubble';
 import EmailStep from './steps/EmailStep';
 import CodeStep from './steps/CodeStep';

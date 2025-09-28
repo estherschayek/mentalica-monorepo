@@ -2,7 +2,7 @@
 # ---------------------------
 # Production Build Stage
 # ---------------------------
-FROM node:20 AS client
+FROM node:22 AS client
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
 # RUN cat  /home/netfree-unix-ca.sh | sh
@@ -19,12 +19,21 @@ WORKDIR /app
 
 # --- Build Marketing ---
 COPY client/marketing/package*.json ./marketing/
+# נוסיף ניקוי לפני ההתקנה
+RUN rm -rf marketing/node_modules marketing/package-lock.json
 RUN cd marketing && npm install
 COPY client/marketing ./marketing
 RUN cd marketing && npm run build
 
+# --- Build commonClient first (so dependencies like axios exist) ---
+COPY client/commonClient/package*.json ./commonClient/
+RUN cd commonClient && npm install
+COPY client/commonClient ./commonClient
+
 # --- Build Trainer ---
 COPY client/trainer/package*.json ./trainer/
+# נוסיף ניקוי לפני ההתקנה
+RUN rm -rf trainer/node_modules trainer/package-lock.json
 RUN cd trainer && npm install
 # --- העתקת קבצים משותפים
 COPY shared ./shared
@@ -33,16 +42,18 @@ RUN cd trainer && npm run build
 
 # --- Build AI Agent ---
 COPY client/ai-agent/ai-agent-gen/package*.json ./ai-agent-gen/
+# נוסיף ניקוי לפני ההתקנה
+RUN rm -rf ai-agent-gen/node_modules ai-agent-gen/package-lock.json
 RUN cd ai-agent-gen && npm install
 COPY client/ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
 
 
 # --- Build Video ---
-# COPY ./video/package*.json ./video/
-# RUN cd video && npm install
-# COPY ./video ./video
-# RUN cd video && npm run build
+COPY client/video/package*.json ./video/
+RUN cd video && npm install
+COPY client/video ./video
+RUN cd video && npm run build
 
 # ---------------------------
 # Prepare final Marketing dist
@@ -51,7 +62,7 @@ WORKDIR /app/marketing
 # העתקת build של Trainer ו-Agent Video לתוך Marketing dist
 RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
 RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
-# RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
+RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
 
 # ---------------------------
 # Production NGINX stage

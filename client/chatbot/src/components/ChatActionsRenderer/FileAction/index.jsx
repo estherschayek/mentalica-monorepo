@@ -1,7 +1,7 @@
 import React from 'react';
 import styles from './style.module.scss';
 import TextBubble from '../../TextBubble';
-import downloadIcon from '../../../../../commonClient/assets/downloadIcon.svg';
+import downloadIcon from '@commonClient/assets/downloadIcon.svg';
 
 const FileAction = ({ fileName, fileUrl, fileSize }) => {
     const handleDownload = () => {

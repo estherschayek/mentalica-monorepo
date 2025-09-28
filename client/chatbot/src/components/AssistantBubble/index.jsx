@@ -1,6 +1,6 @@
 import React from 'react';
 import styles from './style.module.scss';
-import taliImage from '../../../commonClient/assets/tali.png';
+import taliImage from '@commonClient/assets/tali.png';
 
 const AssistantBubble = ({ 
     message, 

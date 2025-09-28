@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Button from '../../../../commonClient/components/Button/Button';
+import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
-import logo from '../../../../commonClient/assets/logo.svg';
-import backArrow from '../../../../commonClient/assets/backArrow.svg';
+import logo from '@commonClient/assets/logo.svg';
+import backArrow from '@commonClient/assets/backArrow.svg';
 import ChatTopics from '../../components/ChatTopics';
 import ChatFlow from '../../components/ChatFlow';
 import useChatStore from '../../stores/chatStore';
