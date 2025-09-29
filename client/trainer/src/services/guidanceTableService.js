@@ -1,5 +1,6 @@
 // תיקון: שימוש במשתני סביבה נכונים עבור React
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api/trainer';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api/trainer'; 
+
 
 class GuidanceTableService {
   
@@ -62,9 +63,9 @@ class GuidanceTableService {
   }
 
   // קבלת אפשרויות לרשימות נפתחות
-  async getDropdownOptions() {
-    return await this.makeRequest('/guidance-table/dropdown-options');
-  }
+async getDropdownOptions() {
+  return await this.makeRequest('/guidance-table/dropdown-options'); 
+}
 }
 
 export const guidanceTableAPI = new GuidanceTableService();
