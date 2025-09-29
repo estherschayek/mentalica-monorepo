@@ -26,7 +26,7 @@ router.post('/send', async (req, res) => {
     try {
       await sendMail(email, subject,   {
         title: 'Your Login Verification Code',
-        user: userName,
+        fullName: userName,
         message1: 'Use the code below to complete your login.',
         message2: 'If you did not request this code, please ignore this email.',
         code: code,
