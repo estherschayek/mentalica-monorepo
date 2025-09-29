@@ -372,7 +372,8 @@ exports.getCurrentUser = async (req, res) => {
       });
     }
 
-    const user = await User.findById(req.user.userId).select('-password');
+    // FIX: שימוש ב-req.user._id כי ה-middleware מציב מסמך User
+    const user = await User.findById(req.user._id).select('-password');
     if (!user) {
       return res.status(404).json({
         success: false,
