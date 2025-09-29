@@ -28,9 +28,11 @@ async function createFlowService(flowData) {
 
     const flowToSave = {
         ...flowData,
+        createdBy: flowData.createdBy, // חשוב! קישור ישיר ל-User
         lastUpdated: new Date(),
         metadata: {
             ...flowData.metadata,
+            createdBy: flowData.createdBy, // שיהיה גם במטאדאטה
             createdAt: flowData.metadata?.createdAt || new Date()
         }
     };
