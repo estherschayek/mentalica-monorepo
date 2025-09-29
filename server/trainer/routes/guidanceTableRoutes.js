@@ -2,6 +2,9 @@ const express = require('express');
 const router = express.Router();
 const guidanceTableController = require('../controllers/guidanceTableController');
 
+// קבלת אפשרויות לרשימות נפתחות - חייב להיות ראשון!
+router.get('/dropdown-options', guidanceTableController.getDropdownOptions);
+
 // יצירת או קבלת טבלת כללים
 router.post('/', guidanceTableController.getOrCreateGuidanceTable);
 
@@ -16,8 +19,5 @@ router.delete('/:tableId/rules/:ruleId', guidanceTableController.cancelRule);
 
 // קבלת כל הכללים הפעילים
 router.get('/:tableId/rules', guidanceTableController.getActiveRules);
-
-// קבלת אפשרויות לרשימות נפתחות
-router.get('/dropdown-options', guidanceTableController.getDropdownOptions);
 
 module.exports = router;
