@@ -372,7 +372,7 @@ exports.getCurrentUser = async (req, res) => {
       });
     }
 
-    // FIX: שימוש ב-req.user._id כי ה-middleware מציב מסמך User
+    // FIX: Use req.user._id because authMiddleware attaches the full User document
     const user = await User.findById(req.user._id).select('-password');
     if (!user) {
       return res.status(404).json({
