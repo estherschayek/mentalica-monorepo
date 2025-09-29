@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 
 async function connectToDB() {
   try {
+
+    console.log('MONGODB_URI from env:', !!process.env.MONGODB_URI);//LEAVE log for DEV
     // בדיקה אם יש כתובת MongoDB
     if (!process.env.MONGODB_URI || process.env.MONGODB_URI === 'your-mongodb-connection-string') {
       console.warn('⚠️ MongoDB URI not configured - running without database connection');
@@ -12,10 +14,10 @@ async function connectToDB() {
 
     console.log('Attempting MongoDB connection...');
     await mongoose.connect(process.env.MONGODB_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-      serverSelectionTimeoutMS: 3000,
-      bufferTimeoutMS: 3000,
+      // useNewUrlParser: true, // THEIR is NO use using it (esther schayek)
+      // useUnifiedTopology: true,// THEIR is NO use using it (esther schayek)
+      serverSelectionTimeoutMS: 6000, //DO NOT CHANGE IT !!!
+      bufferTimeoutMS: 6000,
     });
     console.log('✅ MongoDB connected successfully');
 
