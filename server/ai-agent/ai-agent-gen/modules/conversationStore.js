@@ -73,44 +73,6 @@ export async function connectMongo(forceReconnect = false) {
     }
   }
   
-// export async function connectMongo() {
-//     if (!client && isMongoAvailable) {
-//         try {
-//             console.log('📡 מתחבר למונגו...');
-//             console.log(`🔗 URI: ${uri}`);
-//             const startTime = Date.now();
-//             client = new MongoClient(uri, {
-//                 useUnifiedTopology: true,
-//                 serverSelectionTimeoutMS: 6000,
-//                 connectTimeoutMS: 6000
-//             });
-//             await client.connect();
-//             db = client.db(dbName);
-//             const duration = Date.now() - startTime;
-//             console.log(`✅ חיבור למונגו הושלם (${duration}ms)`);
-//         } catch (error) {
-//             console.error('❌ שגיאה בחיבור למונגו:', error.message);
-//             console.error('❌ Stack:', error.stack);
-//             console.log('⚠️ המערכת תעבוד במצב זיכרון (ללא שמירת נתונים קבועים)');
-//             isMongoAvailable = false;
-//             client = null;
-//             db = null;
-//         }
-//     } else if (client && db) {
-//         // בדיקת חיבור קיים
-//         try {
-//             await db.command({ ping: 1 });
-//             console.log('✅ חיבור למונגו עדיין פעיל');
-//         } catch (error) {
-//             console.error('❌ איבדנו חיבור למונגו:', error.message);
-//             isMongoAvailable = false;
-//             client = null;
-//             db = null;
-//         }
-//     }
-//     return db;
-// }
-
 // פונקציה נפרדת לבדיקת זמינות המונגו
 export async function isMongoConnected() {
     if (!isMongoAvailable || !client || !db) {
