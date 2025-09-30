@@ -27,7 +27,7 @@ export function useRoom() {
       
       const localTracks = await Video.createLocalTracks({ 
         audio: true, 
-        video: { width: 640 } 
+        video: { width: 640, height: 480 } 
       });
       
       const validTracks = localTracks.filter(t => t.kind === 'audio' || t.kind === 'video');
@@ -41,11 +41,17 @@ export function useRoom() {
       
       const data = await res.json();
 
-      const connectedRoom = await Video.connect(data.token, {
+      // תיקון עיקרי: פורמט פרמטרים חדש
+      const connectOptions = {
         name: roomName,
         tracks: validTracks,
         dominantSpeaker: true,
-      });
+        // הוספת אפשרויות נוספות לשיפור איכות
+        preferredVideoCodecs: ['VP8', 'H264'],
+        preferredAudioCodecs: ['opus', 'PCMU']
+      };
+
+      const connectedRoom = await Video.connect(data.token, connectOptions);
 
       setRoom(connectedRoom);
       setParticipants([connectedRoom.localParticipant]);
@@ -55,6 +61,22 @@ export function useRoom() {
       connectedRoom.on('participantConnected', handleParticipantConnected);
       connectedRoom.on('participantDisconnected', handleParticipantDisconnected);
       connectedRoom.on('dominantSpeakerChanged', p => setDominantSpeakerSid(p ? p.sid : null));
+
+      // הוספת מאזין לשגיאות חיבור
+      connectedRoom.on('reconnecting', error => {
+        console.warn('מנסה להתחבר מחדש...', error);
+        setError('מנסה להתחבר מחדש...');
+      });
+
+      connectedRoom.on('reconnected', () => {
+        console.log('התחבר מחדש בהצלחה');
+        setError('');
+      });
+
+      connectedRoom.on('disconnected', error => {
+        console.log('התנתק מהחדר', error);
+        handleRoomDisconnected();
+      });
 
       setIsConnecting(false);
       return true;
@@ -68,26 +90,55 @@ export function useRoom() {
   }
 
   function handleParticipantConnected(participant) {
+    console.log('משתתף התחבר:', participant.identity);
     setParticipants(prev => [...prev, participant]);
+    
+    // הוספת מאזינים למסלולים של המשתתף החדש
+    participant.tracks.forEach(publication => {
+      if (publication.isSubscribed) {
+        handleTrackSubscribed(publication.track);
+      }
+    });
+
+    participant.on('trackSubscribed', handleTrackSubscribed);
+    participant.on('trackUnsubscribed', handleTrackUnsubscribed);
   }
 
   function handleParticipantDisconnected(participant) {
+    console.log('משתתף התנתק:', participant.identity);
     setParticipants(prev => prev.filter(p => p.sid !== participant.sid));
+  }
+
+  function handleTrackSubscribed(track) {
+    console.log('Track subscribed:', track.kind);
+  }
+
+  function handleTrackUnsubscribed(track) {
+    console.log('Track unsubscribed:', track.kind);
+  }
+
+  function handleRoomDisconnected() {
+    setRoom(null);
+    setParticipants([]);
+    setDominantSpeakerSid(null);
   }
 
   function leaveRoom() {
     if (!room) return;
     
-    room.localParticipant.tracks.forEach(pub => {
-      const track = pub.track;
-      if (track?.stop) track.stop();
-      pub.unpublish();
-    });
+    try {
+      room.localParticipant.tracks.forEach(pub => {
+        const track = pub.track;
+        if (track?.stop) track.stop();
+        pub.unpublish();
+      });
+      
+      room.disconnect();
+    } catch (e) {
+      console.error('שגיאה בעזיבת החדר:', e);
+    }
     
-    room.disconnect();
-    setRoom(null);
-    setParticipants([]);
-    setDominantSpeakerSid(null);
+    handleRoomDisconnected();
     setError('');
   }
 
@@ -95,9 +146,13 @@ export function useRoom() {
     if (!room) return false;
     
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia();
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: true
+      });
       const screenTrack = new LocalVideoTrack(stream.getTracks()[0]);
       screenTrackRef.current = screenTrack;
+      
       await room.localParticipant.publishTrack(screenTrack);
       screenTrack.mediaStreamTrack.onended = stopScreenShare;
       return true;

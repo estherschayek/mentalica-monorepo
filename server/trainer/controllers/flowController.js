@@ -20,6 +20,9 @@ const searchFlows = async (req, res) => {
  */
 const createFlow = async (req, res) => {
   try {
+    if (!req.user?._id) {
+      return res.status(401).json({ success: false, error: "משתמש לא מאומת" });
+    }
     // Extract user ID from req.user (populated by authentication middleware)
     const userId = req.user._id;
 
