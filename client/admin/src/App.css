@@ -40,3 +40,12 @@
 .read-the-docs {
   color: #888;
 }
+.navbar__dropdown-item {
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: right;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+}

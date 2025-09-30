@@ -76,8 +76,8 @@ exports.loginTherapist = async (req, res) => {
       // Set JWT in httpOnly cookie
       res.cookie('auth_token', token, {
         httpOnly: true,
-        secure: false, // Set to true in production with HTTPS
-        sameSite: 'lax',
+        secure: true, // Set to true in production with HTTPS
+        sameSite: "none",
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
       });
 
@@ -274,8 +274,8 @@ exports.register = async (req, res) => {
     // Set JWT in httpOnly cookie
     res.cookie('auth_token', token, {
       httpOnly: true,
-      secure: false, // Set to true in production with HTTPS
-      sameSite: 'lax',
+      secure: true, // Set to true in production with HTTPS
+      sameSite: "none",
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
 
@@ -285,7 +285,6 @@ exports.register = async (req, res) => {
     const title = "Welcome to Mentalica Platform!";
     const message1 = `Hi ${fullName || "User"},\n\nThank you for registering as a ${role}. We're excited to have you on board!`;
     const message2 =`\nIf you have any questions or need assistance, feel free to reach out to our support team.\n\nBest regards,\nMentalica Team`;
-    
     
     try {
       await sendMail(email, subject, { title, fullName, message1, message2});
@@ -372,15 +371,8 @@ exports.getCurrentUser = async (req, res) => {
       });
     }
 
-    const user = await User.findById(req.user.userId).select('-password');
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        authenticated: false,
-        message: "User not found",
-      });
-    }
-
+    const user = req.user;
+ 
     return res.json({
       success: true,
       authenticated: true,

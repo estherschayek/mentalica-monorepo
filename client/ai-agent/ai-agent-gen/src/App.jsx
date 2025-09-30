@@ -1,6 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
+import { LuHeartHandshake } from "react-icons/lu";
+import { FaUserCircle } from "react-icons/fa";
+import { IconContext } from "react-icons";
+
 
 const App = () => {
     const [message, setMessage] = useState('');
@@ -282,10 +286,10 @@ const App = () => {
     // פונקציה לקבלת צבע בהתאם להחלטת הסוכן
     const getDecisionColor = (decision) => {
         switch (decision) {
-            case 'listener': return '#4CAF50'; // ירוק - הקשבה
-            case 'investigator': return '#FF9800'; // כתום - חקירה
-            case 'advisor': return '#2196F3'; // כחול - ייעוץ
-            default: return '#666';
+            case 'listener': return '#6366f1'; // סגול עיקרי - הקשבה
+            case 'investigator': return '#06b6d4'; // כחלחל - חקירה  
+            case 'advisor': return '#8b5cf6'; // סגול משני - ייעוץ
+            default: return '#64748b';
         }
     };
 
@@ -301,7 +305,7 @@ const App = () => {
 
     // פונקציה לקבלת החלטת הסוכן עבור הודעה ספציפית
     const getDecisionForMessage = (messageIndex) => {
-        return agentDecisions.find(decision => decision.messageIndex === messageIndex -1 );
+        return agentDecisions.find(decision => decision.messageIndex === messageIndex - 1);
     };
 
     const formatDate = (timestamp) => {
@@ -340,68 +344,71 @@ const App = () => {
             <div className="chat-container">
                 <header className="chat-header">
                     <div className="header-content">
-                        <h1>🧠 מנטלי</h1>
-                        <p>הסוכן שלך לתמיכה רגשית</p>
+                        <h1>AIME <LuHeartHandshake /></h1>
+                        <p>לתמיכה נפשית AI סוכנת</p>
                         {/* שדה לשינוי מזהה משתמש */}
-                        <div style={{ margin: '10px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <label htmlFor="userIdInput" style={{ fontWeight: 'bold' }}>מזהה משתמש:</label>
+                        <div className="user-input-section">
+                            <label htmlFor="userIdInput">כיף להכיר אותך</label>
                             <input
                                 id="userIdInput"
                                 type="text"
                                 value={userId}
                                 onChange={e => setUserId(e.target.value)}
-                                style={{ direction: 'ltr', padding: '2px 6px', borderRadius: '4px', border: '1px solid #ccc' }}
+                                placeholder="שם או כינוי"
                             />
+
                         </div>
-                        <button
-                            className="history-toggle"
-                            onClick={() => {
-                                setShowHistory(!showHistory);
-                                setShowSummary(false); // סגירת התקציר בעת מעבר להיסטוריה
-                            }}
-                        >
-                            {showHistory ? 'הסתר היסטוריה' : 'הצג היסטוריה'}
-                        </button>
-                        {currentConversationId && (
+                        <div className="header-buttons">
                             <button
-                                className="new-conversation-btn"
-                                onClick={startNewConversation}
+                                className="history-toggle"
+                                onClick={() => {
+                                    setShowHistory(!showHistory);
+                                    setShowSummary(false); // סגירת התקציר בעת מעבר להיסטוריה
+                                }}
                             >
-                                שיחה חדשה
+                                {showHistory ? 'הסתר היסטוריה' : 'הצג היסטוריה'}
                             </button>
-                        )}
-                        {/* כפתור הצג תקציר שיחה */}
-                        {currentConversationId && summaryObj && (
-                            <button
-                                style={{ marginRight: 8, background: showSummary ? '#e0ffe0' : '#f0f0f0', border: '1px solid #aaa', borderRadius: 6, padding: '4px 12px', fontWeight: 'bold', cursor: 'pointer' }}
-                                onClick={() => setShowSummary(s => !s)}
-                            >
-                                {showSummary ? 'הסתר תקציר שיחה' : 'הצג תקציר שיחה'}
-                            </button>
-                        )}
+                            {currentConversationId && (
+                                <button
+                                    className="new-conversation-btn"
+                                    onClick={startNewConversation}
+                                >
+                                    שיחה חדשה
+                                </button>
+                            )}
+                            {/* כפתור הצג תקציר שיחה */}
+                            {currentConversationId && summaryObj && (
+                                <button
+                                    style={{ background: showSummary ? 'var(--soft-teal)' : 'rgba(255, 255, 255, 0.15)', border: '1px solid rgba(255, 255, 255, 0.25)', borderRadius: 8, padding: '10px 18px', fontWeight: 500, cursor: 'pointer', color: 'white', fontSize: '0.9em' }}
+                                    onClick={() => setShowSummary(s => !s)}
+                                >
+                                    {showSummary ? 'הסתר תקציר שיחה' : 'הצג תקציר שיחה'}
+                                </button>
+                            )}
+                        </div>
                     </div>
                 </header>
 
                 {/* תצוגת תקציר שיחה בראש הדף */}
                 {showSummary && summaryObj && (
                     <div style={{
-                        background: '#fffbe7',
-                        border: '2px solid #ffe066',
+                        background: 'var(--bg-tertiary)',
+                        border: '2px solid var(--border-light)',
                         borderRadius: 12,
                         margin: '16px 0 8px 0',
                         padding: '18px 20px',
                         fontSize: '1.08em',
-                        color: '#333',
-                        boxShadow: '0 2px 8px #ffe06644',
+                        color: 'var(--text-primary)',
+                        boxShadow: 'var(--shadow-soft)',
                         direction: 'rtl',
                         textAlign: 'right',
                         lineHeight: 1.7
                     }}>
-                        <div style={{ fontWeight: 'bold', fontSize: '1.3em', marginBottom: 16, color: '#2a7', borderBottom: '2px solid #ffe066', paddingBottom: 8 }}>📝 תקציר שיחה</div>
+                        <div style={{ fontWeight: 'bold', fontSize: '1.3em', marginBottom: 16, color: 'var(--primary-purple)', borderBottom: '2px solid var(--border-light)', paddingBottom: 8 }}>📝 תקציר שיחה</div>
 
                         {/* מידע כללי על השיחה */}
                         <div style={{ marginBottom: 20 }}>
-                            <div style={{ fontWeight: 'bold', fontSize: '1.1em', color: '#555', marginBottom: 8 }}>📋 מידע כללי</div>
+                            <div style={{ fontWeight: 'bold', fontSize: '1.1em', color: 'var(--text-secondary)', marginBottom: 8 }}>📋 מידע כללי</div>
                             {summaryObj.title && <div style={{ marginBottom: 4 }}><strong>כותרת:</strong> {summaryObj.title}</div>}
                             {summaryObj.mainTopic && <div style={{ marginBottom: 4 }}><strong>נושא מרכזי:</strong> {summaryObj.mainTopic}</div>}
                             {summaryObj.mainEmotions && Array.isArray(summaryObj.mainEmotions) && summaryObj.mainEmotions.length > 0 && (
@@ -414,17 +421,17 @@ const App = () => {
                         {/* מידע שנאסף וייעוץ */}
                         {(summaryObj.collectedInfo || summaryObj.advice) && (
                             <div style={{ marginBottom: 20 }}>
-                                <div style={{ fontWeight: 'bold', fontSize: '1.1em', color: '#555', marginBottom: 8 }}>💡 תובנות ויעוץ</div>
-                                {summaryObj.collectedInfo && <div style={{ marginBottom: 8, padding: '8px', background: '#f0f8ff', borderRadius: 6, borderRight: '4px solid #4a9eff' }}><strong>מידע שנאסף:</strong> {summaryObj.collectedInfo}</div>}
-                                {summaryObj.advice && <div style={{ marginBottom: 4, padding: '8px', background: '#f0fff0', borderRadius: 6, borderRight: '4px solid #32cd32' }}><strong>ייעוץ שניתן:</strong> {summaryObj.advice}</div>}
+                                <div style={{ fontWeight: 'bold', fontSize: '1.1em', color: 'var(--text-secondary)', marginBottom: 8 }}>💡 תובנות ויעוץ</div>
+                                {summaryObj.collectedInfo && <div style={{ marginBottom: 8, padding: '8px', background: 'var(--bg-secondary)', borderRadius: 6, borderRight: '4px solid var(--primary-purple)' }}><strong>מידע שנאסף:</strong> {summaryObj.collectedInfo}</div>}
+                                {summaryObj.advice && <div style={{ marginBottom: 4, padding: '8px', background: 'var(--bg-secondary)', borderRadius: 6, borderRight: '4px solid var(--secondary-purple)' }}><strong>ייעוץ שניתן:</strong> {summaryObj.advice}</div>}
                             </div>
                         )}
 
                         {/* רקע על הבעיה הספציפית */}
                         {summaryObj.currentIssue && Object.keys(summaryObj.currentIssue).some(key => summaryObj.currentIssue[key] && (Array.isArray(summaryObj.currentIssue[key]) ? summaryObj.currentIssue[key].length > 0 : true)) && (
                             <div style={{ marginBottom: 20 }}>
-                                <div style={{ fontWeight: 'bold', fontSize: '1.1em', color: '#555', marginBottom: 8 }}>🎯 רקע על הבעיה הספציפית</div>
-                                <div style={{ padding: '12px', background: '#fff5f5', borderRadius: 8, border: '1px solid #ffcccb' }}>
+                                <div style={{ fontWeight: 'bold', fontSize: '1.1em', color: 'var(--text-secondary)', marginBottom: 8 }}>🎯 רקע על הבעיה הספציפית</div>
+                                <div style={{ padding: '12px', background: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-light)' }}>
                                     {summaryObj.currentIssue.primaryProblem && <div style={{ marginBottom: 6 }}><strong>הבעיה העיקרית:</strong> {summaryObj.currentIssue.primaryProblem}</div>}
                                     {summaryObj.currentIssue.problemDuration && <div style={{ marginBottom: 6 }}><strong>משך הבעיה:</strong> {summaryObj.currentIssue.problemDuration}</div>}
                                     {summaryObj.currentIssue.severity && <div style={{ marginBottom: 6 }}><strong>רמת חומרה:</strong> {summaryObj.currentIssue.severity}/10</div>}
@@ -446,7 +453,7 @@ const App = () => {
                         )}
 
                         {/* פרטים טכניים */}
-                        <div style={{ marginTop: 16, fontSize: '0.95em', color: '#666', borderTop: '1px solid #ddd', paddingTop: 12 }}>
+                        <div style={{ marginTop: 16, fontSize: '0.95em', color: 'var(--text-muted)', borderTop: '1px solid var(--border-light)', paddingTop: 12 }}>
                             <div style={{ fontWeight: 'bold', marginBottom: 6 }}>📊 פרטים טכניים</div>
                             {summaryObj.startedAt && <div style={{ marginBottom: 2 }}><strong>תחילת שיחה:</strong> {new Date(summaryObj.startedAt).toLocaleString('he-IL')}</div>}
                             {summaryObj.lastMessageAt && <div style={{ marginBottom: 2 }}><strong>הודעה אחרונה:</strong> {new Date(summaryObj.lastMessageAt).toLocaleString('he-IL')}</div>}
@@ -469,7 +476,7 @@ const App = () => {
                             });
 
                             return meaningfulFields.length > 0 ? (
-                                <div style={{ marginTop: 16, fontSize: '0.9em', color: '#777', borderTop: '1px solid #eee', paddingTop: 8 }}>
+                                <div style={{ marginTop: 16, fontSize: '0.9em', color: 'var(--text-muted)', borderTop: '1px solid var(--border-light)', paddingTop: 8 }}>
                                     <div style={{ fontWeight: 'bold', marginBottom: 6 }}>🔍 מידע נוסף</div>
                                     {meaningfulFields.map((key, i) => {
                                         let displayValue = summaryObj[key];
@@ -514,7 +521,7 @@ const App = () => {
                                     </div>
                                     <div className="session-details">
                                         {/* הצגת כותרת השיחה מהתקציר */}
-                                        <span className="session-title" style={{ fontWeight: 'bold', color: '#2a7', marginRight: 8 }}>
+                                        <span className="session-title" style={{ fontWeight: 'bold', color: 'var(--primary-purple)', marginRight: 8 }}>
                                             {conversation.title ? conversation.title : 'שיחה ללא כותרת'}
                                         </span>
                                         <span className="main-emotion">{conversation.emotion || 'לא זוהה'}</span>
@@ -538,8 +545,14 @@ const App = () => {
                 <div className="chat-messages">
                     {history.length === 0 && (
                         <div className="welcome-message">
-                            <h2>שלום! 👋</h2>
-                            <p>אני כאן כדי לעזור לך עם הרגשות שלך. איך אתה מרגיש היום?</p>
+                            <h2>שלום! אני AIME איימי 💙</h2>
+                            <p>
+
+                                עובדת עם AIMentalica.com – מערכת היברידית לתמיכה נפשית
+
+                                המשלבת שיחות ווידאו עם מטפלים מקצועיים מוסמכים, קבוצות תמיכה נפשית בשיחות ווידאו
+
+                                ואותי – סוכנת AI – כולנו עובדים יחד על מנת להעניק לך תמיכה נפשית מהירה ואיכותית.</p>
                         </div>
                     )}
 
@@ -592,22 +605,22 @@ const App = () => {
 
                                         {/* קריטריונים למעבר */}
                                         {agentDecision.criteriaAnalysis && (
-                                            <div style={{ fontSize: '0.8em', color: '#666' }}>
+                                            <div style={{ fontSize: '0.8em', color: '#4a5568' }}>
                                                 <strong>קריטריונים ({agentDecision.criteriaCount}/5):</strong>
                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
-                                                    <span style={{ background: agentDecision.criteriaAnalysis.emotionalDisclosure ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.emotionalDisclosure ? 'var(--soft-teal)' : 'var(--light-purple)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em', color: agentDecision.criteriaAnalysis.emotionalDisclosure ? 'white' : 'var(--text-secondary)' }}>
                                                         {agentDecision.criteriaAnalysis.emotionalDisclosure ? '✅' : '❌'} רגש
                                                     </span>
-                                                    <span style={{ background: agentDecision.criteriaAnalysis.eventOrContext ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.eventOrContext ? 'var(--soft-teal)' : 'var(--light-purple)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em', color: agentDecision.criteriaAnalysis.eventOrContext ? 'white' : 'var(--text-secondary)' }}>
                                                         {agentDecision.criteriaAnalysis.eventOrContext ? '✅' : '❌'} אירוע
                                                     </span>
-                                                    <span style={{ background: agentDecision.criteriaAnalysis.opennessScore ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.opennessScore ? 'var(--soft-teal)' : 'var(--light-purple)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em', color: agentDecision.criteriaAnalysis.opennessScore ? 'white' : 'var(--text-secondary)' }}>
                                                         {agentDecision.criteriaAnalysis.opennessScore ? '✅' : '❌'} פתיחות
                                                     </span>
-                                                    <span style={{ background: agentDecision.criteriaAnalysis.readinessForGuidance ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.readinessForGuidance ? 'var(--soft-teal)' : 'var(--light-purple)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em', color: agentDecision.criteriaAnalysis.readinessForGuidance ? 'white' : 'var(--text-secondary)' }}>
                                                         {agentDecision.criteriaAnalysis.readinessForGuidance ? '✅' : '❌'} מוכנות
                                                     </span>
-                                                    <span style={{ background: agentDecision.criteriaAnalysis.silenceOrExhaustion ? '#d4edda' : '#f8d7da', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em' }}>
+                                                    <span style={{ background: agentDecision.criteriaAnalysis.silenceOrExhaustion ? 'var(--soft-teal)' : 'var(--light-purple)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em', color: agentDecision.criteriaAnalysis.silenceOrExhaustion ? 'white' : 'var(--text-secondary)' }}>
                                                         {agentDecision.criteriaAnalysis.silenceOrExhaustion ? '✅' : '❌'} מיצוי
                                                     </span>
                                                 </div>
@@ -619,7 +632,7 @@ const App = () => {
                                             <div style={{
                                                 marginTop: '6px',
                                                 fontSize: '0.8em',
-                                                color: agentDecision.stepTransition === 'forward' ? '#28a745' : '#dc3545',
+                                                color: agentDecision.stepTransition === 'forward' ? 'var(--soft-teal)' : 'var(--secondary-purple)',
                                                 fontWeight: 'bold'
                                             }}>
                                                 {agentDecision.stepTransition === 'forward' ? '⬆️ התקדמות' : '⬇️ חזרה אחורה'}
@@ -634,16 +647,16 @@ const App = () => {
                                         <span className="message-text">{msg.user}</span>
                                         <span className="message-time">{formatTime(msg.timestamp)}</span>
                                     </div>
-                                    <div className="message-avatar user-avatar">👤</div>
+                                    <div className="message-avatar user-avatar">🤔</div>
                                 </div>
 
                                 {/* תשובת הסוכן */}
                                 {msg.ai !== null ? (
                                     <div className="message ai-message">
-                                        <div className="message-avatar ai-avatar">🧠</div>
+                                        <div className="message-avatar ai-avatar">💙</div>
                                         <div className="message-content">
-                                            {/* שם הסוכן בראש ההודעה */}
-                                            <div className="agent-name" style={{ fontWeight: 'bold', color: '#2a7', marginBottom: 2 }}>
+                                            {                                            /* שם הסוכן בראש ההודעה */}
+                                            <div className="agent-name" style={{ fontWeight: 'bold', color: 'var(--primary-purple)', marginBottom: 2 }}>
                                                 {(() => {
                                                     const step = msg.agentMessageObj && msg.agentMessageObj.metadata && msg.agentMessageObj.metadata.step;
                                                     if (step === 'listener') return 'מקשיב';
@@ -658,7 +671,7 @@ const App = () => {
                                     </div>
                                 ) : (
                                     <div className="message ai-message">
-                                        <div className="message-avatar ai-avatar">🧠</div>
+                                        <div className="message-avatar ai-avatar">💙</div>
                                         <div className="message-content typing">
                                             <div className="typing-indicator">
                                                 <span></span>
@@ -667,12 +680,10 @@ const App = () => {
                                             </div>
                                         </div>
                                     </div>
-                                )}
-
-                                {/* הצגת כל האובייקטים שנשמרו/עודכנו במסד הנתונים - מתחת להודעות */}
+                                )}                                        {/* הצגת כל האובייקטים שנשמרו/עודכנו במסד הנתונים - מתחת להודעות */}
                                 {msg.ai !== null && (
-                                    <div style={{ background: '#f7f7f7', border: '1px solid #eee', margin: '8px 0 16px 0', padding: '12px', borderRadius: '8px', fontSize: '0.9em', direction: 'ltr', textAlign: 'left', width: '100%' }}>
-                                        <div style={{ fontWeight: 'bold', marginBottom: 8, color: '#666' }}>📊 מטא-דאטה של ההודעה:</div>
+                                    <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-light)', margin: '8px 0 16px 0', padding: '12px', borderRadius: '8px', fontSize: '0.9em', direction: 'ltr', textAlign: 'left', width: '100%' }}>
+                                        <div style={{ fontWeight: 'bold', marginBottom: 8, color: 'var(--text-secondary)' }}>📊 מטא-דאטה של ההודעה:</div>
                                         {/* תצוגה חמודה של כל האובייקטים */}
                                         {msg.userMessageObj && (
                                             <div style={{ marginTop: 4, marginBottom: 6 }}>
@@ -729,7 +740,7 @@ const App = () => {
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             onKeyPress={handleKeyPress}
-                            placeholder="שתף איתי איך אתה מרגיש..."
+                            placeholder="שתף אותי בכל מה שתרצה..."
                             disabled={isLoading}
                             rows="1"
                             className="message-input"
@@ -739,7 +750,7 @@ const App = () => {
                             disabled={isLoading || !message.trim()}
                             className="send-button"
                         >
-                            {isLoading ? '🔄' : '📤'}
+                            {isLoading ? '⏳' : '✨'}
                         </button>
                     </div>
                 </div>

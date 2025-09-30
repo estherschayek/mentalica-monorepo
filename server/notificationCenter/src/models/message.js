@@ -1,4 +1,6 @@
-const { Schema, model } = require("mongoose");
+// const { Schema, model } = require("mongoose");
+const mongoose = require("mongoose");
+const { Schema } = mongoose;
 const {
   Direction,
   Channel,
@@ -180,5 +182,7 @@ MessageSchema.index({ therapistCode: 1, status: 1, createdAt: -1 });
 MessageSchema.index({ threadId: 1, createdAt: 1 });
 MessageSchema.index({ channel: 1, type: 1, status: 1, createdAt: -1 });
 
-const Message = model("Message", MessageSchema);
+// const Message = model("Message", MessageSchema);
+const Message =
+  mongoose.models.Message || mongoose.model("Message", MessageSchema);
 module.exports = { Message };
