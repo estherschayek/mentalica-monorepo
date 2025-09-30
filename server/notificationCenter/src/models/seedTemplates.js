@@ -112,8 +112,11 @@ const templates = [
     "אישור רישום",
     "user_register_confirm",
     "email",
-    "שלום {{userName}}, ברוך/ה הבא/ה",
-    "<p>הרישום הושלם בהצלחה. אפשר להתחבר כאן: {{loginUrl}}</p>"
+    "שלום {{userName}}", // title                 //שימוש בתבניות Handlebars (partials)
+    `{{> emailHeader title=title}}
+    <p>שלום {{userName}}, ברוך/ה הבא/ה!</p>
+    <p>כניסה למערכת: <a href="{{loginUrl}}">{{loginUrl}}</a></p>
+{{> emailFooter}}`
   ),
   T(
     "user_login_otp",

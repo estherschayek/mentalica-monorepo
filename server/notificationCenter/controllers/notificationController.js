@@ -15,15 +15,24 @@ try {
 } catch {
   /* optional */
 }
+const mjml2html = require("mjml");
 
 function applyTemplateSnapshot(doc, t) {
   const ctx = doc.payload || {};
+  const titleStr = Handlebars.compile(t.title || "")(ctx); //עבור MJML → HTML
+  const bodyStr = Handlebars.compile(t.body || "")(ctx); //עבור MJML → HTML
+
+  let html = bodyStr; //עבור MJML → HTML
+  if (t.format === "mjml" || /^\s*<mjml[\s>]/i.test(bodyStr)) {
+    html = mjml2html(bodyStr, { validationLevel: "soft" }).html;
+  } //עבור MJML → HTML
+
   doc.module = doc.module || t.module;
   doc.typeCode = doc.typeCode || t.typeCode || t.key;
   doc.type = doc.type || t.type || t.key;
   doc.channel = doc.channel || t.channel || "email";
-  doc.title = Handlebars.compile(t.title || "")(ctx);
-  doc.bodyHtml = Handlebars.compile(t.body || "")(ctx);
+  doc.title = titleStr;
+  doc.bodyHtml = html;
 }
 
 function labelFromTypeCode(typeCode, fallback) {
@@ -53,7 +62,7 @@ exports.createMessage = async (req, res) => {
   }
 
   const sourceIp = req.ip;
-  const sourceEmail = process.env.SMTP_FROM || "noreply@system.local";
+  const sourceEmail = process.env.SMTP_FROM || "noreply@mentalica.com";
 
   const data = {
     ...req.body,
@@ -153,7 +162,7 @@ exports.postReply = async (req, res) => {
 
   const rootThreadId = parent.threadId || parent._id;
   const sourceIp = req.ip;
-  const sourceEmail = process.env.SMTP_FROM || "noreply@system.local";
+  const sourceEmail = process.env.SMTP_FROM || "noreply@mentalica.com";
 
   const relatedIds = Array.isArray(req.body.relatedIds)
     ? req.body.relatedIds.map(String)
@@ -309,14 +318,23 @@ exports.deleteTemplates = async (req, res) => {
 
 exports.postTemplatesRender = async (req, res) => {
   const { templateKey, payload = {} } = req.body;
-  const t = await template.findOne({ key: templateKey });
+  const t = await template.findOne({ key: templateKey }).lean();
   if (!t) return res.status(404).json({ error: "template_not_found" });
 
-  const compile = (s) => Handlebars.compile(s || "");
-  const title = compile(t.title)(payload);
-  const bodyHtml = compile(t.body)(payload);
+  const titleStr = Handlebars.compile(t.title || "")(payload);
+  const bodyStr = Handlebars.compile(t.body || "")(payload);
+  const html =
+    t.format === "mjml" || /^\s*<mjml[\s>]/i.test(bodyStr)
+      ? require("mjml")(bodyStr, { validationLevel: "soft" }).html
+      : bodyStr;
 
-  res.json({ title, bodyHtml });
+  res.json({ title: titleStr, bodyHtml: html });
+
+  // const compile = (s) => Handlebars.compile(s || "");
+  // const title = compile(t.title)(payload);
+  // const bodyHtml = compile(t.body)(payload);
+
+  //res.json({ title, bodyHtml });
 };
 //////////////
 

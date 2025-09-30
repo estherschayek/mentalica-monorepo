@@ -6,6 +6,7 @@ const morgan = require("morgan");
 const http = require("http");
 
 require("../commonServer/db");
+const setupHandlebars = require("./src/templates/setupHandlebars");
 
 const { createGateway } = require("./gateway");
 const notificationsRoutes = require("./routes/notificationRouter");
@@ -19,17 +20,18 @@ app.use(morgan("dev"));
 
 app.set("trust proxy", true);
 
-// health
-// app.get("/health", notificationsRoutes);
+// for Handlebars (partials) templates - for the render/template
+(async () => {
+  await setupHandlebars(); // ← חייב לרוץ לפני שמקמפלים תבניות
+  /*The routes of the modul */
+  app.use("/notification", notificationsRoutes);
 
-/*The routes of the modul */
-app.use("/notification", notificationsRoutes);
+  // create HTTP server + gateway and keeping in app
+  const server = http.createServer(app);
+  const gateway = createGateway ? createGateway(server) : null; // אם יש gateway
+  app.set("gateway", gateway);
 
-// create HTTP server + gateway and keeping in app
-const server = http.createServer(app);
-const gateway = createGateway ? createGateway(server) : null; // אם יש gateway
-app.set("gateway", gateway);
-
-server.listen(PORT, () =>
-  console.log(`Notification Center listening on http://localhost:${PORT}`)
-);
+  server.listen(PORT, () =>
+    console.log(`Notification Center listening on http://localhost:${PORT}`)
+  );
+})();
