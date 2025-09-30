@@ -69,6 +69,7 @@ ${personalContext}
 📚 שיחות קודמות:
 ${lastConversationsSummary}
 
+ שים לב לענות בהתאם להקשר השיחה, התמקד סביב הסיבה המרכזית בשלה פנה המטופל לשיחה.  
 🗨️ הודעות בשיחה הנוכחית:
 ${currentConversationMessages.map(msg => {
         // זיהוי סוג ההודעה לפי מבנה הנתונים החדש

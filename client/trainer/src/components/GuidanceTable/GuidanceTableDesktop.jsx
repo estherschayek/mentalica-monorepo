@@ -18,33 +18,42 @@ const GuidanceTableDesktop = ({
   });
   const [showNewRuleForm, setShowNewRuleForm] = useState(false);
 
-  // validation מחוזק
-  const validateRuleData = (ruleData) => {
-    const errors = [];
-    
-    if (!ruleData.emotionPattern || ruleData.emotionPattern.trim() === '') {
-      errors.push('יש לבחור רגש או דפוס חשיבה');
-    }
-    
-    if (!ruleData.agentType || ruleData.agentType.trim() === '') {
-      errors.push('יש לבחור סוכן');
-    }
-    
-    if (!ruleData.agentResponse || ruleData.agentResponse.trim() === '') {
-      errors.push('יש להזין תגובת סוכן');
-    }
-    
-    if (!ruleData.keyWords || ruleData.keyWords.length === 0 || ruleData.keyWords.every(kw => !kw.trim())) {
-      errors.push('יש להזין לפחות מילת מפתח אחת');
-    }
-    
-    if (ruleData.agentResponse && ruleData.agentResponse.trim().length < 10) {
-      errors.push('תגובת הסוכן חייבת להכיל לפחות 10 תווים');
-    }
-    
-    return errors;
-  };
+  if (!dropdownOptions?.emotions || !dropdownOptions?.agentTypes) {
+  return (
+    <div className="guidance-table-desktop">
+      <div style={{ padding: '20px', textAlign: 'center' }}>
+        <p>טוען אפשרויות...</p>
+      </div>
+    </div>
+  );
+}
 
+ const validateRuleData = (ruleData) => {
+  const errors = [];
+  // בדיקה שהרגש לא ריק
+  if (!ruleData.emotionPattern?.trim()) {
+    errors.push('יש לבחור רגש או דפוס חשיבה');
+  }
+  
+  // בדיקה שהסוכן לא ריק
+  if (!ruleData.agentType?.trim()) {
+    errors.push('יש לבחור סוכן');
+  }
+  
+  // בדיקה שתגובת הסוכן לא ריקה ובאורך מינימלי
+  if (!ruleData.agentResponse?.trim()) {
+    errors.push('יש להזין תגובת סוכן');
+  } else if (ruleData.agentResponse.trim().length < 10) {
+    errors.push('תגובת הסוכן חייבת להכיל לפחות 10 תווים');
+  }
+  
+  // בדיקה שיש לפחות מילת מפתח אחת
+  if (!ruleData.keyWords?.length || ruleData.keyWords.every(kw => !kw.trim())) {
+    errors.push('יש להזין לפחות מילת מפתח אחת');
+  }
+  
+  return errors;
+};
   const handleEditRule = (rule) => {
     setEditingRule({
       ...rule,
@@ -316,20 +325,27 @@ const GuidanceTableDesktop = ({
             {showNewRuleForm && (
               <tr className="new-rule-row">
                 <td>
-                  <select
-                    value={newRule.emotionPattern}
-                    onChange={(e) => setNewRule(prev => ({
-                      ...prev,
-                      emotionPattern: e.target.value
-                    }))}
-                    className="form-select"
-                    required
-                  >
-                    <option value="">בחר רגש</option>
-                    {dropdownOptions.emotions.map(emotion => (
-                      <option key={emotion} value={emotion}>{emotion}</option>
-                    ))}
-                  </select>
+                 <select
+  value={newRule.emotionPattern}
+  onChange={(e) => {
+    console.log('🔍 Selected emotion:', e.target.value);
+    setNewRule(prev => ({
+      ...prev,
+      emotionPattern: e.target.value
+    }));
+  }}
+  className="form-select"
+  required
+>
+  <option value="">בחר רגש</option>
+  {dropdownOptions.emotions?.length > 0 ? (
+    dropdownOptions.emotions.map(emotion => (
+      <option key={emotion} value={emotion}>{emotion}</option>
+    ))
+  ) : (
+    <option disabled>טוען...</option>
+  )}
+</select>
                 </td>
                 <td>
                   <div className="keywords-container">
@@ -366,20 +382,27 @@ const GuidanceTableDesktop = ({
                   </div>
                 </td>
                 <td>
-                  <select
-                    value={newRule.agentType}
-                    onChange={(e) => setNewRule(prev => ({
-                      ...prev,
-                      agentType: e.target.value
-                    }))}
-                    className="form-select"
-                    required
-                  >
-                    <option value="">בחר סוכן</option>
-                    {dropdownOptions.agentTypes.map(type => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </select>
+                 <select
+  value={newRule.agentType}
+  onChange={(e) => {
+    console.log('🔍 Selected agent type:', e.target.value);
+    setNewRule(prev => ({
+      ...prev,
+      agentType: e.target.value
+    }));
+  }}
+  className="form-select"
+  required
+>
+  <option value="">בחר סוכן</option>
+  {dropdownOptions.agentTypes?.length > 0 ? (
+    dropdownOptions.agentTypes.map(type => (
+      <option key={type} value={type}>{type}</option>
+    ))
+  ) : (
+    <option disabled>טוען...</option>
+  )}
+</select>
                 </td>
                 <td>
                   <textarea

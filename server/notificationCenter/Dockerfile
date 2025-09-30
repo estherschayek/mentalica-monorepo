@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/devcontainers/javascript-node:20
+FROM node:20
 WORKDIR /app
 
 # 1) תלויות "משותפות" בשורש – זה ה-Mongoose/Dotenv שכולם ישתמשו בו

@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const emotions = require('../constants/emotions');
+const agentTypes = require('../constants/agentTypes');
 
 // סכמה עבור כלל בודד
 const ruleSchema = new mongoose.Schema({
@@ -8,7 +10,8 @@ const ruleSchema = new mongoose.Schema({
   },
   emotionPattern: {
     type: String,
-    required: true
+    required: true,
+    enum: emotions
   },
   keyWords: [{
     type: String,
@@ -16,7 +19,8 @@ const ruleSchema = new mongoose.Schema({
   }],
   agentType: {
     type: String,
-    required: true
+    required: true,
+    enum: agentTypes
   },
   agentResponse: {
     type: String,
@@ -63,12 +67,7 @@ const guidanceTableSchema = new mongoose.Schema({
     default: true
   }
 }, { 
-  timestamps: true 
+  timestamps: true
 });
-
-// guidanceTableSchema.pre('save', function(next) {
-//   this.lastUpdated = Date.now();
-//   next();
-// });
 
 module.exports = mongoose.model('GuidanceTable', guidanceTableSchema);

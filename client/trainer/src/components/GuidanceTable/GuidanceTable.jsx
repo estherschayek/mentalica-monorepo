@@ -22,6 +22,8 @@ const GuidanceTable = ({
     emotions: [],
     agentTypes: []
   });
+  const [dropdownsLoaded, setDropdownsLoaded] = useState(false); 
+
 
   // זיהוי מסך נייד
   useEffect(() => {
@@ -41,39 +43,52 @@ const GuidanceTable = ({
   }, [therapistId, flowRouteId]);
 
   const initializeTable = async () => {
-    try {
-      setLoading(true);
-      const response = await guidanceTableAPI.getOrCreateTable({
-        therapistId,
-        flowRouteId,
-        therapistName,
-        therapistCode,
-        flowRouteName,
-        flowRouteCode
-      });
+  try {
+    setLoading(true);
+    const response = await guidanceTableAPI.getOrCreateTable({
+      therapistId,
+      flowRouteId,
+      therapistName,
+      therapistCode,
+      flowRouteName,
+      flowRouteCode
+    });
 
-      if (response.success) {
-        setTableData(response.data);
-        setRules(response.data.rules ? response.data.rules.filter(rule => rule.isActive) : []);
+    if (response.success) {
+      setTableData(response.data);
+      setRules(response.data.rules ? response.data.rules.filter(rule => rule.isActive) : []);
+      
+      // טיפול בהודעות חדשות מהשרת
+      if (response.isEmpty && response.message) {
+        await sweetAlertService.warning('מידע', response.message);
       }
-    } catch (error) {
-      console.error('Error initializing table:', error);
-      await sweetAlertService.error('שגיאה', 'שגיאה בטעינת טבלת הכללים');
-    } finally {
-      setLoading(false);
+    } else {
+      // טיפול בשגיאות
+      await sweetAlertService.error('שגיאה', response.error || 'שגיאה בטעינת הנתונים');
     }
-  };
+  } catch (error) {
+    console.error('Error initializing table:', error);
+    await sweetAlertService.error(
+      'שגיאה', 
+      'אירעה בעיה בטעינת הנתונים. נסה לרענן את הדף או פנה לתמיכה.'
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   const loadDropdownOptions = async () => {
-    try {
-      const response = await guidanceTableAPI.getDropdownOptions();
-      if (response.success) {
-        setDropdownOptions(response.data);
-      }
-    } catch (error) {
-      console.error('Error loading dropdown options:', error);
+  try {
+    const response = await guidanceTableAPI.getDropdownOptions();
+    if (response.success) {
+      setDropdownOptions(response.data);
+      setDropdownsLoaded(true); 
     }
-  };
+  } catch (error) {
+    console.error('Error loading dropdown options:', error);
+    sweetAlertService.error('שגיאה', 'לא ניתן לטעון את רשימות האפשרויות');
+  }
+};
 
   const handleAddRule = async (ruleData) => {
     try {
@@ -154,14 +169,15 @@ const GuidanceTable = ({
     return date.toLocaleDateString('he-IL');
   };
 
-  if (loading) {
-    return (
-      <div className="guidance-table-loading">
-        <div className="spinner"></div>
-        <p>טוען טבלת כללים...</p>
-      </div>
-    );
-  }
+ 
+  if (loading || !dropdownsLoaded) { 
+  return (
+    <div className="guidance-table-loading">
+      <div className="spinner"></div>
+      <p>טוען נתונים...</p>
+    </div>
+  );
+}
 
   return (
     <div className="guidance-table-container">
