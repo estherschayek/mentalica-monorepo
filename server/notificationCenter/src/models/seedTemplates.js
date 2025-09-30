@@ -7,7 +7,8 @@ const Template = require("../models/template");
 const MONGODB_URI =
   process.env.MONGODB_URI || "mongodb://localhost:27017/mentalica";
 
-const T = (key, module, type, typeCode, channel, title, body) => ({
+//constructor
+const T = (key, module, type, typeCode, channel, title, body, extra = {}) => ({
   key,
   module,
   type,
@@ -15,6 +16,7 @@ const T = (key, module, type, typeCode, channel, title, body) => ({
   channel,
   title,
   body,
+  ...extra,
 });
 
 // ------------------------------------------------------------------------------------
@@ -106,6 +108,28 @@ const templates = [
   ),
 
   // ===== 2. משתמשים =====
+  // MJML template for example
+  T(
+    "test_mjml",
+    "users",
+    "ניסוי MJML",
+    "test_mjml",
+    "email",
+    "הזמנה חמה, {{name}}",
+    `<mjml>
+     <mj-body direction="rtl">
+       {{> emailHeader title=title}}
+       <mj-section>
+         <mj-column>
+           <mj-text>שלום {{name}}!</mj-text>
+           <mj-button href="{{loginUrl}}">כניסה</mj-button>
+         </mj-column>
+       </mj-section>
+       {{> emailFooter}}
+     </mj-body>
+   </mjml>`,
+    { format: "mjml-hbs" }
+  ),
   T(
     "user_register_confirm",
     "users",

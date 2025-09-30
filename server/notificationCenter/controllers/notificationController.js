@@ -329,12 +329,6 @@ exports.postTemplatesRender = async (req, res) => {
       : bodyStr;
 
   res.json({ title: titleStr, bodyHtml: html });
-
-  // const compile = (s) => Handlebars.compile(s || "");
-  // const title = compile(t.title)(payload);
-  // const bodyHtml = compile(t.body)(payload);
-
-  //res.json({ title, bodyHtml });
 };
 //////////////
 

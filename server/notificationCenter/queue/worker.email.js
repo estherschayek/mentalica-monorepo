@@ -1,3 +1,4 @@
+// sending email by SMTP, LOGS of processing
 require("dotenv").config();
 const { Worker } = require("bullmq");
 const IORedis = require("ioredis");

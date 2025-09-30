@@ -1,7 +1,7 @@
-// server/notificationCenter/src/templates/setupHandlebars.js
-const fs = require("fs/promises");
+//רישום partials/helpers
+const fs = require("fs/promises"); //מאפשר עבודה עם מערכת הקבצים בצורה אסינכרונית (קריאה/רישום).
 const path = require("path");
-const Handlebars = require("handlebars");
+const Handlebars = require("handlebars"); //מנוע התבניות עצמו.
 
 let registerHelpers = null;
 try {
@@ -10,6 +10,10 @@ try {
 
 let initialized = false;
 
+// בודקת אם בתיקייה הנתונה יש קבצי .hbs.
+// כל קובץ כזה נטען כתבנית partial, שניתן לשלב בתבניות אחרות עם {{> partialName}}.
+// אם הצליחה לרשום partials, כותבת הודעה ללוג.
+// אם אין תיקייה או יש שגיאה בקריאה – פשוט מתעלמת (כדי לא להפסיק את התהליך).
 async function registerPartialsFrom(dir) {
   try {
     const files = await fs.readdir(dir);
@@ -28,7 +32,7 @@ async function registerPartialsFrom(dir) {
 }
 
 async function setupHandlebars() {
-  if (initialized) return;
+  if (initialized) return; //אם מדובר בהרצה לא ראשונה - יוצא מיד
 
   if (typeof registerHelpers === "function") {
     registerHelpers(Handlebars);
@@ -37,9 +41,10 @@ async function setupHandlebars() {
   }
 
   // __dirname כאן הוא  server/notificationCenter/src/templates
+  //חיפוש אחר קבצי partials
   const candidates = [
-    path.join(__dirname, "partials"), // src/templates/partials
-    path.join(__dirname, "..", "partials"), // src/partials  ← אצלך זה הנתיב בפועל
+    path.join(__dirname, "partials"),
+    path.join(__dirname, "..", "partials"),
   ];
 
   for (const dir of candidates) {
