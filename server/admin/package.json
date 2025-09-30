@@ -1,12 +1,37 @@
 {
-  "name": "admin",
+  "name": "mentalica-admin-backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Mentalica Admin Backend API",
   "main": "index.js",
+  "type": "commonjs",
   "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "seed": "node seed.js",
+    "seed:clear": "node seed.js --clear",
+    "seed:force": "node seed.js --force",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+  "keywords": [
+    "mentalica",
+    "admin",
+    "api",
+    "mongodb",
+    "express"
+  ],
+  "author": "חדוי",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "mongoose": "^8.18.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  }
 }

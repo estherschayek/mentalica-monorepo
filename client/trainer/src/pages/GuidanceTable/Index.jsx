@@ -1,98 +1,32 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ToastContainer } from 'react-toastify';
 import RulesTable from '../../components/RulesTable';
 import ConversationsList from '../../components/ConversationsList';
+import GuidanceTable from '../../components/GuidanceTable/GuidanceTable'; // הקומפוננטה החדשה שבניתי
 import styles from './style.module.scss';
 import ActionBar from '../../components/ActionBar';
 import Button from '@commonClient/components/Button/Button';
+import 'react-toastify/dist/ReactToastify.css';
 
-// TODO: Create API service for guidance rules (CRUD operations)
-// TODO: Add error handling and user feedback system
-// TODO: Add loading states for all operations
-// TODO: Implement optimistic updates with rollback on errors
-// TODO: Add validation for rule fields before saving
-
-const GuidanceTable = () => {
+const GuidanceTablePage = () => {
     const { t } = useTranslation();
     
     // State for managing the current view and selected conversation
     const [currentView, setCurrentView] = useState('conversations'); // 'conversations' or 'rules'
     const [selectedConversation, setSelectedConversation] = useState(null);
+    const [useNewTable, setUseNewTable] = useState(true); // החלפה בין הטבלה הישנה לחדשה
     
-    // TODO: Load initial rules from server API on component mount
-    // TODO: Show loading state while fetching rules
-    // TODO: Handle server errors when loading rules
-    const [rules, setRules] = useState([
-        { id: Date.now(), trigger: '', instruction: '', redirect: '' }
-    ]);
-
     // Handle conversation selection
     const handleConversationSelect = (conversation) => {
         setSelectedConversation(conversation);
         setCurrentView('rules');
-        
-        // TODO: Load rules for the selected conversation from server
-        // TODO: Show loading state while fetching conversation rules
-        // TODO: Handle server errors when loading conversation rules
-        
-        // For now, reset rules to empty state when selecting a conversation
-        if (!conversation.hasRules) {
-            setRules([{ id: Date.now(), trigger: '', instruction: '', redirect: '' }]);
-        } else {
-            // TODO: Load existing rules for this conversation
-            setRules([
-                { id: Date.now(), trigger: 'דוגמה', instruction: 'מטפל לדוגמה', redirect: 'הפניה לדוגמה' }
-            ]);
-        }
     };
 
     // Handle back to conversations list
     const handleBackToConversations = () => {
         setCurrentView('conversations');
         setSelectedConversation(null);
-        setRules([{ id: Date.now(), trigger: '', instruction: '', redirect: '' }]);
-    };
-
-    // finds the rule by its unique ID to delete it
-    const handleDeleteRule = (idToDelete) => {
-        // TODO: Send delete request to server API endpoint
-        // TODO: Update local state only after successful server response
-        // TODO: Show loading state during delete operation
-        // TODO: Handle server errors and show user feedback
-        setRules(rules.filter((rule) => rule.id !== idToDelete));
-    };
-
-    const handleAddRule = () => {
-        // TODO: Create new rule on server and get server-generated ID
-        // TODO: Update local state only after successful server response
-        // TODO: Show loading state during create operation
-        // TODO: Handle server errors and show user feedback
-        const newRule = {
-            id: Date.now(), // TODO: Replace with server-generated MongoDB ID
-            trigger: '',
-            instruction: '',
-            redirect: ''
-        };
-        setRules([...rules, newRule]);
-    };
-
-        // finds the rule by ID to update the correct field
-    const handleUpdateRule = (idToUpdate, field, value) => {
-        // TODO: Send field update to server API endpoint
-        // TODO: Update local state only after successful server response
-        // TODO: Consider debouncing to avoid too many server requests
-        // TODO: Handle server errors and show user feedback
-        setRules(rules.map((rule) =>
-            rule.id === idToUpdate ? { ...rule, [field]: value } : rule
-        ));
-    };
-
-    const handleSaveRule = (idToSave) => {
-        // TODO: Send rule to server API endpoint
-        // TODO: Update local state only after successful server response
-        // TODO: Show loading state during save operation
-        // TODO: Handle server errors and show user feedback
-        console.log('Saving rule with ID:', idToSave);
     };
 
     // Render conversations list view
@@ -105,7 +39,60 @@ const GuidanceTable = () => {
         );
     }
 
-    // Render rules table view
+    // אם נבחרה שיחה - מציגים את הטבלה החדשה
+    if (selectedConversation && useNewTable) {
+        // נתונים לטבלה החדשה - ממרים מהשיחה הנבחרת
+        const tableProps = {
+            therapistId: selectedConversation.therapistId || "64a7b8f9c1d2e3f4a5b6c7d8",
+            flowRouteId: selectedConversation.id || selectedConversation._id,
+            therapistName: selectedConversation.therapistName || "ד\"ר שרה כהן",
+            therapistCode: selectedConversation.therapistCode || "T001",
+            flowRouteName: selectedConversation.title || selectedConversation.name,
+            flowRouteCode: selectedConversation.code || "F001"
+        };
+
+        return (
+            <div className={styles.container}>
+                <div className={styles.headerSection}>
+                    <Button 
+                        variant="outline" 
+                        onClick={handleBackToConversations}
+                        className={styles.backButton}
+                    >
+                        {t('backToConversations')}
+                    </Button>
+                    
+                    {/* כפתור להחלפה בין הטבלאות - לפיתוח בלבד */}
+                    <Button 
+                        variant="outline" 
+                        onClick={() => setUseNewTable(!useNewTable)}
+                        className={styles.toggleButton}
+                    >
+                        {useNewTable ? 'טבלה ישנה' : 'טבלה חדשה'}
+                    </Button>
+                </div>
+
+                {/* הטבלה החדשה המתקדמת */}
+                <GuidanceTable {...tableProps} />
+                
+                {/* הודעות Toast */}
+                <ToastContainer
+                    position="top-right"
+                    autoClose={5000}
+                    hideProgressBar={false}
+                    newestOnTop={false}
+                    closeOnClick
+                    rtl={true}
+                    pauseOnFocusLoss
+                    draggable
+                    pauseOnHover
+                    theme="light"
+                />
+            </div>
+        );
+    }
+
+    // הטבלה הישנה - נשארת כמו שהיתה
     return (
         <div className={styles.container}>
             <div className={styles.headerSection}>
@@ -116,22 +103,32 @@ const GuidanceTable = () => {
                 >
                     {t('backToConversations')}
                 </Button>
+                
+                {/* כפתור להחלפה בין הטבלאות */}
+                <Button 
+                    variant="outline" 
+                    onClick={() => setUseNewTable(!useNewTable)}
+                    className={styles.toggleButton}
+                >
+                    {useNewTable ? 'טבלה ישנה' : 'טבלה חדשה'}
+                </Button>
+                
                 <h1 className={styles.headerTitle}>
                     {t('rulesForConversation')} {selectedConversation?.title}
                 </h1>
             </div>
             
             <RulesTable
-                rules={rules}
-                onDelete={handleDeleteRule}
-                onUpdate={handleUpdateRule}
-                onSave={handleSaveRule}
+                rules={[]} // TODO: חבר לשרת
+                onDelete={() => {}} // TODO: מימוש
+                onUpdate={() => {}} // TODO: מימוש
+                onSave={() => {}} // TODO: מימוש
             />
             <div className={styles.floatingActionBar}>
-                <ActionBar onAddRule={handleAddRule} />
+                <ActionBar onAddRule={() => {}} />
             </div>
         </div>
     );
 };
 
-export default GuidanceTable;
+export default GuidanceTablePage;

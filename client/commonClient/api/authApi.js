@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api/trainer',
-  timeout: 10000,
+  timeout: 100000,
   withCredentials: true, // Send cookies automatically
   headers: {
     'Content-Type': 'application/json',

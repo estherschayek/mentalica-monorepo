@@ -14,11 +14,11 @@ const transporter = nodemailer.createTransport({
 
 // Send an email
 
-const sendMail=(to, subject, { title,user, message1,message2, code, buttonText, buttonLink })=> {
+const sendMail=(to, subject, { title, fullName, message1,message2, code, buttonText, buttonLink })=> {
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; text-align: center; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
       <h1 style="color: #333; margin-bottom: 20px;">${title}</h1>
-      <h2>Hello,${user}</h2>
+      <h2>Hello,${fullName}</h2>
       <p style="font-size: 16px; color: #555;">${message1}</p>
       <p style="font-size: 16px; color: #555;">${message2}</p>
       ${
