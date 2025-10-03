@@ -22,6 +22,8 @@ const GuidanceTable = ({
     emotions: [],
     agentTypes: []
   });
+  const [dropdownsLoaded, setDropdownsLoaded] = useState(false); 
+
 
   // זיהוי מסך נייד
   useEffect(() => {
@@ -76,15 +78,17 @@ const GuidanceTable = ({
 };
 
   const loadDropdownOptions = async () => {
-    try {
-      const response = await guidanceTableAPI.getDropdownOptions();
-      if (response.success) {
-        setDropdownOptions(response.data);
-      }
-    } catch (error) {
-      console.error('Error loading dropdown options:', error);
+  try {
+    const response = await guidanceTableAPI.getDropdownOptions();
+    if (response.success) {
+      setDropdownOptions(response.data);
+      setDropdownsLoaded(true); 
     }
-  };
+  } catch (error) {
+    console.error('Error loading dropdown options:', error);
+    sweetAlertService.error('שגיאה', 'לא ניתן לטעון את רשימות האפשרויות');
+  }
+};
 
   const handleAddRule = async (ruleData) => {
     try {
@@ -165,14 +169,15 @@ const GuidanceTable = ({
     return date.toLocaleDateString('he-IL');
   };
 
-  if (loading) {
-    return (
-      <div className="guidance-table-loading">
-        <div className="spinner"></div>
-        <p>טוען טבלת כללים...</p>
-      </div>
-    );
-  }
+ 
+  if (loading || !dropdownsLoaded) { 
+  return (
+    <div className="guidance-table-loading">
+      <div className="spinner"></div>
+      <p>טוען נתונים...</p>
+    </div>
+  );
+}
 
   return (
     <div className="guidance-table-container">

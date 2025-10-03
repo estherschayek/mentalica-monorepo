@@ -1,27 +1,15 @@
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
-const path = require('path');
 
 require('dotenv').config();
-require('../commonServer/db');
-
-const searchRoute = require('./searchConversations');
-const taskRoutes = require('./routes/taskRoutes');
-const flowRoutes = require('./routes/flowRoutes');
-const uploadRoutes = require('./routes/uploadRoutes');
-const aiRoutes = require('./routes/aiRoutes');
-const guidanceTableRoutes = require('./routes/guidanceTableRoutes');
 
 const app = express();
 
-console.log("🔍 MONGODB_URI loaded:", !!process.env.MONGODB_URI);
-console.log("🔍 PORT loaded:", !!process.env.PORT);
-
-// Production CORS settings
 const corsOptions = {
   origin: [
     'http://localhost:5177',
+    'http://localhost:5173',
     'http://localhost:5176', 
     'http://localhost:5175',
     'http://localhost:5174',
@@ -39,31 +27,49 @@ app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 
-// Main routing
+try {
+  require('../commonServer/db');
+} catch (error) {
+  console.warn('⚠️ MongoDB initialization failed:', error.message);
+  console.warn('⚠️ Server will continue without database');
+}
+
+const guidanceTableRoutes = require('./routes/guidanceTableRoutes');
+const taskRoutes = require('./routes/taskRoutes');
+const flowRoutes = require('./routes/flowRoutes');
+const uploadRoutes = require('./routes/uploadRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const authRoutes = require('./routes/authRoutes');
+const searchRoute = require('./searchConversations');
+
+app.use('/api/trainer/guidance-table', guidanceTableRoutes);
 app.use('/api/trainer/tasks', taskRoutes);
 app.use('/api/trainer/flows', flowRoutes);
-app.use('/api/trainer/guidance-table', guidanceTableRoutes);
-
-// Health check route
-app.get('/api/trainer/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running' });
-});
-
 app.use('/api/trainer/upload', uploadRoutes);
 app.use('/api/trainer/ai', aiRoutes);
-app.use('/uploads', express.static('uploads'));
-
-const mongoose = require('mongoose');
-const authRoutes = require('./routes/authRoutes');
-
 app.use('/api/trainer/auth', authRoutes);
 app.use('/api/trainer/conversations', searchRoute);
 app.use('/api/trainer/otp', require('./api/sendCode'));
 app.use('/api/trainer/otp', require('./api/verifyCode'));
+app.use('/uploads', express.static('uploads'));
+
+app.get('/api/trainer/health', (req, res) => {
+  const mongoose = require('mongoose');
+  res.json({ 
+    status: 'OK',
+    mongodb: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected'
+  });
+});
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT,'0.0.0.0', () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log(`📋 Guidance table API available at: http://localhost:${PORT}/api/trainer/guidance-table`);
-  console.log(`🔗 Client should connect from: http://localhost:5177`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err.message);
+});
+
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled Rejection:', err.message);
 });

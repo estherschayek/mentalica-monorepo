@@ -3,13 +3,23 @@ const mongoose = require('mongoose');
 
 async function connectToDB() {
   try {
-    console.log('MONGODB_URI from env:', !!process.env.MONGODB_URI);
+
+    console.log('MONGODB_URI from env:', !!process.env.MONGODB_URI);//LEAVE log for DEV
+    // בדיקה אם יש כתובת MongoDB
+    if (!process.env.MONGODB_URI || process.env.MONGODB_URI === 'your-mongodb-connection-string') {
+      console.warn('⚠️ MongoDB URI not configured - running without database connection');
+      console.warn('⚠️ Data will not be saved. Configure MONGODB_URI in .env for full functionality');
+      return;
+    }
+
+    console.log('Attempting MongoDB connection...');
     await mongoose.connect(process.env.MONGODB_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-      serverSelectionTimeoutMS: 5000,
+      // useNewUrlParser: true, // THEIR is NO use using it (esther schayek)
+      // useUnifiedTopology: true,// THEIR is NO use using it (esther schayek)
+      serverSelectionTimeoutMS: 6000, //DO NOT CHANGE IT !!!
+      bufferTimeoutMS: 6000,
     });
-    console.log('MongoDB connected');
+    console.log('✅ MongoDB connected successfully');
 
     mongoose.connection.on('connected', () => {
       console.log('Mongoose connected to DB');
@@ -23,8 +33,9 @@ async function connectToDB() {
       console.error('MongoDB connection error:', err);
     });
   } catch (err) {
-    console.error('Initial MongoDB connection error:', err);
-    process.exit(1);
+    console.error('❌ MongoDB connection failed:', err.message);
+    console.warn('⚠️ Server will continue without database - data will not be saved');
+    // לא יוצאים מהתהליך - השרת ימשיך לרוץ
   }
 }
 
