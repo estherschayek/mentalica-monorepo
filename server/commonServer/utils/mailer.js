@@ -4,14 +4,24 @@ require('dotenv').config();
 
 // Create a transporter object using the default SMTP transport
 
+// const transporter = nodemailer.createTransport({
+//   service: 'gmail',
+//   auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+//   logger: true,
+//   debug: true,
+// });
+
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
+  host: 'smtpout.secureserver.net', // GoDaddy SMTP server
+  port: 465, // or 587
+  secure: true, // true for port 465, false for 587
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
   logger: true,
   debug: true,
 });
-
-
 // Send an email
 
 const sendMail=(to, subject, { title, fullName, message1,message2, code, buttonText, buttonLink })=> {
