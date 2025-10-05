@@ -4,12 +4,17 @@ import Input from '@commonClient/components/Input';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 
-const LinkAction = ({ isDisabled = false, onSave, initialData = null }) => {
+const LinkAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null }) => {
     const { t } = useTranslation();
     
-    // initialize with existing data if in disabled mode
+    // initialize with existing data - prioritize value prop over initialData
     const [linkStep, setLinkStep] = useState(() => {
-        if (initialData) {
+        if (value) {
+            return {
+                text: value.text || '',
+                url: value.url || ''
+            };
+        } else if (initialData) {
             return {
                 text: initialData.text || '',
                 url: initialData.url || ''
@@ -24,20 +29,32 @@ const LinkAction = ({ isDisabled = false, onSave, initialData = null }) => {
     // update the link text
     const handleTextChange = (name, value) => {
         if (!isDisabled) {
-            setLinkStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...linkStep,
                 text: value
-            }));
+            };
+            setLinkStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_TEXT', payload: value });
+            }
         }
     };
 
     // update the link URL
     const handleUrlChange = (name, value) => {
         if (!isDisabled) {
-            setLinkStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...linkStep,
                 url: value
-            }));
+            };
+            setLinkStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_URL', payload: value });
+            }
         }
     };
 

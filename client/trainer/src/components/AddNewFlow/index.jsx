@@ -5,7 +5,7 @@ import Input from '@commonClient/components/Input';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 import circleIcon from '@commonClient/assets/circle.svg';
-import { useFlowActions } from '../../actions/useFlowActions';
+// import { useFlowActions } from '../../actions/useFlowActions'; // No longer needed here
 import Tooltip from '@commonClient/components/Tooltip';
 
 const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
@@ -130,7 +130,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
         t('ageRanges.over65')
     ];
 
-    const { createInitialFlowAction } = useFlowActions();
+    // No longer need useFlowActions here - flow creation moved to FlowBuilder
 
     // Validation function to check if all required fields are filled
     const isFormValid = () => {
@@ -208,8 +208,9 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const result = await createInitialFlowAction(formData);
-        onFlowCreated({ ...formData, id: result?.id });
+        // Pass form data directly to parent component (FlowBuilder)
+        // FlowBuilder will handle the flow creation with proper user authentication
+        onFlowCreated(formData);
     };
 
     const handleCancel = () => {

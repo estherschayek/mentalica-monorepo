@@ -23,8 +23,8 @@ export const useFlowActions = () => {
             console.log('✅ מבנה Flow תקין');
           }
           
-          // בדיקה אם זהו Flow חדש או עדכון
-          const isNewFlow = !flowData.id || flowData.id === "";
+          // בדיקה אם זהו Flow חדש או עדכון (נחשב חדש אם אין _id שהוחזר מהשרת)
+          const isNewFlow = !(flowData && (flowData._id || flowData.id));
           
           let result;
           if (isNewFlow) {
@@ -32,7 +32,8 @@ export const useFlowActions = () => {
             result = await flowService.saveFlow(flowData);
           } else {
             // Flow קיים - עדכון
-            result = await flowService.updateFlow(flowData.id, flowData);
+            const flowIdForUpdate = flowData.id || flowData._id;
+            result = await flowService.updateFlow(flowIdForUpdate, flowData);
           }
           
           setSuccess(result.message || 'Flow נשמר בהצלחה');
@@ -103,8 +104,11 @@ export const useFlowActions = () => {
     });
   };
 
-  // Action for initial flow creation with form data
+  // Action for initial flow creation with form data - DEPRECATED
+  // This function is now replaced by handleFlowCreated in FlowBuilder
+  // which properly includes user authentication and UUID generation
   const createInitialFlowAction = async (formData) => {
+    console.warn('⚠️ createInitialFlowAction is deprecated. Use handleFlowCreated in FlowBuilder instead.');
     const initialFlow = {
       name: formData.conversationName,
       description: 'No description yet',
@@ -119,7 +123,7 @@ export const useFlowActions = () => {
           ageRange: formData.ageRange
         },
         createdAt: new Date().toISOString(),
-        createdBy: "TODO: set real creator"
+        createdBy: "DEPRECATED: Use handleFlowCreated instead"
       },
       actions: []
     };

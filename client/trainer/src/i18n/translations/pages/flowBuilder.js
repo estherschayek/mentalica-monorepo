@@ -3,7 +3,8 @@ export const flowBuilderTranslations = {
     // Flow details
     newFlow: 'נתב חדש',
     newFlowDescription: 'נתב חדש שלך',
-    generalAudience: 'ציבור כללי',
+    generalAudience: 'כללי',
+    allAges: 'כל הגילאים',
     mentalHealth: 'בריאות הנפש',
     recovery: 'החלמה',
 
@@ -16,13 +17,20 @@ export const flowBuilderTranslations = {
     continueForAnswer: 'המשך עבור התשובה: "{{answerText}}"',
     moveToNextBranchMessage: 'עברת לשלב הבא בענף. המשך בבנייה או בחר ענף אחר.',
     
+    // Navigation Sidebar
+    flowOverview: 'סקירת הנתב',
+    flowIsEmpty: 'הנתב ריק - הוסף פעולות כדי לראות אותן כאן',
+    
     // Branch Editor
-    savedActions: 'פעולות שמורות ({{count}})',
+    savedActions: 'פעולות בענף זה ({{count}})',
     noActionsInBranch: 'אין עדיין פעולות בענף זה.',
+    mainConversationFlow: 'מהלך השיחה הראשי',
     
     // Flow completion  
     flowCompleted: 'בניית הנתב הושלמה בהצלחה!',
     allBranchesComplete: 'כל הענפים הושלמו עם פעולות סיום.',
+    createNewFlow: 'צור נתב חדש',
+    saveCompleteFlow: 'שמירה סופית',
     
     // Debug messages
     endOfConversation: 'סוף שיחה',
@@ -85,7 +93,8 @@ export const flowBuilderTranslations = {
     // Flow details
     newFlow: 'New Flow',
     newFlowDescription: 'Your new flow',
-    generalAudience: 'General Audience',
+    generalAudience: 'General',
+    allAges: 'All Ages',
     mentalHealth: 'Mental Health',
     recovery: 'Recovery',
 
@@ -97,13 +106,20 @@ export const flowBuilderTranslations = {
     continueToNextAnswer: 'Continue to {{answerName}} Answer',
     continueForAnswer: 'Continue for answer: "{{answerText}}"',
     
+    // Navigation Sidebar
+    flowOverview: 'Flow Overview',
+    flowIsEmpty: 'Flow is empty - add actions to see them here',
+    
     // Branch Editor
     savedActions: 'Saved Actions ({{count}})',
     noActionsInBranch: 'No actions in this branch yet.',
+    mainConversationFlow: 'Main Conversation Flow',
     
     // Flow completion
     flowCompleted: 'Flow building completed successfully!',
     allBranchesComplete: 'All branches completed with end actions.',
+    createNewFlow: 'Create New Flow',
+    saveCompleteFlow: 'Save Complete Flow',
     
     // Debug messages
     endOfConversation: 'End of conversation',
