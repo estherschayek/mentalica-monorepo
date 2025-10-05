@@ -108,6 +108,7 @@ const templates = [
   ),
 
   // ===== 2. משתמשים =====
+<<<<<<< HEAD
   // MJML template for example
   T(
     "test_mjml",
@@ -130,17 +131,24 @@ const templates = [
    </mjml>`,
     { format: "mjml-hbs" }
   ),
+=======
+>>>>>>> origin/main
   T(
     "user_register_confirm",
     "users",
     "אישור רישום",
     "user_register_confirm",
     "email",
+<<<<<<< HEAD
     "שלום {{userName}}", // title                 //שימוש בתבניות Handlebars (partials)
     `{{> emailHeader title=title}}
     <p>שלום {{userName}}, ברוך/ה הבא/ה!</p>
     <p>כניסה למערכת: <a href="{{loginUrl}}">{{loginUrl}}</a></p>
 {{> emailFooter}}`
+=======
+    "שלום {{userName}}, ברוך/ה הבא/ה",
+    "<p>הרישום הושלם בהצלחה. אפשר להתחבר כאן: {{loginUrl}}</p>"
+>>>>>>> origin/main
   ),
   T(
     "user_login_otp",

@@ -371,8 +371,15 @@ exports.getCurrentUser = async (req, res) => {
       });
     }
 
-    const user = req.user;
- 
+    // FIX: Use req.user._id because authMiddleware attaches the full User document
+    const user = await User.findById(req.user._id).select('-password');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        authenticated: false,
+        message: "User not found",
+      });
+    }
     return res.json({
       success: true,
       authenticated: true,
