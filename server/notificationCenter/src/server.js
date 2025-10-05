@@ -1,7 +1,7 @@
 const express = require('express');
 require('dotenv').config();// לרפרש משתני סביבה
 
-const router= require('./routes');
+const router= require('./routes/notifications');
 const app = express();
 app.use(express.json());
 // Route לבדיקה פשוטה שהשרת עובד
