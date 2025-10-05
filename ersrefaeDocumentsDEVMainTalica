@@ -1,0 +1,30 @@
+[33m3d7bf0c[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/RefaelBZ-flow-builder-rebuild[m[33m)[m HEAD@{Mon Sep 15 11:51:46 2025}: reset: moving to HEAD~1
+[33mbecf03f[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m HEAD@{Mon Sep 15 11:50:58 2025}: pull origin main: Fast-forward
+[33m9a4a33a[m HEAD@{Mon Sep 15 11:45:51 2025}: checkout: moving from feature/RefaelBZ-move-chat-files to feature/RefaelBZ-flow-builder-rebuild
+[33m7c44623[m[33m ([m[1;31morigin/feature/RefaelBZ-move-chat-files[m[33m, [m[1;32mfeature/RefaelBZ-move-chat-files[m[33m)[m HEAD@{Thu Sep 11 12:29:58 2025}: commit: Refactor: Move chat files to a dedicated directory
+[33m9a4a33a[m HEAD@{Thu Sep 11 12:26:10 2025}: checkout: moving from feature/RefaelBZ-flow-builder-rebuild to feature/RefaelBZ-move-chat-files
+[33m9a4a33a[m HEAD@{Thu Sep 11 12:25:49 2025}: checkout: moving from feature/RefaelBZ-move-chat-files to feature/RefaelBZ-flow-builder-rebuild
+[33m9a4a33a[m HEAD@{Thu Sep 11 12:24:06 2025}: checkout: moving from feature/RefaelBZ-flow-builder-rebuild to feature/RefaelBZ-move-chat-files
+[33m9a4a33a[m HEAD@{Thu Sep 11 12:22:44 2025}: checkout: moving from chat-move to feature/RefaelBZ-flow-builder-rebuild
+[33md1df34c[m HEAD@{Thu Sep 11 12:21:22 2025}: checkout: moving from feature/RefaelBZ-flow-builder-rebuild to chat-move
+[33m9a4a33a[m HEAD@{Thu Sep 11 12:21:18 2025}: checkout: moving from chat-move to feature/RefaelBZ-flow-builder-rebuild
+[33md1df34c[m HEAD@{Thu Sep 11 12:21:01 2025}: checkout: moving from feature/RefaelBZ-flow-builder-rebuild to chat-move
+[33m9a4a33a[m HEAD@{Thu Sep 11 12:17:41 2025}: checkout: moving from feature/RefaelBZ-move-component to feature/RefaelBZ-flow-builder-rebuild
+[33mf72cb73[m[33m ([m[1;31morigin/feature/RefaelBZ-move-component[m[33m, [m[1;32mfeature/RefaelBZ-move-component[m[33m)[m HEAD@{Thu Sep 11 12:17:06 2025}: checkout: moving from feature/RefaelBZ-flow-builder-rebuild to feature/RefaelBZ-move-component
+[33m9a4a33a[m HEAD@{Thu Sep 11 12:14:17 2025}: checkout: moving from chat-move to feature/RefaelBZ-flow-builder-rebuild
+[33md1df34c[m HEAD@{Thu Sep 11 12:05:10 2025}: commit: feat: move all chat code to ChatBot directory
+[33m9a4a33a[m HEAD@{Thu Sep 11 12:04:18 2025}: checkout: moving from feature/RefaelBZ-flow-builder-rebuild to chat-move
+[33m9a4a33a[m HEAD@{Thu Sep 11 11:54:33 2025}: checkout: moving from feature/RefaelBZ-move-component to feature/RefaelBZ-flow-builder-rebuild
+[33mf72cb73[m[33m ([m[1;31morigin/feature/RefaelBZ-move-component[m[33m, [m[1;32mfeature/RefaelBZ-move-component[m[33m)[m HEAD@{Thu Sep 11 11:52:41 2025}: checkout: moving from feature/RefaelBZ-fix-flow-builder to feature/RefaelBZ-move-component
+[33mcd28562[m[33m ([m[1;32mfeature/RefaelBZ-fix-flow-builder[m[33m)[m HEAD@{Thu Sep 11 11:19:08 2025}: checkout: moving from feature/RefaelBZ-move-component to feature/RefaelBZ-fix-flow-builder
+[33mf72cb73[m[33m ([m[1;31morigin/feature/RefaelBZ-move-component[m[33m, [m[1;32mfeature/RefaelBZ-move-component[m[33m)[m HEAD@{Thu Sep 11 11:15:46 2025}: checkout: moving from feature/RefaelBZ-flow-builder-rebuild to feature/RefaelBZ-move-component
+[33m9a4a33a[m HEAD@{Thu Sep 11 11:15:43 2025}: commit: WIP
+[33mb12cda7[m HEAD@{Tue Sep 9 17:25:34 2025}: commit: WIP: rebuild flow-builder
+[33meadd055[m HEAD@{Tue Sep 9 12:36:56 2025}: checkout: moving from feature/RefaelBZ-fix-flow-builder to feature/RefaelBZ-flow-builder-rebuild
+[33mcd28562[m[33m ([m[1;32mfeature/RefaelBZ-fix-flow-builder[m[33m)[m HEAD@{Tue Sep 9 12:36:19 2025}: checkout: moving from feature/RefaelBZ-flow-builder-rebuild to feature/RefaelBZ-fix-flow-builder
+[33meadd055[m HEAD@{Tue Sep 9 12:32:04 2025}: pull origin main: Merge made by the 'ort' strategy.
+[33mcd28562[m[33m ([m[1;32mfeature/RefaelBZ-fix-flow-builder[m[33m)[m HEAD@{Tue Sep 9 12:31:52 2025}: checkout: moving from feature/RefaelBZ-fix-flow-builder to feature/RefaelBZ-flow-builder-rebuild
+[33mcd28562[m[33m ([m[1;32mfeature/RefaelBZ-fix-flow-builder[m[33m)[m HEAD@{Tue Sep 9 12:31:45 2025}: commit: some fixes
+[33mf72cb73[m[33m ([m[1;31morigin/feature/RefaelBZ-move-component[m[33m, [m[1;32mfeature/RefaelBZ-move-component[m[33m)[m HEAD@{Sun Sep 7 15:35:24 2025}: checkout: moving from feature/RefaelBZ-move-component to feature/RefaelBZ-fix-flow-builder
+[33mf72cb73[m[33m ([m[1;31morigin/feature/RefaelBZ-move-component[m[33m, [m[1;32mfeature/RefaelBZ-move-component[m[33m)[m HEAD@{Sun Sep 7 14:55:05 2025}: commit: refactor: reorganize chatbot files and group shared components
+[33m3a40912[m[33m ([m[1;31morigin/feature/RefaelBZ-fix-signup[m[33m, [m[1;32mfeature/RefaelBZ-fix-signup[m[33m)[m HEAD@{Sun Sep 7 13:07:36 2025}: reset: moving to ORIG_HEAD

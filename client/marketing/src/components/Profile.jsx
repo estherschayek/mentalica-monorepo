@@ -26,7 +26,7 @@ function Profile() {
         </div>
         <div className="profile-box invisible-border">
           <img
-            src="/assets/profilepic.jpg"
+            src="/assets/profilepicNew.jpg"
             alt="Profile"
             className="profile-img"
           />
