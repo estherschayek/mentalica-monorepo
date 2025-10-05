@@ -4,21 +4,20 @@ import saveIcon from '@commonClient/assets/save.svg';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@commonClient/utils/date';
 
-const SubHeader = ({ conversationName, lastUpdated, description, topic, subTopic, currentStep, audience, onNext, onPrev, onSave, isPending, error, success, canNavigatePrev, canNavigateNext }) => {
+const SubHeader = ({ conversationName, lastUpdated, description, topic, subTopic, audience, onNext, onPrev, onSave, isPending, error, success, canNavigatePrev, canNavigateNext }) => {
     const { t } = useTranslation();
 
-    //TODO: display the exact content of the conversation actions
+
     const handleNext = () => {
-        onNext();
-    }
+        if (onNext) onNext();
+    };
 
     const handlePrev = () => {
-        onPrev();
+        if (onPrev) onPrev();
     }
 
-    //TODO: add the save functionality
     const handleSave = () => {
-        onSave();
+        if (onSave) onSave();
     }
 
     return (
@@ -43,7 +42,6 @@ const SubHeader = ({ conversationName, lastUpdated, description, topic, subTopic
                     <img className={styles.prevIcon} src={nextPrevIcon} alt="next" />
                     {t('nextSection')}
                 </button>
-                {currentStep}
                 <button onClick={handleSave} className={styles.saveButton} disabled={isPending}>
                     <img className={styles.saveIcon} src={saveIcon} alt="save" />
                     {isPending ? t('saving') || 'שומר...' : t('save')}

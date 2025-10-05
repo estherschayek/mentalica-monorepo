@@ -4,12 +4,18 @@ import Input from '@commonClient/components/Input';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 
-const ChatGPTAction = ({ isDisabled = false, onSave, initialData = null }) => {
+const ChatGPTAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null }) => {
     const { t } = useTranslation();
     
-    // initialize with existing data if in disabled mode
+    // initialize with existing data - prioritize value prop over initialData
     const [chatGPTStep, setChatGPTStep] = useState(() => {
-        if (initialData) {
+        if (value) {
+            return {
+                question: value.question || '',
+                response: value.response || '',
+                hasResponse: !!value.response
+            };
+        } else if (initialData) {
             return {
                 question: initialData.question || '',
                 response: initialData.response || '',
@@ -26,10 +32,16 @@ const ChatGPTAction = ({ isDisabled = false, onSave, initialData = null }) => {
     // update the question
     const handleQuestionChange = (name, value) => {
         if (!isDisabled) {
-            setChatGPTStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...chatGPTStep,
                 question: value
-            }));
+            };
+            setChatGPTStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_QUESTION', payload: value });
+            }
         }
     };
 
@@ -52,10 +64,16 @@ const ChatGPTAction = ({ isDisabled = false, onSave, initialData = null }) => {
     // edit the response manually
     const handleResponseEdit = (name, value) => {
         if (!isDisabled) {
-            setChatGPTStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...chatGPTStep,
                 response: value
-            }));
+            };
+            setChatGPTStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_RESPONSE', payload: value });
+            }
         }
     };
 

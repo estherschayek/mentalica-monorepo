@@ -1,0 +1,57 @@
+import React, { useEffect, useRef } from 'react'; // Import useRef
+import NewActionCreator from './NewActionCreator';
+import ActionList from './ActionList';
+import styles from './style.module.scss';
+
+const BranchEditor = ({
+    actions,
+    selectedOption,
+    actionOptions,
+    initialStateMap,
+    onAddNewAction,
+    onSelectOption,
+    isComplete,
+    contextTitle,
+    willCompleteFlow = false
+}) => {
+    // Create a ref for the scrolling container
+    const scrollContainerRef = useRef(null);
+
+    // This effect runs every time the 'actions' array changes
+    useEffect(() => {
+        // Automatically scroll to the bottom to show the newest content
+        if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+        }
+    }, [actions]);
+
+    return (
+        <div className={styles.branchEditorContainer}>
+
+            {/* The list of actions comes FIRST in the code */}
+            <div ref={scrollContainerRef} className={styles.actionListWrapper}>
+                <ActionList
+                    actions={actions}
+                    />
+            </div>
+
+            {/* The creator/input area comes SECOND in the code */}
+            {!isComplete && (
+                <div className={styles.newActionWrapper}>
+                    {contextTitle && <h3 className={styles.contextTitle}>{contextTitle}</h3>}
+                                {/* Display the context title at the top */}
+                    <NewActionCreator
+                        options={actionOptions}
+                        selectedOption={selectedOption}
+                        initialStateMap={initialStateMap}
+                        onSelectOption={onSelectOption}
+                        addNewAction={onAddNewAction}
+                        willCompleteFlow={willCompleteFlow}
+                    />
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default BranchEditor;

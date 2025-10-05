@@ -4,11 +4,15 @@ import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 import { useTranslation } from 'react-i18next';
 
-const OpenQuestionAction = ({ isDisabled = false, onSave, initialData = null }) => {
+const OpenQuestionAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null }) => {
     const { t } = useTranslation();
-    // initialize with existing data if in disabled mode
+    // initialize with existing data - prioritize value prop over initialData
     const [questionStep, setQuestionStep] = useState(() => {
-        if (initialData) {
+        if (value) {
+            return {
+                question: value.question || ''
+            };
+        } else if (initialData) {
             return {
                 question: initialData.question || ''
             };
@@ -21,10 +25,16 @@ const OpenQuestionAction = ({ isDisabled = false, onSave, initialData = null }) 
     // update the question
     const handleQuestionChange = (name, value) => {
         if (!isDisabled) {
-            setQuestionStep(prev => ({
-                ...prev,
+            const newStep = {
+                ...questionStep,
                 question: value
-            }));
+            };
+            setQuestionStep(newStep);
+            
+            // Notify parent component of changes
+            if (onChange) {
+                onChange({ type: 'UPDATE_QUESTION', payload: value });
+            }
         }
     };
 
@@ -48,11 +58,13 @@ const OpenQuestionAction = ({ isDisabled = false, onSave, initialData = null }) 
                 onChange={handleQuestionChange}
                 disabled={isDisabled}
             />
-            <div className={styles.buttonsContainer}>
-                <Button onClick={handleSaveQuestion}>
-                    {`שמירה והמשך לפעולה הבאה`}
-                </Button>
-            </div>
+            {!isDisabled && (
+                <div className={styles.buttonsContainer}>
+                    <Button onClick={handleSaveQuestion}>
+                        {`שמירה והמשך לפעולה הבאה`}
+                    </Button>
+                </div>
+            )}
         </div>
     );
 };
