@@ -19,6 +19,7 @@ const {
   getStatusById,
   getStatusByShortId,
   getTemplatesByKey,
+  getMetrics,
 } = require("../controllers/notificationController");
 
 // helper: בדיקת אובייקטID תקין
@@ -166,5 +167,8 @@ router.get("/templates/by-key/:key", getTemplatesByKey);
 // POST /notification/templates/render  — קבלת תצוגה מקדימה
 router.post("/templates/render", postTemplatesRender);
 //Preview: מקבל { templateKey, payload }, מרנדר Handlebars ומחזיר { title, bodyHtml } בלי לשמור DB. מיועד לתצוגה מקדימה ב-UI.
+
+// GET /notification/metrics
+router.get("/metrics", getMetrics);
 
 module.exports = router;

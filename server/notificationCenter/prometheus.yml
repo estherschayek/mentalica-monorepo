@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: "notification_api"
+    metrics_path: /notification/metrics
+    static_configs:
+      - targets: ["my-notification-server:3000"]
+
+  - job_name: "notification_worker"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["notif-worker:9101"]

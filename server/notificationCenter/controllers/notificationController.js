@@ -3,6 +3,7 @@ const { enqueueNotification } = require("../queue/queue");
 const { validationResult } = require("express-validator");
 const { nanoid } = require("nanoid");
 const Handlebars = require("handlebars");
+const { register, metrics } = require("../src/metrics");
 
 // מודלים (שים/י לב לא לייבא בפירוק את Message!)
 const Message = require("../src/models/message");
@@ -80,8 +81,24 @@ exports.createMessage = async (req, res) => {
   if (data.channel !== "email") delete data.targetEmail;
   if (!data.sendAt) delete data.sendAt;
 
+  // טיימר למדידת משך הבקשה    // metrics
+  const stop = metrics.msgCreateDuration.startTimer({
+    module: req.body.module,
+    channel: req.body.channel,
+    typeCode: req.body.typeCode,
+  });
+
   const msg = await Message.create({ ...data, shortId: nanoid(10) });
 
+  // ספירה: הודעה נוצרה     // metrics
+  metrics.msgCreated.inc({
+    module: msg.module,
+    channel: msg.channel,
+    typeCode: msg.typeCode || msg.type,
+  });
+
+  let enqueued = false,
+    jobId = null; // metrics
   // === דחיפה לתור ===
   try {
     const delay = calcDelay(msg.sendAt);
@@ -98,11 +115,11 @@ exports.createMessage = async (req, res) => {
       bodyHtml: msg.bodyHtml || null,
     };
 
-    const { enqueued, jobId } = await enqueueNotification(payload, {
+    ({ enqueued, jobId } = await enqueueNotification(payload, {
       delay, // שליחה מתוזמנת? BullMQ ידאג
       attempts: 3,
       backoff: { type: "exponential", delay: 3000 },
-    });
+    }));
 
     if (enqueued) {
       await Message.updateOne(
@@ -121,6 +138,13 @@ exports.createMessage = async (req, res) => {
     );
     // לא מפילים את הבקשה; מחזירים שנוצר אבל נכשל enqueue
   }
+
+  if (enqueued) {
+    // כמה הודעות נכנסו לתור       //metrics
+    metrics.msgEnqueued.inc({ channel: msg.channel });
+  }
+
+  stop(); // סיום הטיימר   //metrics
 
   res.status(201).json({
     id: msg._id,
@@ -366,4 +390,9 @@ exports.getTemplatesByKey = async (req, res) => {
   const t = await template.findOne({ key: req.params.key }).lean();
   if (!t) return res.status(404).json({ error: "not_found" });
   res.json(t);
+};
+
+exports.getMetrics = async (_req, res) => {
+  res.set("Content-Type", register.contentType);
+  res.end(await register.metrics());
 };
