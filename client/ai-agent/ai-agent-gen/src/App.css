@@ -1,19 +1,20 @@
-/* צבעים גלובליים - ערכת סגול כחלחל חי ועכשווית */
+/* צבעים גלובליים - ערכת לילך #b68dd4 וסגול בהיר */
 :root {
-  --primary-purple: #6366f1;
-  --primary-purple-hover: #4f46e5;
-  --secondary-purple: #734ccffe;
-  --light-purple: #e0e7ff;
-  --soft-teal: #06b6d4;
-  --text-primary: #1e293b;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --bg-primary: #ffffff;
-  --bg-secondary: #f8fafc;
-  --bg-tertiary: #e0e7ff;
-  --border-light: #c7d2fe;
-  --shadow-soft: 0 4px 12px rgba(99, 102, 241, 0.15);
-  --shadow-medium: 0 6px 20px rgba(99, 102, 241, 0.2);
+  --primary-purple: #b68dd4;
+  --primary-purple-hover: #a07bbd;
+  --secondary-purple: #d1b3e6;
+  --light-purple: #f3eafd;
+  --soft-teal: #b68dd4;
+  /* התאמה לגוון הראשי */
+  --text-primary: #3d2c4a;
+  --text-secondary: #6d4e7c;
+  --text-muted: #a08bb0;
+  --bg-primary: #fffafd;
+  --bg-secondary: #f7f2fa;
+  --bg-tertiary: #e9d8f6;
+  --border-light: #e0c8f0;
+  --shadow-soft: 0 4px 12px rgba(182, 141, 212, 0.15);
+  --shadow-medium: 0 6px 20px rgba(182, 141, 212, 0.2);
   --radius-small: 8px;
   --radius-medium: 12px;
   --radius-large: 16px;
@@ -74,8 +75,9 @@
 
 /* Header */
 .chat-header {
-  background: linear-gradient(135deg, var(--primary-purple) 0%, var(--secondary-purple) 100%);
-  color: white;
+
+    background: linear-gradient(135deg, var(--primary-purple) 0%, var(--secondary-purple) 100%);
+    color: white;
   padding: 20px;
   border-radius: var(--radius-large) var(--radius-large) 0 0;
   text-align: center;
@@ -94,6 +96,7 @@
   font-size: 2.2em;
   font-weight: 500;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -118,7 +121,7 @@
 .history-toggle {
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.25);
-  color: white;
+  color: #3e114b9e;
   padding: 10px 18px;
   border-radius: 8px;
   cursor: pointer;
@@ -130,8 +133,8 @@
 
 .history-toggle:hover {
   background: rgba(255, 255, 255, 0.25);
-  transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
 }
 
 .history-toggle:active {
@@ -541,9 +544,9 @@
 }
 
 .send-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--primary-purple-hover) 0%, var(--primary-purple) 100%);
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
-  background: linear-gradient(135deg, var(--primary-purple-hover) 0%, var(--primary-purple) 100%);
 }
 
 .send-button:disabled {
@@ -569,8 +572,8 @@
 
 .new-conversation-btn:hover {
   background: rgba(255, 255, 255, 0.25);
-  transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-1px);
 }
 
 .continue-btn {
@@ -736,7 +739,7 @@ textarea {
 
 .user-input-section label {
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.9);
+  color: #3e114b9e;
   font-size: 0.9em;
 }
 
@@ -746,7 +749,7 @@ textarea {
   border-radius: var(--radius-small);
   border: 1px solid rgba(255, 255, 255, 0.3);
   background: rgba(255, 255, 255, 0.15);
-  color: white;
+  color: #3e114b9e;
   font-size: 0.9em;
   transition: all 0.3s ease;
   width: 200px;
