@@ -43,7 +43,7 @@ header .nav-links a {
 }
 
 .nav-links a:hover {
-  color: #b88fd1;
+  color: #FFE5D9;
 }
 
 .my-account-btn {
@@ -126,7 +126,7 @@ header .nav-links a {
 .account-sidebar h3 {
   margin-bottom: 1rem;
   font-size: 1.2rem;
-  color: #b88fd1;
+  color: #FFE5D9;
 }
 
 .account-menu {
@@ -150,7 +150,7 @@ header .nav-links a {
 
 .account-menu a:hover {
   background-color: #f0f4ff;
-  color: #b88fd1;
+  color: #FFE5D9;
 }
 
 .account-content {
@@ -193,7 +193,7 @@ footer.footer {
 }
 
 .footer-links a:hover {
-  color: #b88fd1;
+  color: #FFE5D9;
 }
 
 .footer-copy {
