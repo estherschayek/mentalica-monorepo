@@ -88,6 +88,18 @@ export const authService = {
       throw new Error(error.response?.data?.message || error.message || 'Registration failed');
     }
   },
+  // Update user profile
+  async updateProfile(data) {
+    console.log('UPDATE PROFILE: Updating user profile with data:', data);
+    try {
+      const response = await api.put('/auth/profile', data);
+      console.log('UPDATE PROFILE: Response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('UPDATE PROFILE ERROR:', error.response?.data || error.message);
+      throw new Error(error.response?.data?.message || error.message || 'Profile update failed');
+    }
+  },
 };
 
 export default api;
