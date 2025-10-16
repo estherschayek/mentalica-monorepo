@@ -9,6 +9,35 @@ const mjml2html = require("mjml");
 const Message = require("../src/models/message");
 const Template = require("../src/models/template"); // מכיל גם format אופציונלי
 const setupHandlebars = require("../src/templates/setupHandlebars");
+const http = require("http");
+const { register, metrics } = require("../src/metrics");
+
+const STATES = [
+  "waiting",
+  "active",
+  "completed",
+  "failed",
+  "delayed",
+  "paused",
+];
+
+// אתחול סדרות המדדים כדי שלא יהיו ריקות גם לפני הדגימה הראשונה
+STATES.forEach((s) => metrics.queueJobsGauge.set({ state: s }, 0));
+
+async function updateQueueCounts() {
+  try {
+    const c = await queue.getJobCounts(...STATES);
+    metrics.queueJobsGauge.set({ state: "waiting" }, c.waiting || 0);
+    metrics.queueJobsGauge.set({ state: "active" }, c.active || 0);
+    metrics.queueJobsGauge.set({ state: "completed" }, c.completed || 0);
+    metrics.queueJobsGauge.set({ state: "failed" }, c.failed || 0);
+    metrics.queueJobsGauge.set({ state: "delayed" }, c.delayed || 0);
+    metrics.queueJobsGauge.set({ state: "paused" }, c.paused || 0);
+    // console.log('[metrics] queue counts:', c);  // אופציונלי לדיבוג
+  } catch (e) {
+    // עדיף לא להכשיל worker בגלל מדדים
+  }
+}
 
 const {
   REDIS_URL,
@@ -35,6 +64,13 @@ async function start() {
     maxRetriesPerRequest: null,
     enableReadyCheck: false,
   });
+
+  const { Queue } = require("bullmq"); //metrics
+  const queue = new Queue("notifications", { connection }); //metrics
+  //דגימה תקופתית + קריאה ראשונה     //metrics
+  setInterval(() => updateQueueCounts(queue), 5000).unref();
+  updateQueueCounts(queue);
+
   // טרנספורט למייל (MailHog ב־dev)
   const transport = nodemailer.createTransport({
     host: SMTP_HOST,
@@ -91,6 +127,7 @@ async function start() {
       const to = msg.targetEmail;
       if (!to) throw new Error("targetEmail is required for channel=email");
 
+      job.__startTs = Date.now();
       await transport.sendMail({
         from: SMTP_FROM,
         to,
@@ -120,6 +157,22 @@ async function start() {
     }
   );
 
+  // שרת HTTP מינימלי ל-/metrics, כדי ש-Prometheus יגרד מהוורקר ישירות    //metrics
+  const METRICS_PORT = process.env.METRICS_PORT || 9101;
+  http
+    .createServer(async (req, res) => {
+      if (req.url === "/metrics") {
+        res.setHeader("Content-Type", register.contentType);
+        res.end(await register.metrics());
+      } else {
+        res.statusCode = 404;
+        res.end("Not Found");
+      }
+    })
+    .listen(METRICS_PORT, () => {
+      console.log(`[worker] metrics listening on :${METRICS_PORT}`);
+    });
+
   worker.on("active", (job) => {
     inFlight++;
     console.log(`[active]  job=${job.id} inFlight=${inFlight}`);
@@ -130,11 +183,35 @@ async function start() {
     console.log(
       `[failed]  job=${job?.id} ${err?.message} inFlight=${inFlight}`
     );
+    //metrics  עיבוד וורקרים
+    metrics.workerProcessed.inc({
+      channel: job?.data?.channel || "email",
+      result: "failed",
+    });
+    //משך העיבוד
+    if (job?.__startTs) {
+      metrics.workerProcessDuration.observe(
+        { channel: job.data.channel || "email" },
+        Date.now() - job.__startTs
+      );
+    }
   });
 
   worker.on("completed", (job, res) => {
     inFlight = Math.max(0, inFlight - 1);
     console.log(`[done]    job=${job.id} inFlight=${inFlight}`);
+    //metrics  עיבוד וורקרים
+    metrics.workerProcessed.inc({
+      channel: job.data.channel || "email",
+      result: "success",
+    });
+    //משך העיבוד
+    if (job.__startTs) {
+      metrics.workerProcessDuration.observe(
+        { channel: job.data.channel || "email" },
+        Date.now() - job.__startTs
+      );
+    }
   });
 
   worker.on("error", (e) => console.error("[worker] error", e));
