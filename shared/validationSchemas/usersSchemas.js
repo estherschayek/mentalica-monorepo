@@ -66,4 +66,5 @@ const therapistSchema = userSchema.refine(
 module.exports = {
   userSchema,
   therapistSchema,
+  
 };
