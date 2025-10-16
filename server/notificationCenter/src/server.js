@@ -1,5 +1,6 @@
 const express = require('express');
 require('dotenv').config();// לרפרש משתני סביבה
+require('../../commonServer/db'); // Ensure MongoDB connection is established when server starts
 
 const router= require('./routes/notifications');
 const app = express();
