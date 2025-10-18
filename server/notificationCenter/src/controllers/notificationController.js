@@ -1,4 +1,4 @@
-const { getStatusById, saveFeedback, updateNotificationStatus,getAllNotificationsService } = require('../services/notificationService');
+const { getStatusById, saveFeedback, updateNotificationStatus,getAllNotificationsService ,getAllFeedbacksService} = require('../services/notificationService');
 const mongoose = require('mongoose');
 // פונקציה שמחזירה סטטוס של הודעה
 // נקראת כשמגיע GET לכתובת /notifications/:id/status
@@ -43,7 +43,7 @@ async function postFeedback(req, res) {
       return res.status(error.statusCode).json({ ok: false, error: error.message });
     }
     return res.status(500).json({ ok: false, error: 'Failed to save feedback' });
-  }
+    }
 }
 // פונקציה שה-Worker יכול לקרוא לה (דרך Webhook) כדי לעדכן סטטוס של הודעה
 async function webhookUpdateStatus(req, res) {
@@ -77,5 +77,15 @@ const getAllNotifications = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+//פןנקציה שמחזירה את כל המשובים
+async function getAllFeedbacks(req, res) {
+  try {
+    const feedbacks = await getAllFeedbacksService();
+    res.status(200).json({ ok: true, data: feedbacks });
+  } catch (error) {
+    console.error('getAllFeedbacks error:', error);
+    res.status(500).json({ ok: false, error: 'Failed to get feedback list' });
+  }
+}
 
-module.exports = { getNotificationStatus, postFeedback ,webhookUpdateStatus, getAllNotifications};
+module.exports = { getNotificationStatus, postFeedback ,webhookUpdateStatus, getAllNotifications, getAllFeedbacks};
