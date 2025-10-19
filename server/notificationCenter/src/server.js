@@ -8,8 +8,7 @@ require("../../commonServer/db");
 const setupHandlebars = require("../src/templates/setupHandlebars");
 const { createGateway } = require("../gateway");
 
-const notificationsRoutes = require("../routes/notificationRouter");
-// const router = require("./routes/notifications");
+const notificationsRoutes = require("../src/routes/notifications");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -59,3 +58,5 @@ app.set("trust proxy", true);
 //   console.log(`Notification Center running on port ${PORT}`);
 // });
 //בדיקה פשוטה מהשרת
+
+
