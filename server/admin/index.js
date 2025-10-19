@@ -35,7 +35,7 @@ app.use(express.json({ limit: process.env.MAX_REQUEST_SIZE || '10mb' }));
 const corsOptions = {
   origin: process.env.CORS_ORIGIN ? 
     process.env.CORS_ORIGIN.split(',').map(origin => origin.trim()) : 
-    ['http://localhost:3000', 'http://localhost:5173'],
+    ['http://localhost:3003', 'http://localhost:5173'],
   credentials: process.env.CORS_CREDENTIALS === 'true',
   optionsSuccessStatus: 200
 };
@@ -97,7 +97,7 @@ mongoose.connection.on('reconnected', () => {
 
 
 // API prefix מהמשתנה של הסביבה
-const apiPrefix = `/api/${process.env.API_VERSION || 'v1'}`;
+const apiPrefix = `/api/admin/${process.env.API_VERSION || 'v1'}`;
 
 // שימוש בנתיבים עם prefix
 app.use(`${apiPrefix}/therapists`, therapistRoutes);
@@ -152,7 +152,7 @@ app.use((req, res) => {
 
 // הפעלת השרת עם PORT מה-.env
 const PORT = process.env.PORT;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`🌐 Access: http://localhost:${PORT}`);
   console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);

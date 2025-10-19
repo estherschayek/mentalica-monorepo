@@ -23,7 +23,7 @@ services:
       - server-trainer
       - server-agent
       - server-video
-      # - server-video
+      - server-admin
     restart: always
     networks:
       - app-net
@@ -93,6 +93,21 @@ services:
       - PORT=3002
     ports:
       - "3002:3002"
+    restart: always
+    networks:
+      - app-net 
+
+# ADMIN
+  server-admin:
+    build: ./server/admin
+    container_name: server-admin
+    env_file:
+      - ./server/admin/.env
+    environment:
+      - NODE_ENV=production
+      - PORT=3003
+    ports:
+      - "3003:3003"
     restart: always
     networks:
       - app-net 

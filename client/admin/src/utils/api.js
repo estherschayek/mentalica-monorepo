@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // קריאת משתני סביבה מקובץ .env
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/admin';
 const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT) || 10000;
 const TOKEN_KEY = import.meta.env.VITE_TOKEN_KEY || 'access_token';
 const RETRY_ATTEMPTS = parseInt(import.meta.env.VITE_API_RETRY_ATTEMPTS) || 3;
