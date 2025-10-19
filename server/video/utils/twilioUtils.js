@@ -59,11 +59,9 @@ function generateToken(identity, roomName) {
       process.env.TWILIO_ACCOUNT_SID,
       process.env.TWILIO_API_KEY_SID,
       process.env.TWILIO_API_KEY_SECRET,
-      { 
-        identity,
-        ttl: 3600 // טוקן בתוקף לשעה
-      }
     );
+
+    token.identity = identity;
 
     // הוספת הרשאת וידאו לחדר הספציפי
     const grant = new VideoGrant({ 
