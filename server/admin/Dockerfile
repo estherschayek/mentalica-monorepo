@@ -2,7 +2,7 @@ FROM node:18-alpine
 
 WORKDIR /app
 # Copy package files
-COPY server/admin/package*.json ./package.json
+COPY server/admin/package.json ./package.json
 
 # Ensure package-lock.json is copied
 COPY server/admin/package-lock.json ./package-lock.json
