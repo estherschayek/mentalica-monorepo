@@ -45,4 +45,9 @@ async function updateNotificationStatus(id, status) {
 async function getAllNotificationsService() {
   return await Message.find();
 }
-module.exports = { getStatusById, saveFeedback, updateNotificationStatus, getAllNotificationsService };
+//פונקציה שמחזירה את כל המשובים
+async function getAllFeedbacksService() {
+  return await Feedback.find().sort({ createdAt: -1 });
+}
+
+module.exports = { getStatusById, saveFeedback, updateNotificationStatus, getAllNotificationsService, getAllFeedbacksService };
