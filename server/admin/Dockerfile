@@ -22,4 +22,4 @@ RUN npm install
 EXPOSE 3003
 
 # Start the application
-CMD ["npm", "start", "admin/index.js"]
+CMD ["npm", "start"]
