@@ -761,9 +761,19 @@ const Therapists = () => {
                     <thead className="table-head">
                       <tr>
                         <th className="table-cell table-cell--head">קוד</th>
+                        <th className="table-cell table-cell--head">שם מלא</th>
+                        <th className="table-cell table-cell--head">כתובת מייל</th>
+                        <th className="table-cell table-cell--head">מספר טלפון</th>
+                        <th className="table-cell table-cell--head">שפות</th>
                         <th className="table-cell table-cell--head">השכלה</th>
+                        <th className="table-cell table-cell--head">שנות ניסיון</th>
                         <th className="table-cell table-cell--head">התמחות ראשית</th>
                         <th className="table-cell table-cell--head">התמחות משנית</th>
+                        <th className="table-cell table-cell--head">השתיכות לארגון</th>
+                        <th className="table-cell table-cell--head">שיטת יעוץ</th>
+                        <th className="table-cell table-cell--head">אישור לשיחת וידאו</th>
+                        <th className="table-cell table-cell--head">מחיר שיחת וידאו מלאה</th>
+                        <th className="table-cell table-cell--head">מחיר שיחת וידאו קצרה</th>
                         <th className="table-cell table-cell--head table-cell--center">פעולות</th>
                       </tr>
                     </thead>
@@ -771,9 +781,19 @@ const Therapists = () => {
                       {currentItems.map((therapist) => (
                         <tr key={therapist._id} className="table-row">
                           <td className="table-cell table-cell--code">{therapist.licenseNumber}</td>
+                          <td className="table-cell">{therapist.fullName}</td>
+                          <td className="table-cell">{therapist.email || '-'}</td>
+                          <td className="table-cell">{therapist.phone || '-'}</td>
+                          <td className="table-cell">{therapist.languages.join(', ')|| '-'}</td>
                           <td className="table-cell">{therapist.education}</td>
-                          <td className="table-cell">{therapist.majorSpecialization}</td>
+                          <td className="table-cell">{therapist.yearsOfExperience}</td>
                           <td className="table-cell">{therapist.secondSpecialization || '-'}</td>
+                          <td className="table-cell">{therapist.majorSpecialization}</td>
+                          <td className="table-cell">{therapist.organisation || '-'}</td>
+                          <td className="table-cell">{therapist.consultingMethod || '-'}</td>
+                          <td className="table-cell">{therapist.videoConsulting || '-'}</td>
+                          <td className="table-cell">{therapist.fullSessionPrice || '-'}</td>
+                          <td className="table-cell">{therapist.shortSessionPrice || '-'}</td>
                           <td className="table-cell table-cell--center">
                             <div className="table-actions">
                               <button
