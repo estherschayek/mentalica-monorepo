@@ -6,9 +6,6 @@ const router= require('./routes/notifications');
 // allow requests from the React dev server
 app.use(cors({ origin: process.env.ALLOWED_ORIGINS || 'http://localhost:5173' }));
 
-app.use(express.json());
-
-
 require('dotenv').config();// לרפרש משתני סביבה
 require('../../commonServer/db'); // Ensure MongoDB connection is established when server starts
 
