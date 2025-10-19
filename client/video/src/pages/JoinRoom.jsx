@@ -45,6 +45,7 @@ export default function JoinRoom() {
   // פונקציות עטיפה לעדכון המצב המקומי
   async function handleJoin() {
     const success = await joinRoom(roomName, identity);
+    console.log('Join room success:', success);
     return success;
   }
 

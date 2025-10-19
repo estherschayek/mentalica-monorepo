@@ -24,7 +24,7 @@ export async function getTokenFromServer(identity, roomName) {
     }
     
     const data = await res.json();
-    
+    console.log(data)
     if (!data.token) {
       throw new Error('לא התקבל טוקן תקין מהשרת');
     }

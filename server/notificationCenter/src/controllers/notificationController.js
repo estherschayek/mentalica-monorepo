@@ -491,7 +491,6 @@ async function webhookUpdateStatus(req, res) {
 // מחזיר את כל ההודעות במסד הנתונים
 const getAllNotifications = async (req, res) => {
   try {
-    console.log("I am hear");
     // בדיקת חיבור למונגו
     if (mongoose.connection.readyState !== 1) {
       console.error(
