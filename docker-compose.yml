@@ -99,7 +99,9 @@ services:
 
 # ADMIN
   server-admin:
-    build: ./server/admin
+    build:
+     context: ./
+     dockerfile: server/admin/Dockerfile
     container_name: server-admin
     env_file:
       - ./server/admin/.env
