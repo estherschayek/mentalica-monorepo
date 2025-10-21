@@ -1,4 +1,5 @@
 node_modules
+notificationCenter/node_modules
 build
 dist
 .env
