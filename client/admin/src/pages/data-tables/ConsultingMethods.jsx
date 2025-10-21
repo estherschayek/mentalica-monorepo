@@ -220,7 +220,7 @@ const ConsultingMethods = () => {
         <section className="table-section">
           <div className="table-container">
             <header className="table-header">
-              <h2 className="table-title"> רשימת שיטות יעוץ({languages.length})</h2>
+              <h2 className="table-title"> רשימת שיטות יעוץ({methods.length})</h2>
             </header>
             
             {methods.length === 0 ? (
