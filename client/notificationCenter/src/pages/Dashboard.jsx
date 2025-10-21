@@ -1,8 +1,21 @@
 import React, { useEffect, useState } from "react";
-import { 
-  Table, TableHead, TableBody, TableRow, TableCell, Paper, Typography, CircularProgress, TextField,
-  Box, Select, MenuItem, FormControl, InputLabel, TableContainer
-} from '@mui/material';
+import {
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  Paper,
+  Typography,
+  CircularProgress,
+  TextField,
+  Box,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  TableContainer,
+} from "@mui/material";
 
 const Dashboard = () => {
   const [notifications, setNotifications] = useState([]);
@@ -38,7 +51,9 @@ const Dashboard = () => {
     const parts = text.split(new RegExp(`(${term})`, "gi"));
     return parts.map((part, i) =>
       part.toLowerCase() === term.toLowerCase() ? (
-        <span key={i} style={{ backgroundColor: "yellow" }}>{part}</span>
+        <span key={i} style={{ backgroundColor: "yellow" }}>
+          {part}
+        </span>
       ) : (
         part
       )
@@ -48,9 +63,18 @@ const Dashboard = () => {
   if (loading) return <CircularProgress />;
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", mt: 4 }}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        mt: 4,
+      }}
+    >
       <Paper sx={{ p: 4, width: "95%", maxWidth: "95%", overflowX: "auto" }}>
-        <Typography variant="h4" gutterBottom>📋 רשימת הודעות</Typography>
+        <Typography variant="h4" gutterBottom>
+          📋 רשימת הודעות
+        </Typography>
 
         <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
           <TextField
@@ -105,31 +129,66 @@ const Dashboard = () => {
             <TableBody>
               {filteredNotifications.map((n) => (
                 <TableRow key={n._id}>
-                  <TableCell align="center">{highlightText(n._id, searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.shortId || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.createdBy || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.direction || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.sender || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.targetEmail || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.channel || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.priority || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.type || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.typeCode || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.module || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.templateKey || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.status || "", searchTerm)}</TableCell>
+                  <TableCell align="center">
+                    {highlightText(n._id, searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.shortId || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.createdBy || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.direction || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.sender || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.targetEmail || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.channel || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.priority || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.type || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.typeCode || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.module || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.templateKey || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.status || "", searchTerm)}
+                  </TableCell>
                   <TableCell align="center">{n.attempts}</TableCell>
-                  <TableCell>{highlightText(n.title || "", searchTerm)}</TableCell>
-                  <TableCell>{highlightText(n.bodyHtml || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{highlightText(n.sourceIp || "", searchTerm)}</TableCell>
-                  <TableCell align="center">{new Date(n.createdAt).toLocaleString('he-IL')}</TableCell>
-                  <TableCell align="center">{new Date(n.updatedAt).toLocaleString('he-IL')}</TableCell>
+                  <TableCell>
+                    {highlightText(n.title || "", searchTerm)}
+                  </TableCell>
+                  <TableCell>
+                    {highlightText(n.bodyHtml || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {highlightText(n.sourceIp || "", searchTerm)}
+                  </TableCell>
+                  <TableCell align="center">
+                    {new Date(n.createdAt).toLocaleString("he-IL")}
+                  </TableCell>
+                  <TableCell align="center">
+                    {new Date(n.updatedAt).toLocaleString("he-IL")}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
-
       </Paper>
     </Box>
   );
