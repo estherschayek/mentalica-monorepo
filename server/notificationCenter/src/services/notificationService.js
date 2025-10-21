@@ -1,13 +1,12 @@
 // services/notificationService.js
 
-const {Message} = require('../models/message');
-const {Feedback} = require('../models/feedback');
-
+const Message = require("../models/message");
+const { Feedback } = require("../models/feedback");
 
 // מחזיר סטטוס לפי id
 async function getStatusById(id) {
   const message = await Message.findById(id);
-  if (!message) return 'UNKNOWN';
+  if (!message) return "UNKNOWN";
   return message.status;
 }
 
@@ -16,7 +15,7 @@ async function saveFeedback(feedback) {
   // שומר את המשוב במסד הנתונים
   const savedFeedback = await Feedback.create({
     ...feedback,
-    receivedAt: new Date()
+    receivedAt: new Date(),
   });
 
   // אם המשוב כולל סטטוס ומזהה הודעה – מעדכן את הסטטוס שלה
@@ -50,4 +49,10 @@ async function getAllFeedbacksService() {
   return await Feedback.find().sort({ createdAt: -1 });
 }
 
-module.exports = { getStatusById, saveFeedback, updateNotificationStatus, getAllNotificationsService, getAllFeedbacksService };
+module.exports = {
+  getStatusById,
+  saveFeedback,
+  updateNotificationStatus,
+  getAllNotificationsService,
+  getAllFeedbacksService,
+};

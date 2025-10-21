@@ -1,5 +1,5 @@
 export const API_BASE =
-  import.meta.env.VITE_API_BASE || "http://localhost:3000/notification";
+  import.meta.env.VITE_API_BASE || "http://localhost:3000/notification/api";
 
 export async function getEnums() {
   const r = await fetch(`${API_BASE}/enums`);
