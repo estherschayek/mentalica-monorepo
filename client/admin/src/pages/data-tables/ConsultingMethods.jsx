@@ -223,7 +223,7 @@ const ConsultingMethods = () => {
               <h2 className="table-title"> רשימת שיטות יעוץ({languages.length})</h2>
             </header>
             
-            {languages.length === 0 ? (
+            {methods.length === 0 ? (
               <EmptyState 
                 icon="🌐"
                 title="לא נמצאו שיטות יעוץ במערכת"
@@ -248,11 +248,11 @@ const ConsultingMethods = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {languages.map((lang) => (
-                      <tr key={lang._id} className="table-row">
-                        <td className="table-cell table-cell--code">{lang.code}</td>
-                        <td className="table-cell">{lang.nameHeb}</td>
-                        <td className="table-cell">{lang.nameEng}</td>
+                    {methods.map((meth) => (
+                      <tr key={meth._id} className="table-row">
+                        <td className="table-cell table-cell--code">{meth.code}</td>
+                        <td className="table-cell">{meth.nameHeb}</td>
+                        <td className="table-cell">{meth.nameEng}</td>
                       </tr>
                     ))}
                   </tbody>
