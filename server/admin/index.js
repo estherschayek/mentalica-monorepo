@@ -12,6 +12,9 @@ const orgUserRoutes = require("./routes/orgUserRoutes");
 const fixedTextRoutes = require("./routes/fixedTextRoutes");
 const statsRoutes = require("./routes/statsRoutes");
 const consultingMethodRoutes = require("./routes/consultingMethodRoutes");
+const emotionRoutes = require("./routes/emotionRoutes");
+const traitRoutes = require("./routes/traitRoutes");
+const needRoutes = require("./routes/needRoutes");
 
 // בדיקת משתני סביבה נדרשים
 const requiredEnvVars = ['MONGODB_URI', 'PORT'];
@@ -111,6 +114,9 @@ app.use(`${apiPrefix}/org-users`, orgUserRoutes);
 app.use(`${apiPrefix}/fixed-texts`, fixedTextRoutes);
 app.use(`${apiPrefix}/stats`, statsRoutes);
 app.use(`${apiPrefix}/consultingMethods`, consultingMethodRoutes);
+app.use(`${apiPrefix}/emotions`, emotionRoutes);
+app.use(`${apiPrefix}/traits`, traitRoutes);
+app.use(`${apiPrefix}/needs`, needRoutes);
 
 // Health check endpoint
 app.get("/health", (req, res) => {
@@ -148,7 +154,10 @@ app.use((req, res) => {
       `${apiPrefix}/org-users`,
       `${apiPrefix}/fixed-texts`,
       `${apiPrefix}/stats`,
-      `${apiPrefix}/consultingMethods`
+      `${apiPrefix}/consultingMethods`,
+      `${apiPrefix}/emotions`,
+      `${apiPrefix}/traits`,
+      `${apiPrefix}/needs`
     ]
   });
 });

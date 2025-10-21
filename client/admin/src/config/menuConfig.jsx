@@ -10,6 +10,9 @@ export const MENU_ITEMS = [
       { title: 'סיבות ביטול', path: '/cancel-reasons' },
       { title: 'משתמשים ארגוניים', path: '/org-users' },
       { title: 'שיטות ייעוץ', path: '/consultingMethods' },
+      { title: 'רגשות', path: '/emotions' },
+      { title: 'תכונות', path: '/traits' },
+      { title: 'צרכים', path: '/needs' },
       
     ]
   },

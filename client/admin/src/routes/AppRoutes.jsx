@@ -13,6 +13,9 @@ import OrgUsers from '../pages/data-tables/OrgUsers';
 import FixedTexts from '../pages/texts/FixedTexts';
 import Statistics from '../pages/stats/Statistics';
 import ConsultingMethods from '../pages/data-tables/ConsultingMethods';
+import Emotions from '../pages/data-tables/Emotions';
+import Traits from '../pages/data-tables/Traits';
+import Needs from '../pages/data-tables/Needs';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -86,6 +89,21 @@ const AppRoutes = () => {
       <Route path="/consultingMethods" element={
         <ProtectedRoute>
           <ConsultingMethods />
+        </ProtectedRoute>
+      } />
+      <Route path="/emotions" element={
+        <ProtectedRoute>
+          <Emotions />
+        </ProtectedRoute>
+      } />
+      <Route path="/traits" element={
+        <ProtectedRoute>
+          <Traits />
+        </ProtectedRoute>
+      } />
+      <Route path="/needs" element={
+        <ProtectedRoute>
+          <Needs />
         </ProtectedRoute>
       } />
       

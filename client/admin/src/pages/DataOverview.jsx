@@ -53,14 +53,36 @@ const DataOverview = () => {
       description: 'ניהול משתמשים ארגוניים וקהילתיים',
       path: '/org-users',
       icon: '👤',
-      color: 'primary'
+      color: 'contrast'
     },
     {
       title: 'שיטות ייעוץ',
       description: 'ניהול שיטות הייעוץ הזמינות',
       path: '/consultingMethods',
       icon: '💬',
-      color: 'success'
+      color: 'help'
+    },
+    {
+      title: 'רגשות',
+      description: 'ניהול רשימת הרגשות',
+      path: '/emotions',
+      icon: '😊',
+      color: 'pink'
+
+    },
+    {
+      title: 'תכונות',
+      description: 'ניהול רשימת התכונות',
+      path: '/traits',
+      icon: '🏷️',
+      color: 'purple'
+    },
+    {
+      title: 'צרכים',
+      description: 'ניהול רשימת הצרכים',
+      path: '/needs',
+      icon: '📋',
+      color: 'teel'
     }
   ];
 

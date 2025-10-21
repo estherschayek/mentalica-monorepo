@@ -88,7 +88,7 @@ const ConsultingMethods = () => {
       };
 
       await apiService.create(API_ENDPOINTS.CONSULTING_METHOD, trimmedData, navigate);
-      setSuccessMessage(`${SUCCESS_MESSAGES.CREATED} - שפה`);
+      setSuccessMessage(`${SUCCESS_MESSAGES.CREATED} - שיטת יעוץ`);
       resetForm();
       fetchConsultingMethods();
       setTimeout(() => setSuccessMessage(''), 3000);
