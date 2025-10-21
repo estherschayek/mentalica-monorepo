@@ -4,11 +4,11 @@ const cors = require("cors");
 const morgan = require("morgan");
 const http = require("http");
 
-require("../../commonServer/db");
-const setupHandlebars = require("../src/templates/setupHandlebars");
-const { createGateway } = require("../gateway");
+require("../commonServer/db");
+const setupHandlebars = require("./src/templates/setupHandlebars");
+const { createGateway } = require("./gateway");
 
-const notificationsRoutes = require("../src/routes/notifications");
+const notificationsRoutes = require("./src/routes/notifications");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -50,13 +50,4 @@ app.set("trust proxy", true);
   );
   server.on("error", (e) => console.error("[server.listen] error:", e));
 })();
-
-
-// app.use("/notification/api", router);
-
-// app.listen(PORT, () => {
-//   console.log(`Notification Center running on port ${PORT}`);
-// });
-//בדיקה פשוטה מהשרת
-
 
