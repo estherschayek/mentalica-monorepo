@@ -15,6 +15,7 @@ const ConsultingMethods = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [validationErrors, setValidationErrors] = useState({});
+  const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState({
     code: '',
     nameHeb: '',
@@ -64,6 +65,7 @@ const ConsultingMethods = () => {
   const resetForm = () => {
     setFormData({ code: '', nameHeb: '', nameEng: '' });
     setValidationErrors({});
+    setEditing(null);
     setError('');
     setSuccessMessage('');
   };
@@ -87,10 +89,17 @@ const ConsultingMethods = () => {
         nameEng: formData.nameEng.trim()
       };
 
+      if (editing) {
+        await apiService.update(API_ENDPOINTS.CONSULTING_METHOD, editing._id, trimmedData, navigate);
+        setSuccessMessage(`${SUCCESS_MESSAGES.UPDATED} - שיטת יעוץ`);
+      } else {
       await apiService.create(API_ENDPOINTS.CONSULTING_METHOD, trimmedData, navigate);
       setSuccessMessage(`${SUCCESS_MESSAGES.CREATED} - שיטת יעוץ`);
+      }
+
       resetForm();
       fetchConsultingMethods();
+
       setTimeout(() => setSuccessMessage(''), 3000);
     } catch (err) {
       setError(err.message);
@@ -98,6 +107,37 @@ const ConsultingMethods = () => {
       setSubmitting(false);
     }
   };
+
+  const handleEdit = (consulMethod) => {
+    setFormData({
+      code: consulMethod.code,
+      nameHeb: consulMethod.nameHeb,
+      nameEng: consulMethod.nameEng || '',
+    });
+    setEditing(consulMethod);
+    setValidationErrors({});
+    setError('');
+    setSuccessMessage('');
+    
+    document.querySelector('.form-container')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('האם אתה בטוח שברצונך למחוק שיטת יעוץ זו? פעולה זו אינה הפיכה.')) {
+      return;
+    }
+
+    try {
+      await apiService.delete(API_ENDPOINTS.CONSULTING_METHOD, id, navigate);
+      setSuccessMessage(`${SUCCESS_MESSAGES.DELETED} -שיטת יעוץ `);
+      fetchConsultingMethods();
+      
+      setTimeout(() => setSuccessMessage(''), 3000);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -139,7 +179,7 @@ const ConsultingMethods = () => {
 
         <section className="form-section">
           <div className="form-container">
-            <h2 className="form-title">הוספת שיטת יעוץ חדשה</h2>
+            <h2 className="form-title">{editing ? 'עריכת שיטת יעוץ' : 'הוספת שיטת יעוץ חדש'}</h2>
             
             <form onSubmit={handleSubmit}>
               <div className="form-grid">
@@ -198,10 +238,10 @@ const ConsultingMethods = () => {
               <div className="form-actions">
                 <button 
                   type="submit" 
-                  className="btn btn--primary"
+                  className={`btn ${editing ? 'btn--warning' : 'btn--primary'}`}
                   disabled={submitting}
                 >
-                  {submitting ? 'שומר...' : 'הוסף שיטת יעוץ'}
+                  {submitting ? 'שומר...' : (editing ? 'עדכון שיטה' : 'הוסף שיטת יעוץ')}
                 </button>
                 
                 <button
@@ -210,7 +250,7 @@ const ConsultingMethods = () => {
                   className="btn btn--secondary"
                   disabled={submitting}
                 >
-                  נקה טופס
+                  {editing ? 'ביטול עריכה' : 'נקה טופס'}
                 </button>
               </div>
             </form>
@@ -245,6 +285,7 @@ const ConsultingMethods = () => {
                       <th className="table-cell table-cell--head">קוד</th>
                       <th className="table-cell table-cell--head">שם בעברית</th>
                       <th className="table-cell table-cell--head">שם באנגלית</th>
+                      <th className="table-cell table-cell--head table-cell--center">פעולות</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -253,6 +294,24 @@ const ConsultingMethods = () => {
                         <td className="table-cell table-cell--code">{meth.code}</td>
                         <td className="table-cell">{meth.nameHeb}</td>
                         <td className="table-cell">{meth.nameEng}</td>
+                        <td className="table-cell table-cell--center">
+                            <div className="table-actions">
+                              <button
+                                onClick={() => handleEdit(meth)}
+                                className="btn btn--small btn--warning"
+                                title="ערוך ארגון"
+                              >
+                                ערוך
+                              </button>
+                              <button
+                                onClick={() => handleDelete(meth._id)}
+                                className="btn btn--small btn--danger"
+                                title="מחק ארגון"
+                              >
+                                מחק
+                              </button>
+                            </div>
+                          </td>
                       </tr>
                     ))}
                   </tbody>
