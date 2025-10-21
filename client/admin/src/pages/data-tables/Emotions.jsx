@@ -128,7 +128,7 @@ const Emotions = () => {
           <h1 className="page-title">ניהול רגשות המערכת</h1>
         </header>
 
-        {error && <ErrorMessage message={error} onRetry={fetchConsultingemotions} />}
+        {error && <ErrorMessage message={error} onRetry={fetchEmotions} />}
         
         {successMessage && (
           <SuccessMessage 
