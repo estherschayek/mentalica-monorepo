@@ -373,7 +373,7 @@ export default function SendMessage() {
           <div>
             <label>טלפון (E.164): </label>
             <input
-              value={form.payload.phoneE164}
+              value={form.payload.phoneE164 ?? ""}
               onChange={(e) =>
                 setForm((p) => ({
                   ...p,
