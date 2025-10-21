@@ -74,6 +74,17 @@ export default function SendMessage() {
   const [preview, setPreview] = useState(null);
   const [pbusy, setPbusy] = useState(false);
   const [perror, setPerror] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({}); // { [fieldPath]: 'message' } עבור נתוני תבנית
+
+  // URL תקין עם http/https והוסט תקין
+  function isValidHttpUrl(s) {
+    try {
+      const u = new URL(s);
+      return u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
 
   function extractPlaceholders(str) {
     const re = /{{\s*([a-zA-Z0-9_]+)\s*}}/g;
@@ -443,47 +454,112 @@ export default function SendMessage() {
             <legend>נתוני תבנית</legend>
             {tplLoading && <div>טוען שדות…</div>}
             {!tplLoading &&
-              tplFields.map((name) => (
-                <div
-                  key={name}
-                  style={{
-                    display: "flex",
-                    gap: 8,
-                    alignItems: "center",
-                    marginBottom: 8,
-                  }}
-                >
-                  <label style={{ minWidth: 180 }}>
-                    <code>{name}</code>
-                  </label>
-                  <input
-                    value={getDeep(form.payload || {}, name)}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setForm((p) => {
-                        const next = {
-                          ...p,
-                          payload: { ...(p.payload || {}) },
-                        };
-                        setDeep(next.payload, name, v);
-                        return next;
-                      });
+              tplFields.map((name) => {
+                const value = getDeep(form.payload || {}, name);
+                const isUrlField = name.toLowerCase().includes("url");
+                const err = fieldErrors[name];
+
+                return (
+                  <div
+                    key={name}
+                    style={{
+                      display: "flex",
+                      gap: 8,
+                      alignItems: "center",
+                      marginBottom: 8,
                     }}
-                    placeholder="הכנסי ערך"
-                    style={{ flex: 1 }}
-                  />
-                </div>
-              ))}
+                  >
+                    <label style={{ minWidth: 180 }}>
+                      <code>{name}</code>
+                    </label>
+
+                    <div style={{ flex: 1 }}>
+                      <input
+                        value={value}
+                        onChange={(e) => {
+                          const v = e.target.value;
+
+                          // עדכון הערך במבנה nested
+                          setForm((p) => {
+                            const next = {
+                              ...p,
+                              payload: { ...(p.payload || {}) },
+                            };
+                            setDeep(next.payload, name, v);
+                            return next;
+                          });
+
+                          // ולידציה בזמן הקלדה
+                          setFieldErrors((errs) => {
+                            const copy = { ...errs };
+                            if (!v?.trim()) {
+                              copy[name] = "שדה זה חובה";
+                            } else if (isUrlField && !isValidHttpUrl(v)) {
+                              copy[name] =
+                                "יש להזין כתובת URL תקינה (http/https)";
+                            } else {
+                              delete copy[name];
+                            }
+                            return copy;
+                          });
+                        }}
+                        onBlur={(e) => {
+                          const v = e.target.value;
+                          setFieldErrors((errs) => {
+                            const copy = { ...errs };
+                            if (!v?.trim()) {
+                              copy[name] = "שדה זה חובה";
+                            } else if (isUrlField && !isValidHttpUrl(v)) {
+                              copy[name] =
+                                "יש להזין כתובת URL תקינה (http/https)";
+                            } else {
+                              delete copy[name];
+                            }
+                            return copy;
+                          });
+                        }}
+                        placeholder={
+                          isUrlField ? "https://example.com/path" : "הכנסי ערך"
+                        }
+                        style={{
+                          width: "100%",
+                          borderColor: err ? "crimson" : undefined,
+                          outlineColor: err ? "crimson" : undefined,
+                        }}
+                      />
+                      {err && (
+                        <small
+                          style={{
+                            color: "crimson",
+                            display: "block",
+                            marginTop: 4,
+                          }}
+                        >
+                          {err}
+                        </small>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
           </fieldset>
         )}
-
         <button disabled={busy} type="submit">
           {busy ? "שולח…" : "שלח הודעה"}
         </button>
 
         <button
           type="button"
-          disabled={pbusy || !form.templateKey}
+          disabled={
+            pbusy ||
+            !form.templateKey ||
+            tplFields.some((f) => !getDeep(form.payload, f)?.trim()) ||
+            (tplFields.some((f) => fieldErrors[f]) && ( // אין שגיאות
+              <p style={{ color: "crimson", marginTop: 6 }}>
+                יש למלא את כל נתוני התבנית בלי שגיאות לפני תצוגה מקדימה
+              </p>
+            ))
+          }
           onClick={onPreview}
         >
           {pbusy ? "טוען תצוגה…" : "תצוגה מקדימה"}
