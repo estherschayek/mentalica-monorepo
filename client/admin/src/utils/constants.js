@@ -9,7 +9,7 @@ export const API_ENDPOINTS = {
   ORG_USERS: '/org-users',
   FIXED_TEXTS: '/fixed-texts',
   STATS: '/stats',
-  CONSULTING_METHOD: '/consultingMethod',
+  CONSULTING_METHOD: '/consultingMethods',
 };
 
 // Navigation Menu Items
