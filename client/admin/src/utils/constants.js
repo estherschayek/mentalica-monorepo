@@ -9,6 +9,7 @@ export const API_ENDPOINTS = {
   ORG_USERS: '/org-users',
   FIXED_TEXTS: '/fixed-texts',
   STATS: '/stats',
+  CONSULTING_METHOD: '/consultingMethod',
 };
 
 // Navigation Menu Items
@@ -23,6 +24,7 @@ export const MENU_ITEMS = [
       { title: 'מגדרים', path: '/genders' },
       { title: 'סיבות ביטול', path: '/cancel-reasons' },
       { title: 'משתמשים ארגוניים', path: '/org-users' },
+      { title: 'שיטות ייעוץ', path: '/consultingMethods' },
     ]
   },
   {

@@ -9,6 +9,8 @@ export const MENU_ITEMS = [
       { title: 'מגדרים', path: '/genders' },
       { title: 'סיבות ביטול', path: '/cancel-reasons' },
       { title: 'משתמשים ארגוניים', path: '/org-users' },
+      { title: 'שיטות ייעוץ', path: '/consultingMethods' },
+      
     ]
   },
   {

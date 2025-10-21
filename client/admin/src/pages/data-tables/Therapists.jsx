@@ -46,6 +46,7 @@ const Therapists = () => {
   const [filterSpecialty, setFilterSpecialty] = useState('');
   const [organizations, setOrganizations] = useState([]);
   const [languages, setLanguages] = useState([]);
+  const [consultingMethods, setConsultingMethods] = useState([]);
   
   const navigate = useNavigate();
 
@@ -64,23 +65,7 @@ const Therapists = () => {
   };
 
   const validateForm = () => {
-    // const errors = {};
-    
-    // if (!formData.code.trim()) {
-    //   errors.code = 'קוד מטפל נדרש';
-    // } else if (formData.code.length < 3) {
-    //   errors.code = 'קוד חייב להכיל לפחות 3 תווים';
-    // }
-    
-    // if (!formData.description.trim()) {
-    //   errors.description = 'תיאור המטפל נדרש';
-    // } else if (formData.description.length < 5) {
-    //   errors.description = 'תיאור חייב להכיל לפחות 5 תווים';
-    // }
-    
-    // if (!formData.mainSpecialty) {
-    //   errors.mainSpecialty = 'יש לבחור התמחות ראשית';
-    // }
+
 
     const errors = {};
 
@@ -330,6 +315,20 @@ const Therapists = () => {
     }
   };
 
+  const fetchConsultingMethods = async () => {
+    setLoading(true);
+    setError('');
+    
+    try {
+      const data = await apiService.getAll(API_ENDPOINTS.CONSULTING_METHOD, navigate);
+      setConsultingMethods(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const fetchLanguages = async () => {
     setLoading(true);
     setError('');
@@ -359,6 +358,10 @@ const Therapists = () => {
 
   useEffect(() => {
     fetchLanguages();
+  }, []);
+
+  useEffect(() => {
+    fetchConsultingMethods();
   }, []);
 
   if (loading) {
@@ -563,10 +566,10 @@ const Therapists = () => {
                     disabled={submitting}
                     required
                   >
-                    {/* <option value="">בחר שיטת יעוץ</option>
-                    {Object.values(THERAPIST_SPECIALTIES).map(specialty => (
-                      <option key={consulMeth} value={consulMeth}>{consulMeth}</option>
-                    ))} */}
+                    <option value="">בחר שיטת יעוץ</option>
+                    {consultingMethods.map(cMethod=> (
+                      <option key={cMethod.code} value={cMethod.nameHeb}>{cMethod.nameHeb}</option>
+                    ))}
                   </select>
                   {validationErrors.consultingMethod && (
                     <span className="form-error">{validationErrors.consultingMethod}</span>

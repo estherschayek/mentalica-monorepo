@@ -54,6 +54,13 @@ const DataOverview = () => {
       path: '/org-users',
       icon: '👤',
       color: 'primary'
+    },
+    {
+      title: 'שיטות ייעוץ',
+      description: 'ניהול שיטות הייעוץ הזמינות',
+      path: '/consultingMethods',
+      icon: '💬',
+      color: 'success'
     }
   ];
 
