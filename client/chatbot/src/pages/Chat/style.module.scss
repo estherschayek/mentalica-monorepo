@@ -1,5 +1,5 @@
-@use '../../styles/abstracts/mixins' as *;
-@use '../../styles/abstracts/vars' as *;
+@use '@commonClient/styles/abstracts/_mixins.scss' as *;
+@use '@commonClient/styles/abstracts/_vars.scss' as *;
 
 .chatPage {
     @include page-layout;

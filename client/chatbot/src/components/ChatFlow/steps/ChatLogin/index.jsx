@@ -7,7 +7,7 @@ import AssistantBubble from '../../../AssistantBubble';
 import EmailStep from './steps/EmailStep';
 import CodeStep from './steps/CodeStep';
 import SetupStep from './steps/SetupStep';
-import useChatStore from '../../../../../stores/chatStore';
+import useChatStore from '../../../../stores/chatStore';
 
 const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
   const { t } = useTranslation();

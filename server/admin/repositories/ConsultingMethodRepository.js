@@ -1,0 +1,72 @@
+const Consulting = require("../../commonServer/models/ConsultingMethod");
+
+class ConsultingMethodRepository {
+  async create(data) {
+    try {
+      return await Consulting.create(data);
+    } catch (error) {
+      if (error.code === 11000) {
+        throw new Error('שיטת יעוץ עם קוד זה כבר קיימת במערכת');
+      }
+      throw new Error(`שגיאה ביצירת שיטת יעוץ ${error.message}`);
+    }
+  }
+
+  async findAll(filter = {}) {
+    try {
+      return await Consulting.find(filter);
+    } catch (error) {
+      throw new Error(`שגיאה בחיפוש שיטות יעוץ ${error.message}`);
+    }
+  }
+
+  async findById(id) {
+    try {
+      const consultingMethods= await Consulting.findById(id);
+      if (!consultingMethods) {
+        throw new Error('שיטת יעוץ לא נמצאה');
+      }
+      return consultingMethods;
+    } catch (error) {
+      if (error.name === 'CastError') {
+        throw new Error('מזהה שיטת יעוץ לא תקין');
+      }
+      throw new Error(`שגיאה בחיפוש שיטת יעוץ ${error.message}`);
+    }
+  }
+
+  async update(id, data) {
+    try {
+      const updated = await Consulting.findByIdAndUpdate(id, data, { new: true });
+      if (!updated) {
+        throw new Error('שיטת יעוץ לא נמצאה לעדכון');
+      }
+      return updated;
+    } catch (error) {
+      if (error.name === 'CastError') {
+        throw new Error('מזהה שיטת יעוץ לא תקין');
+      }
+      if (error.code === 11000) {
+        throw new Error('קוד השיטה כבר קיים במערכת');
+      }
+      throw new Error(`שגיאה בעדכון שיטת יעוץ ${error.message}`);
+    }
+  }
+
+  async delete(id) {
+    try {
+      const deleted = await Consulting.findByIdAndDelete(id);
+      if (!deleted) {
+        throw new Error('שיטת יעוץ לא נמצאה למחיקה');
+      }
+      return deleted;
+    } catch (error) {
+      if (error.name === 'CastError') {
+        throw new Error('מזהה שיטת יעוץ לא תקין');
+      }
+      throw new Error(`שגיאה במחיקת שיטת יעוץ ${error.message}`);
+    }
+  }
+}
+
+module.exports = new ConsultingMethodRepository();

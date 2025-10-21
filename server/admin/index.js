@@ -11,6 +11,10 @@ const cancelReasonRoutes = require("./routes/cancelReasonRoutes");
 const orgUserRoutes = require("./routes/orgUserRoutes");
 const fixedTextRoutes = require("./routes/fixedTextRoutes");
 const statsRoutes = require("./routes/statsRoutes");
+const consultingMethodRoutes = require("./routes/consultingMethodRoutes");
+const emotionRoutes = require("./routes/emotionRoutes");
+const traitRoutes = require("./routes/traitRoutes");
+const needRoutes = require("./routes/needRoutes");
 
 // בדיקת משתני סביבה נדרשים
 const requiredEnvVars = ['MONGODB_URI', 'PORT'];
@@ -35,7 +39,7 @@ app.use(express.json({ limit: process.env.MAX_REQUEST_SIZE || '10mb' }));
 const corsOptions = {
   origin: process.env.CORS_ORIGIN ? 
     process.env.CORS_ORIGIN.split(',').map(origin => origin.trim()) : 
-    ['http://localhost:3000', 'http://localhost:5173'],
+    ['http://localhost:3003', 'http://localhost:5173'],
   credentials: process.env.CORS_CREDENTIALS === 'true',
   optionsSuccessStatus: 200
 };
@@ -97,7 +101,7 @@ mongoose.connection.on('reconnected', () => {
 
 
 // API prefix מהמשתנה של הסביבה
-const apiPrefix = `/api/${process.env.API_VERSION || 'v1'}`;
+const apiPrefix = `/api/admin/${process.env.API_VERSION || 'v1'}`;
 
 // שימוש בנתיבים עם prefix
 app.use(`${apiPrefix}/therapists`, therapistRoutes);
@@ -109,6 +113,10 @@ app.use(`${apiPrefix}/cancel-reasons`, cancelReasonRoutes);
 app.use(`${apiPrefix}/org-users`, orgUserRoutes);
 app.use(`${apiPrefix}/fixed-texts`, fixedTextRoutes);
 app.use(`${apiPrefix}/stats`, statsRoutes);
+app.use(`${apiPrefix}/consultingMethods`, consultingMethodRoutes);
+app.use(`${apiPrefix}/emotions`, emotionRoutes);
+app.use(`${apiPrefix}/traits`, traitRoutes);
+app.use(`${apiPrefix}/needs`, needRoutes);
 
 // Health check endpoint
 app.get("/health", (req, res) => {
@@ -145,14 +153,18 @@ app.use((req, res) => {
       `${apiPrefix}/cancel-reasons`,
       `${apiPrefix}/org-users`,
       `${apiPrefix}/fixed-texts`,
-      `${apiPrefix}/stats`
+      `${apiPrefix}/stats`,
+      `${apiPrefix}/consultingMethods`,
+      `${apiPrefix}/emotions`,
+      `${apiPrefix}/traits`,
+      `${apiPrefix}/needs`
     ]
   });
 });
 
 // הפעלת השרת עם PORT מה-.env
 const PORT = process.env.PORT;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`🌐 Access: http://localhost:${PORT}`);
   console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);

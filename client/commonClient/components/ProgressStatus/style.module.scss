@@ -1,4 +1,4 @@
-@use '../../styles/abstracts/vars' as *;
+@use '@commonClient/styles/abstracts/_vars.scss' as *;
 
 .progressContainer {
     background-color: $bright-secondary-color;

@@ -14,7 +14,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@shared': path.resolve(__dirname, '../shared'),
-      '@commonClient': path.resolve(__dirname, '../commonClient')
+      '@commonClient': path.resolve(__dirname, '../commonClient'),
+      '@stores': path.resolve(__dirname, '../stores'),
     }
   }
 

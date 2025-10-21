@@ -2,7 +2,7 @@ import React from 'react';
 import styles from './style.module.scss';
 import ChatMessagesContainer from '../../../ChatMessagesContainer';
 import AssistantBubble from '../../../AssistantBubble';
-import useChatStore from '../../../../../stores/chatStore';
+import useChatStore from '../../../../stores/chatStore';
 
 const ChatStep = ({ onBack }) => {
   const { getUserData } = useChatStore();

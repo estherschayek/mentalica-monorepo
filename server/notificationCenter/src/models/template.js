@@ -13,6 +13,7 @@ const TemplateSchema = new Schema(
     module: { type: String },
     type: { type: String },
     typeCode: { type: String },
+    format: { type: String, enum: ["hbs", "mjml"], default: "hbs" }, //עבור MJML → HTML
   },
   { timestamps: true }
 );

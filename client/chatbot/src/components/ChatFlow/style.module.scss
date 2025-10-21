@@ -1,4 +1,4 @@
-@import '../../styles/abstracts/vars';
+@use '@commonClient/styles/abstracts/_vars.scss' as *;
 
 // Base ChatFlow container
 .chatFlow {
