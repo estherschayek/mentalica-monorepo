@@ -12,6 +12,7 @@ import TermsOfUse from './components/TermsOfUse';
 import './i18n';
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import GoogleTranslate from "./components/GoogleTranslate";
 
 function App() {
   const { i18n } = useTranslation();
@@ -22,6 +23,7 @@ function App() {
 
   return (
     <Router>
+      <GoogleTranslate />
       <Routes>
         <Route path="/" element={<><Header /><Home /><Footer /></>} />
         <Route path="/login" element={<><Header /><Login /><Footer /></>} />
@@ -34,5 +36,4 @@ function App() {
     </Router>
   );
 }
-
 export default App;

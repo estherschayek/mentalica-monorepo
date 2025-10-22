@@ -55,8 +55,16 @@ function Header() {
           <li><Link smooth to="/#mission">{t('mission')}</Link></li>
           <li><Link smooth to="/#quiz">{t('quiz')}</Link></li>
           <li><Link smooth to="/faq">{t('faq')}</Link></li>
-          <li><a href={`${window.location.origin}/ai-agent-gen/`}>My Metali Bot</a></li>
-          <li><a href={`${window.location.origin}/video/`}>Video Chat</a></li>
+          <li><a href={`${window.location.origin}/ai-agent-gen/`}>{t('ai_chat')}</a></li>
+          {/* dropdown for the video */}          
+          <li className="dropdown">
+            <span>{t('video_chat')}</span>
+              <ul className="dropdown-menu">
+                <li><a href={`${window.location.origin}/video/one-on-one/`}>{t('video_one_on_one')}</a></li>
+                <li><a href={`${window.location.origin}/video/group/`}>{t('video_group')}</a></li>
+              </ul>
+          </li>
+
           <li><a href={`${window.location.origin}/trainer/`}>{t('therapists')}</a></li>
           <li><a href={`${window.location.origin}/admin/`}>Admin</a></li>
           <LanguageSwitcher />
@@ -80,8 +88,16 @@ function Header() {
           <li><Link smooth to="/#mission" onClick={handleLinkClick}>{t('mission')}</Link></li>
           <li><Link smooth to="/#quiz" onClick={handleLinkClick}>{t('quiz')}</Link></li>
           <li><Link smooth to="/faq" onClick={handleLinkClick}>{t('faq')}</Link></li>
-          <li><a href={`${window.location.origin}/ai-agent-gen/`}>My Metali Bot</a></li>
-          <li><a href={`${window.location.origin}/video/`}>Video Chat</a></li>
+          <li><a href={`${window.location.origin}/ai-agent-gen/`}>{t('ai_chat')}</a></li>
+          {/* dropdown for the video */}          
+          <li className="dropdown">
+            <span>{t('video_chat')}</span>
+              <ul className="dropdown-menu">
+                <li><a href={`${window.location.origin}/video/one-on-one/`}>{t('video_one_on_one')}</a></li>
+                <li><a href={`${window.location.origin}/video/group/`}>{t('video_group')}</a></li>
+              </ul>
+          </li>
+          
           <li><a href={`${window.location.origin}/trainer/`} onClick={handleLinkClick}>{t('therapists')}</a></li>
           <li><a href={`${window.location.origin}/admin/`}>Admin</a></li>
           <LanguageSwitcher />
