@@ -163,26 +163,36 @@ export function useRoom() {
     setError('');
   }
 
-  async function startScreenShare() {
-    if (!room) return false;
+  // מצאי את הפונקציה startScreenShare והחליפי אותה ב:
+
+async function startScreenShare() {
+  if (!room) return false;
+  
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: true
+    });
+    const screenTrack = new LocalVideoTrack(stream.getTracks()[0]);
+    screenTrackRef.current = screenTrack;
     
-    try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: true
-      });
-      const screenTrack = new LocalVideoTrack(stream.getTracks()[0]);
-      screenTrackRef.current = screenTrack;
-      
-      await room.localParticipant.publishTrack(screenTrack);
-      screenTrack.mediaStreamTrack.onended = stopScreenShare;
-      return true;
-    } catch (e) {
-      console.error('שגיאה בשיתוף מסך:', e);
-      setError('לא ניתן לשתף מסך');
+    await room.localParticipant.publishTrack(screenTrack);
+    screenTrack.mediaStreamTrack.onended = stopScreenShare;
+    return true;
+  } catch (e) {
+              console.log('שיתוף מסך בוטל או נכשל:', e.name);
+
+    if (e.name === 'NotAllowedError' || e.name === 'AbortError') {
+
       return false;
     }
+    
+    console.error('שגיאה בשיתוף מסך:', e);
+    setError('לא ניתן לשתף מסך');
+    return false;
   }
+}
+
 
   async function stopScreenShare() {
     if (!screenTrackRef.current || !room) return;

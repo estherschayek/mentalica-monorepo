@@ -8,8 +8,12 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
   useEffect(() => {
     if (!participant) return;
 
+    console.log('🎬 ParticipantVideo useEffect רץ עבור:', participant.identity);
+    console.log('📹 מספר tracks:', participant.tracks.size);
+
     // פונקציה להצמדת מסלול וידאו ל-DOM
     function trackSubscribed(track) {
+      console.log('📥 trackSubscribed קורא:', track.kind);
       if (track.kind === 'video') {
         attachVideoTrack(track);
       }
@@ -17,6 +21,7 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
 
     // פונקציה להסרת מסלול וידאו מה-DOM
     function trackUnsubscribed(track) {
+      console.log('📤 trackUnsubscribed קורא:', track.kind);
       if (track.kind === 'video') {
         detachVideoTrack(track);
       }
@@ -24,21 +29,36 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
 
     // פונקציה לניהול הפעלה/כיבוי של מסלול
     function trackEnabled(track) {
+      console.log('✅ trackEnabled קורא:', track.kind);
       if (track.kind === 'video') {
         setHasVideo(true);
       }
     }
 
     function trackDisabled(track) {
+      console.log('❌ trackDisabled קורא:', track.kind);
       if (track.kind === 'video') {
         setHasVideo(false);
       }
     }
 
-    // הצמדת מסלולים קיימים
+    // 🆕 הצמדת מסלולים קיימים - גם אלה שכבר פורסמו!
     participant.tracks.forEach(publication => {
+      console.log('🔍 בודק publication:', {
+        kind: publication.kind,
+        trackName: publication.trackName,
+        isSubscribed: publication.isSubscribed,
+        track: publication.track
+      });
+
+      // עבור local participant - ה-track כבר קיים
       if (publication.track) {
+        console.log('✅ Track כבר קיים, מצמיד אותו');
         trackSubscribed(publication.track);
+      }
+      // עבור remote participants - צריך לחכות ל-subscription
+      else if (publication.isSubscribed) {
+        console.log('⏳ Track עדיין לא נטען, מחכה...');
       }
     });
 
@@ -55,10 +75,13 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       participant.off('trackEnabled', trackEnabled);
       participant.off('trackDisabled', trackDisabled);
       
-      // ניקוי כל המסלולים המצומדים
+      // ✅ ניקוי כל המסלולים המצומדים - עם בדיקה!
       attachedTracksRef.current.forEach(({ track, element }) => {
         try {
-          track.detach(element);
+          // 🔍 בדיקה חשובה: האם האלמנט עדיין ב-DOM?
+          if (element.parentNode) {
+            track.detach(element);
+          }
         } catch (e) {
           console.error('שגיאה בניקוי מסלול:', e);
         }
@@ -68,37 +91,67 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
   }, [participant]);
 
   function attachVideoTrack(track) {
-    if (!videoRef.current) return;
+    console.log('🎥 attachVideoTrack נקרא!');
+    console.log('📹 track:', track);
+    console.log('📺 videoRef.current:', videoRef.current);
+    
+    if (!videoRef.current) {
+      console.error('❌ videoRef.current הוא null!');
+      return;
+    }
 
     try {
-
-       // קודם, ננקות את כל ה־tracks המצומדים הקודמים בצורה בטוחה
-    attachedTracksRef.current.forEach(({ track: oldTrack, element }) => {
-      try {
-        if (element.parentNode) {
-          oldTrack.detach(element);
-        }
-      } catch (e) {
-        console.error('שגיאה בניקוי מסלול קודם:', e);
-      }
-    });
-    attachedTracksRef.current.clear();
-
-      const element = track.attach();
-      element.style.width = '100%';
-      element.style.height = '100%';
-      element.style.objectFit = 'cover';
-      element.style.borderRadius = '18px';
-      element.style.transform = isLocal ? 'scaleX(-1)' : 'none'; // מראה מקומית
-      
-     
-      
-      videoRef.current.appendChild(element);
-      attachedTracksRef.current.add({ track, element });
+      // 🔑 קודם - עדכן את ה-state!
+      console.log('📊 מעדכן state: hasVideo = true');
       setHasVideo(track.isEnabled);
+
+      // חכה רגע קטן שהאווטאר יוסר
+      setTimeout(() => {
+        if (!videoRef.current) return;
+
+        // 🧹 ניקוי tracks ישנים
+        console.log('🧹 מנקה tracks ישנים מה-Set...');
+        attachedTracksRef.current.forEach(({ track: oldTrack, element }) => {
+          try {
+            console.log('🗑️ מסיר track ישן:', oldTrack.name);
+            if (element && element.parentNode) {
+              oldTrack.detach(element);
+            }
+            if (element && element.parentNode === videoRef.current) {
+              videoRef.current.removeChild(element);
+            }
+          } catch (e) {
+            console.warn('⚠️ שגיאה בניקוי:', e.message);
+          }
+        });
+        attachedTracksRef.current.clear();
+        console.log('✅ ניקוי הושלם');
+
+        // יצירת אלמנט וידאו חדש
+        console.log('🎬 יוצר אלמנט וידאו...');
+        const element = track.attach();
+        console.log('✅ אלמנט נוצר:', element);
+        
+        // עיצוב
+        element.style.width = '100%';
+        element.style.height = '100%';
+        element.style.objectFit = 'cover';
+        element.style.borderRadius = '18px';
+        element.style.transform = isLocal ? 'scaleX(-1)' : 'none';
+        
+        // הוספה ל-DOM
+        console.log('➕ מוסיף אלמנט ל-DOM...');
+        videoRef.current.appendChild(element);
+        console.log('✅ אלמנט נוסף בהצלחה');
+        
+        // שמירה
+        attachedTracksRef.current.add({ track, element });
+        console.log('🎉 attachVideoTrack הושלם בהצלחה!');
+      }, 0);
       
     } catch (e) {
-      console.error('שגיאה בהצמדת מסלול וידאו:', e);
+      console.error('❌ שגיאה חמורה ב-attachVideoTrack:', e);
+      console.error('Stack:', e.stack);
     }
   }
 
@@ -108,7 +161,10 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
     
     if (attachedData) {
       try {
-        track.detach(attachedData.element);
+        // ✅ גם כאן נוסיף בדיקה למען הזהירות
+        if (attachedData.element.parentNode) {
+          track.detach(attachedData.element);
+        }
         attachedTracksRef.current.delete(attachedData);
         setHasVideo(false);
       } catch (e) {
