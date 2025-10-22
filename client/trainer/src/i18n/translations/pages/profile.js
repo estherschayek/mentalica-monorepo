@@ -14,6 +14,7 @@ export const profileTranslations = {
     specializationLabel: 'התמחות ראשית',
     secondaryExpertiseLabel: 'התמחות משנית',
     educationLabel: 'השכלה ותארים',
+    yearsOfExperienceLabel: 'שנות ניסיון',
     consultingMethodLabel: 'שיטת ייעוץ',
     languagesLabel: 'שפות',
     licenseNumberLabel: 'מספר רישיון',
@@ -23,7 +24,12 @@ export const profileTranslations = {
     chatDataPermissionLabel: 'הרשאה לניהול נתבי שיחות',
     yes: 'כן',
     no: 'לא',
-    notProvided: 'לא צוין'
+    notProvided: 'לא צוין',
+    'Edit Profile': 'עריכת פרופיל',
+    updateProfile: 'עדכון פרופיל',
+    fullSessionPrice: 'מחיר שיחה מלאה',
+    shortSessionPrice: 'מחיר שיחה קצרה',
+    saveChanges: 'שמור שינויים'
   },
   en: {
     profileTitle: 'My Profile',
@@ -40,6 +46,7 @@ export const profileTranslations = {
     specializationLabel: 'Primary specialization',
     secondaryExpertiseLabel: 'Secondary expertise',
     educationLabel: 'Education & degrees',
+    yearsOfExperienceLabel: 'Years of experience',
     consultingMethodLabel: 'Consulting method',
     languagesLabel: 'Languages',
     licenseNumberLabel: 'License number',
@@ -49,6 +56,11 @@ export const profileTranslations = {
     chatDataPermissionLabel: 'Chat flow management permission',
     yes: 'Yes',
     no: 'No',
-    notProvided: 'Not provided'
+    notProvided: 'Not provided',
+    'Edit Profile': 'Edit Profile',
+    updateProfile: 'Update Profile',
+    fullSessionPrice: 'Full Session Price',
+    shortSessionPrice: 'Short Session Price',
+    saveChanges: 'Save Changes'
   }
 }; 

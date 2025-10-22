@@ -109,3 +109,18 @@
   font-size: 1rem;
   color: #0f172a;
 }
+
+.editButton {
+  margin-top: 10px;
+  padding: 8px 16px;
+  background-color: $primary-color;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: $font-weight-medium;
+
+  &:hover {
+    background-color: darken($primary-color, 10%);
+  }
+}
