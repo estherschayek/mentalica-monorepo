@@ -107,7 +107,7 @@ const UpdateProfile = () => {
             languages: prev.languages.filter(lang => lang !== languageToRemove)
         }));
     };
-console
+
     const handleImageSelect = async (file) => {
         setUploadingImage(true);
         setUploadError(null);
