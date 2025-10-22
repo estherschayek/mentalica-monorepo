@@ -1,0 +1,14 @@
+{
+  "title": "Notification Service Logs",
+  "panels": [
+    {
+      "type": "logs",
+      "title": "Service Logs",
+      "targets": [
+        {
+          "expr": "{job=\"notification-service\"}"
+        }
+      ]
+    }
+  ]
+}

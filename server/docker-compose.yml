@@ -1,0 +1,27 @@
+version: '3.7'
+
+services:
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - loki
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: promtail
+    volumes:
+       # מיפוי קובץ הלוג המקומי לנתיב בתוך הקונטיינר
+      - ./notificationCenter/src/utils/logger.log:/var/log/notificationCenter/logger.log:ro
+      # מיפוי קובץ הקונפיג של promtail לתוך הקונטיינר
+      - ./notificationCenter/promtail/config.yaml:/etc/promtail/config.yaml:ro
+    command: -config.file=/etc/promtail/config.yaml
+    restart: always

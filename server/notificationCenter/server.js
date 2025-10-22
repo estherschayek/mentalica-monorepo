@@ -4,6 +4,10 @@ const cors = require("cors");
 const morgan = require("morgan");
 const http = require("http");
 const sendRoutes = require("./src/routes/index");
+const {emailQueue} = require("./src/queues/emailQueue");
+const {smsQueue} = require("./src/queues/smsQueue");
+const {pushQueue} = require("./src/queues/pushQueue");
+const {logToFile} = require("./src/utils/logger.log/logger");
 require("../commonServer/db");
 const setupHandlebars = require("./src/templates/setupHandlebars");
 const { createGateway } = require("./gateway");
@@ -54,3 +58,15 @@ app.set("trust proxy", true);
 //משימה 4
 app.use('/send', sendRoutes);
 app.listen(3000, () => console.log('Server running on port 3000'));
+// 🔹 מסלול חדש לצפייה בלוגים משימה 5
+app.get("/notification/api/logs", (req, res) => {
+  const fs = require("fs");
+  const logPath = "./src/utils/notification.log";
+
+  if (!fs.existsSync(logPath)) {
+    return res.status(404).send("לא נמצא קובץ לוגים");
+  }
+
+  const logs = fs.readFileSync(logPath, "utf8");
+  res.type("text/plain").send(logs);
+});
