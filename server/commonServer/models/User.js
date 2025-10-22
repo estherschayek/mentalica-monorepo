@@ -7,7 +7,7 @@ const userSchema = new mongoose.Schema({
   phone: { type: String, required: true, unique: true, trim: true },
   fullName: { type: String, required: true },
   role: { type: String, enum: ["therapist", "patient"], default: "patient" },
-
+  otp: { code: String, expiresAt: Date },//שדה שהוספתי כדי  לאמת את הקוד שנשלח במייל בכל פעם (שולמית)
   // שדות אופציונליים
   organisation: { type: String, default: null },
   education: { type: String, default: null },
