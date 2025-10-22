@@ -308,7 +308,7 @@ const ConsultingMethods = () => {
                                 className="btn btn--small btn--danger"
                                 title="מחק ארגון"
                               >
-                                מחק
+                                 מחק  
                               </button>
                             </div>
                           </td>

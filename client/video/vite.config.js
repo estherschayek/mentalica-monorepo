@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/video/', // Set base path for deployment
+  base: '/video//one-on-one/', // Set base path for deployment
   plugins: [react()],
   server: {
     proxy: {
