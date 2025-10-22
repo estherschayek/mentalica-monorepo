@@ -1,0 +1,70 @@
+/* תמיכה בבאנר תרגום */
+body.translated-ltr,
+body.translated-rtl {
+  top: 40px !important;
+  padding-top: 40px !important;
+}
+
+/* קונטיינר ראשי */
+.google-translate-container {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  z-index: 999997;
+  background-color: white;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  padding: 6px 14px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.google-translate-container:hover {
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  transform: translateY(-1px);
+}
+
+.google-translate-icon {
+  font-size: 18px;
+}
+
+/* הסתרת טקסט מיותר */
+.goog-te-gadget {
+  font-family: inherit !important;
+  font-size: 0 !important;
+}
+
+.goog-te-gadget > span {
+  display: none !important;
+}
+
+.goog-te-gadget > div {
+  display: inline-block !important;
+}
+
+/* עיצוב הדרופדאון */
+.goog-te-combo {
+  padding: 8px 12px !important;
+  border: none !important;
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  font-family: inherit !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  background-color: transparent !important;
+  color: #333 !important;
+  outline: none !important;
+}
+
+.goog-te-combo:hover {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+/* הסתרת לוגו */
+.goog-logo-link,
+.goog-te-gadget img {
+  display: none !important;
+}
