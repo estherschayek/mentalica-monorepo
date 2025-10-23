@@ -3,7 +3,6 @@ const router = express.Router();
 const ConsultingMethodService = require("../services/ConsultingMethodService");
 const LanguageService = require("../services/LanguageService");
 const OrganizationService = require("../services/OrganizationService");
-const TraitService = require("../services/TraitService");
 
 // endpoint לקבלת כל המידע הדרוש לטופס עדכון פרטים
 router.get("/profile-form-data", async (req, res, next) => {
@@ -12,19 +11,16 @@ router.get("/profile-form-data", async (req, res, next) => {
       consultingMethods,
       languages,
       organizations,
-      traits
     ] = await Promise.all([
       ConsultingMethodService.getAllConsultingMethod(),
       LanguageService.getAllLanguages(),
       OrganizationService.getAllOrganizations(),
-      TraitService.getAllTraits()
     ]);
 
     console.log('Raw data from database:');
     console.log('consultingMethods:', consultingMethods.length, consultingMethods);
     console.log('languages:', languages.length, languages);
     console.log('organizations:', organizations.length, organizations);
-    console.log('traits:', traits.length, traits);
 
     // Warning messages for missing data (but don't fail)
     const warnings = [];
@@ -36,9 +32,6 @@ router.get("/profile-form-data", async (req, res, next) => {
     }
     if (organizations.length === 0) {
       warnings.push('ארגונים');
-    }
-    if (traits.length === 0) {
-      warnings.push('התמחויות');
     }
 
     if (warnings.length > 0) {
@@ -61,11 +54,6 @@ router.get("/profile-form-data", async (req, res, next) => {
         nameHeb: org.nameHeb,
         nameEng: org.nameEng
       })),
-      expertiseOptions: traits.map(trait => ({
-        code: trait.code,
-        nameHeb: trait.nameHeb,
-        nameEng: trait.nameEng
-      }))
     };
 
     console.log('Final form data sent to client:', formData);

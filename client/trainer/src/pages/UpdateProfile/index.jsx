@@ -45,7 +45,6 @@ const UpdateProfile = () => {
 
   const [formOptions, setFormOptions] = useState({
     consultingMethods: [],
-    expertiseOptions: [],
     languageOptions: [],
     organizations: []
   });
@@ -64,7 +63,6 @@ const UpdateProfile = () => {
 
         setFormOptions({
           consultingMethods: data.consultingMethods.map(method => method.nameHeb),
-          expertiseOptions: data.expertiseOptions.map(expertise => expertise.nameHeb),
           languageOptions: data.languages.map(language => language.nameHeb),
           organizations: data.organizations.map(org => org.nameHeb)
         });
@@ -89,7 +87,6 @@ const UpdateProfile = () => {
       const data = response.data;
       setFormOptions({
         consultingMethods: data.consultingMethods.map(method => method.nameHeb),
-        expertiseOptions: data.expertiseOptions.map(expertise => expertise.nameHeb),
         languageOptions: data.languages.map(language => language.nameHeb),
         organizations: data.organizations.map(org => org.nameHeb)
       });
