@@ -1,5 +1,5 @@
 
-const User = require("../../commonServer/models/User");
+const User = require("../models/User");
 
 class TherapistRepository {
   async create(data) {

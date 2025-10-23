@@ -1,4 +1,4 @@
-const Need = require("../../commonServer/models/Need");
+const Need = require("../models/Need");
 
 class NeedRepository {
   async create(data) {

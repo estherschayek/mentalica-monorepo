@@ -1,4 +1,4 @@
-const Consulting = require("../../commonServer/models/ConsultingMethod");
+const Consulting = require("../models/ConsultingMethod");
 
 class ConsultingMethodRepository {
   async create(data) {
