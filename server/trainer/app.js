@@ -41,6 +41,7 @@ const uploadRoutes = require('./routes/uploadRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const authRoutes = require('./routes/authRoutes');
 const searchRoute = require('./searchConversations');
+const formDataRoutes = require('../commonServer/routes/formDataRoutes');
 
 app.use('/api/trainer/guidance-table', guidanceTableRoutes);
 app.use('/api/trainer/tasks', taskRoutes);
@@ -49,6 +50,7 @@ app.use('/api/trainer/upload', uploadRoutes);
 app.use('/api/trainer/ai', aiRoutes);
 app.use('/api/trainer/auth', authRoutes);
 app.use('/api/trainer/conversations', searchRoute);
+app.use('/api/trainer/form-data', formDataRoutes);
 app.use('/api/trainer/otp', require('./api/sendCode'));
 app.use('/api/trainer/otp', require('./api/verifyCode'));
 app.use('/uploads', express.static('uploads'));
