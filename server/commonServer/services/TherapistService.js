@@ -17,11 +17,46 @@ class TherapistService {
     }
   }
 
+  // async addTherapist(data) {
+  //   try {
+  //     if (!data.code || !data.description || !data.mainSpecialty) {
+  //       throw new Error('נדרשים שדות חובה: קוד, תיאור והתמחות ראשית');
+  //     }
+  //     return await TherapistRepository.create(data);
+  //   } catch (error) {
+  //     throw error;
+  //   }
+  // }
+
   async addTherapist(data) {
     try {
-      if (!data.code || !data.description || !data.mainSpecialty) {
-        throw new Error('נדרשים שדות חובה: קוד, תיאור והתמחות ראשית');
+      data.role = 'therapist';
+  
+      const requiredFields = [
+        'fullName',
+        'email',
+        'phone',
+        'organisation',
+        'education',
+        'yearsOfExperience',
+        'consultingMethod',
+        'languages',
+        'videoConsulting',
+        'fullSessionPrice',
+        'shortSessionPrice',
+        'licenseNumber',
+        'majorSpecialization',
+        'secondSpecialization'
+      ];
+  
+      const missingFields = requiredFields.filter(
+        field => data[field] === undefined || data[field] === null || data[field] === ''
+      );
+  
+      if (missingFields.length > 0) {
+        throw new Error(`נדרשים שדות חובה למטפל: ${missingFields.join(', ')}`);
       }
+  
       return await TherapistRepository.create(data);
     } catch (error) {
       throw error;

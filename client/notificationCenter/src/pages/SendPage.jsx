@@ -259,7 +259,7 @@ export default function SendMessage() {
       setPbusy(true);
       setPerror("");
       setPreview(null);
-      if (!form.templateKey) throw new Error("אין templateKey");
+      if (!form.templateKey) throw new Error("no templateKey");
       // שולחת רק templateKey + payload
       const res = await renderTemplate(form.templateKey, form.payload || {});
       setPreview(res); // {title, bodyHtml}

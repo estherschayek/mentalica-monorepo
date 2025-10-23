@@ -1,7 +1,11 @@
 {
-    "mission": "Our Mission",
-    "quiz": "Chatbot",
-    "faq": "FAQ",
-    "therapists": "Therapists",
-    "signin": "Sign In"
-  }
+  "mission": "Our Mission",
+  "quiz": "Chatbot",
+  "faq": "FAQ",
+  "therapists": "Therapists",
+  "ai_chat": "AI Chat",
+  "video_chat": "Video Chat",
+  "video_one_on_one": "One-on-One Session",
+  "video_group": "Group Session",
+  "signin": "Sign In"
+}
