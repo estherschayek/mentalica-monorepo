@@ -8,20 +8,22 @@ import EmailStep from './steps/EmailStep';
 import CodeStep from './steps/CodeStep';
 import SetupStep from './steps/SetupStep';
 import useChatStore from '../../../../stores/chatStore';
+import RegisterStep from './steps/RegisterStep'; // ✅ ייבוא חדש
 
 const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
   const { t } = useTranslation();
-  const { 
-    setEmail: setStoreEmail, 
-    setUserData: setStoreUserData, 
-    getUserData, 
-    setUserId 
+  const {
+    setEmail: setStoreEmail,
+    setUserData: setStoreUserData,
+    getUserData,
+    setUserId
   } = useChatStore();
-  
+
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState('email');
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState(''); // ✅ הודעת הצלחה חדשה
 
   // Setup step state variables
   const [userData, setUserData] = useState({
@@ -51,6 +53,8 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
     setEmail(value);
     setStoreEmail(value); // Save to store
     if (error) setError('');
+    if (successMessage) setSuccessMessage(''); // ✅ ניקוי הודעת הצלחה
+
   };
 
   const handleUserDataChange = (name, value) => {
@@ -66,20 +70,43 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
     setLoading(true);
     setError('');
     try {
+
       // TODO: Replace with actual API call to send SMS/email OTP code
       // TODO: Validate email format before sending
       // TODO: Handle rate limiting and resend functionality
       console.log('Sending code to:', email);
-      
+
       // Simulation - remove when implementing real API
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setStep('code');
+      const response = await fetch('http://localhost:3000/api/auth/send-login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email
+        })
+      });
+
+      if (!response.ok) {
+        // זורק שגיאה עם ההודעה מהשרת
+        throw new Error(data.message || data.error || `Server error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('Code sent successfully:', data);
+
+      setStep('code'); // מעבר לשלב הבא
     } catch (error) {
-      console.error('Error sending code:', error);
-      // TODO: Handle different error types (network, validation, server errors)
-      setError(t('sendCodeFailed') || 'Code sending failed. Please try again.');
+      setError(error.message); // ✅ זה יציג "המייל לא קיים במערכת"
+      // אם הבעיה היא network error (אין אינטרנט, שרת לא עונה)
+      if (error.message === 'Failed to fetch') {
+        throw new Error('לא ניתן להתחבר לשרת. בדוק את החיבור לאינטרנט.');
+      }
+      // אחרת - זורק את השגיאה הרגילה
+      throw error;
     } finally {
       setLoading(false);
+
     }
   };
 
@@ -91,10 +118,10 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
       // TODO: Handle code expiration and invalid attempts
       // TODO: Store authentication token/session after successful verification
       console.log('Verifying code:', code);
-      
+
       // Simulation - remove when implementing real API
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       setStep('setup');
     } catch (error) {
       console.error('Error verifying code:', error);
@@ -113,20 +140,20 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
       // TODO: Create user session and chat room
       // TODO: Validate all required fields are filled
       // TODO: Handle data privacy and GDPR compliance
-      
+
       // Generate mock userId (in real app, this comes from MongoDB)
       const mockUserId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
       setUserId(mockUserId);
-      
+
       console.log('Starting chat with data:', {
         email,
         ...userData,
         userId: mockUserId
       });
-      
+
       // Simulation - remove when implementing real API
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       // TODO: Pass user data and session info to chat component
       if (onLoginSuccess) {
         onLoginSuccess();
@@ -139,10 +166,28 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
       setLoading(false);
     }
   };
+  // ✅ פונקציה חדשה - ניווט לדף הרשמה
+  const handleNavigateToRegister = () => {
+    setLoading(true);
+    setError('');
+    setStep('register');
+  };
+
+  // ✅ פונקציה חדשה - הצלחת הרשמה
+  const handleRegisterSuccess = (registeredEmail) => {
+    setEmail(registeredEmail);
+    setStoreEmail(registeredEmail);
+    setStep('email');
+    setSuccessMessage(t('registrationSuccess') || 'נרשמת בהצלחה! כעת תוכל להתחבר');
+  };
 
   const handleBack = () => {
     setError('');
-    if (step === 'setup') {
+    setSuccessMessage('');
+
+    if (step === 'register') {
+      setStep('email'); // חזרה מהרשמה לאימייל
+    } else if (step === 'setup') {
       setStep('code');
     } else if (step === 'code') {
       setStep('email');
@@ -160,6 +205,8 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
         return t('chatLoginMessage');
       case 'setup':
         return 'שלב אחרון לפני תחילת השיחה, אנא בחר/י שם משתמש נעים ומכבד ומלא/י את הנתונים להתאמת השיחה';
+      case 'register':
+        return null;
       default:
         return t('chatLoginMessage');
     }
@@ -174,6 +221,7 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
             email={email}
             onEmailChange={handleEmailChange}
             onSendCode={handleSendCode}
+            onNavigateToRegister={handleNavigateToRegister} // ✅ פונקציה חדשה
             loading={loading}
             error={error}
           />
@@ -197,6 +245,15 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
             error={error}
           />
         );
+      case 'register': // ✅ מצב חדש
+        return (
+          <RegisterStep
+            onRegisterSuccess={handleRegisterSuccess}
+            onBack={handleBack}
+            loading={loading}
+
+          />
+        );
       default:
         return null;
     }
@@ -206,18 +263,25 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
     <div className={styles.chatLogin}>
       {/* ProgressStatus - only show when standalone, not when used as substep in ChatFlow */}
       {!onSubStepChange && (
-        <ProgressStatus 
-          steps={chatLoginSteps} 
+        <ProgressStatus
+          steps={chatLoginSteps}
           currentStep={step === 'email' ? 0 : step === 'code' ? 1 : 2}
           className={styles.progressStatus}
         />
       )}
-
+      {/* ✅ הודעת הצלחה - מוצגת אחרי הרשמה מצליחה */}
+      {successMessage && (
+        <div className={styles.successMessage}>
+          {successMessage}
+        </div>
+      )}
       {/* ChatLogin assistant message */}
-      <AssistantBubble 
-        message={getBubbleMessage()}
-        className={styles.assistantBubble}
-      />
+       {getBubbleMessage() && (
+        <AssistantBubble 
+          message={getBubbleMessage()}
+          className={styles.assistantBubble}
+        />
+      )}
 
       {/* Main Content - step components */}
       <div className={styles.mainContent}>
@@ -232,7 +296,7 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
       >
         {step === 'setup' ? 'חזרה לאימות קוד' : step === 'code' ? t('backToEmail') : t('backToTopics')}
       </Button> */}
-      
+
       {/* Privacy Notice - only show in code step */}
       {step === 'code' && (
         <div className={styles.privacyNotice}>

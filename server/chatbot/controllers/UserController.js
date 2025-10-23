@@ -9,6 +9,7 @@ class UserController {
         message: 'משתמש נוצר בהצלחה',
         data: user
       });
+      console.log('User created:', user);
     } catch (error) {
       if (error.code === 11000) {
         return res.status(400).json({
@@ -65,7 +66,7 @@ class UserController {
 
   async getByEmail(req, res) {
     try {
-      const user = await User.findOne({ email: req.params.email });
+      const user = await User.findOne({ email: req.query.email });
       if (!user) {
         return res.status(404).json({
           success: false,

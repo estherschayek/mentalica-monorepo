@@ -4,6 +4,7 @@ import styles from './style.module.scss';
 import ProgressStatus from '@commonClient/components/ProgressStatus';
 import ChatLogin from './steps/ChatLogin';
 import ChatStep from './steps/ChatStep';
+import Button from '@commonClient/components/Button/Button';
 
 /**
  * ChatFlow - Main component managing user registration and chat flow
@@ -51,12 +52,18 @@ const ChatFlow = ({ onBack }) => {
     switch (mainStep) {
       case 'login':
         return (
-          <ChatLogin 
+         
+          <>
+           <ChatLogin 
             onLoginSuccess={handleLoginSuccess}
             onSubStepChange={handleSubStepChange}
             onBack={handleBack}
             hideBackButton={true} // We handle back navigation at ChatFlow level
           />
+          <Button >
+            להרשמה
+          </Button>
+          </>
         );
       case 'chat':
         return (
