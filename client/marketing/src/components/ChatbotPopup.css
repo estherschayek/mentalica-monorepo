@@ -257,9 +257,16 @@
 }
 
 /* Loading State */
-.chatbot-redirect {
+.chatbot-redirect,
+.loading-container {
   text-align: center;
   padding: 40px 20px;
+}
+
+.loading-container p {
+  margin-top: 10px;
+  color: #666;
+  font-size: 14px;
 }
 
 .loading-spinner {

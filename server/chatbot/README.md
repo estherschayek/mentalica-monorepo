@@ -84,7 +84,7 @@ Server starts on `http://localhost:3004`
 - `POST /api/chat/end` - End conversation
 
 ### Topics & Routing
-- `GET /api/chat/topics` - Available topics
+- `GET /api/chat/topics` - Get available topics from Need model (fetches dynamically from database)
 - `POST /api/chat/select-topic` - Select topic
 
 ### Therapist Matching
@@ -98,10 +98,12 @@ Server starts on `http://localhost:3004`
 **Chat**: Conversation history with word tracking, status, therapist assignment
 **Router**: Flow configurations with trigger keywords and specialization mapping
 **User**: Extended with gender, birthYear, ipAddress for chatbot
+**Need**: Distress types/topics (code, nameHeb, nameEng) fetched dynamically for topic selection
 
 ## 🚧 הערות פיתוח
 - Word limit: 500 words per conversation
-- IP-based returning user detection
+- OTP-based email authentication for user identification
+- Topics fetched dynamically from Need model instead of hardcoded values
 - Therapist matching by specialization (majorSpecialization/secondSpecialization)
 - Automated feedback email after conversation ends
 - Router flow configuration stored as JSON in flow_config field

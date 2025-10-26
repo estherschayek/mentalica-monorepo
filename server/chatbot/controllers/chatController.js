@@ -468,13 +468,21 @@ exports.endConversation = async (req, res) => {
  */
 exports.getTopics = async (req, res) => {
   try {
-    const routers = await Router.find({ is_active: true })
-      .select("name topic description trigger_keywords")
-      .sort({ priority: -1 });
+    // Fetch needs from the Need model
+    const NeedService = require("../../commonServer/services/NeedService");
+    const needs = await NeedService.getAllNeeds();
+
+    // Map needs to topics format
+    const topics = needs.map(need => ({
+      id: need.code,
+      label: need.nameHeb,
+      labelEng: need.nameEng,
+      code: need.code,
+    }));
 
     return res.json({
       success: true,
-      topics: routers,
+      topics,
     });
   } catch (error) {
     console.error("Error in getTopics:", error);

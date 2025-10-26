@@ -22,18 +22,8 @@ const ChatbotPopup = () => {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [requiresAdditionalInfo, setRequiresAdditionalInfo] = useState(false);
-
-  // Available distress topics (in Hebrew)
-  const topics = [
-    { id: 'anxiety', label: 'חרדה' },
-    { id: 'depression', label: 'דכדוך' },
-    { id: 'loneliness', label: 'בדידות' },
-    { id: 'insecurity', label: 'חוסר ביטחון' },
-    { id: 'anger', label: 'כעס' },
-    { id: 'stress', label: 'לחץ' },
-    { id: 'grief', label: 'אבל' },
-    { id: 'other', label: 'אחר' },
-  ];
+  const [topics, setTopics] = useState([]);
+  const [loadingTopics, setLoadingTopics] = useState(false);
 
   // Show popup after 2 seconds
   useEffect(() => {
@@ -167,6 +157,36 @@ const ChatbotPopup = () => {
     // Try to verify OTP again with additional info
     await handleVerifyOTP(e);
   };
+
+  // Fetch topics from API
+  const fetchTopics = async () => {
+    setLoadingTopics(true);
+    try {
+      const response = await fetch('http://localhost:3004/api/chat/topics');
+      const data = await response.json();
+      
+      if (data.success && data.topics) {
+        setTopics(data.topics);
+      } else {
+        console.error('Failed to fetch topics:', data.message);
+        // Fallback to empty array
+        setTopics([]);
+      }
+    } catch (error) {
+      console.error('Error fetching topics:', error);
+      // Fallback to empty array
+      setTopics([]);
+    } finally {
+      setLoadingTopics(false);
+    }
+  };
+
+  // Fetch topics when reaching topic selection step
+  useEffect(() => {
+    if (currentStep === 'topic' && topics.length === 0) {
+      fetchTopics();
+    }
+  }, [currentStep]);
 
   // Handle topic selection and open chatbot
   const handleTopicSelect = async (topic) => {
@@ -387,17 +407,28 @@ const ChatbotPopup = () => {
               <h4>מה סוג המצוקה שלך?</h4>
               <p className="topic-subtitle">בחר/י את הנושא שהכי מדבר אלייך</p>
               
-              <div className="topic-grid">
-                {topics.map(topic => (
-                  <button
-                    key={topic.id}
-                    onClick={() => handleTopicSelect(topic)}
-                    className="topic-button"
-                  >
-                    {topic.label}
-                  </button>
-                ))}
-              </div>
+              {loadingTopics ? (
+                <div className="loading-container">
+                  <div className="loading-spinner"></div>
+                  <p>טוען נושאים...</p>
+                </div>
+              ) : topics.length === 0 ? (
+                <div className="error-message">
+                  לא ניתן לטעון נושאים כרגע. אנא נסה שוב מאוחר יותר.
+                </div>
+              ) : (
+                <div className="topic-grid">
+                  {topics.map(topic => (
+                    <button
+                      key={topic.id}
+                      onClick={() => handleTopicSelect(topic)}
+                      className="topic-button"
+                    >
+                      {topic.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {error && <div className="error-message">{error}</div>}
             </div>
