@@ -1,28 +1,44 @@
 const express = require("express");
 const router = express.Router();
 const chatController = require("../controllers/chatController");
+const { 
+  generalLimiter, 
+  authLimiter, 
+  messageLimiter, 
+  aiLimiter 
+} = require("../middleware/rateLimiter");
+const {
+  validateIdentifyUser,
+  validateStartConversation,
+  validateSendMessage,
+  validateEndConversation,
+  validateSelectTopic,
+  validateRequestTherapist,
+  validateAIResponse,
+  validateUserIdParam,
+} = require("../middleware/validation");
 
 /**
- * Chatbot API Routes
+ * Chatbot API Routes with rate limiting and validation
  */
 
-// User identification and session management
-router.post("/identify", chatController.identifyUser);
-router.get("/user/:userId/history", chatController.getUserHistory);
+// User identification and session management (stricter limits)
+router.post("/identify", authLimiter, validateIdentifyUser, chatController.identifyUser);
+router.get("/user/:userId/history", generalLimiter, validateUserIdParam, chatController.getUserHistory);
 
-// Conversation flow
-router.post("/message", chatController.handleMessage);
-router.post("/start", chatController.startConversation);
-router.post("/end", chatController.endConversation);
+// Conversation flow (moderate limits)
+router.post("/message", messageLimiter, validateSendMessage, chatController.handleMessage);
+router.post("/start", generalLimiter, validateStartConversation, chatController.startConversation);
+router.post("/end", generalLimiter, validateEndConversation, chatController.endConversation);
 
-// Topic/Router selection
-router.get("/topics", chatController.getTopics);
-router.post("/select-topic", chatController.selectTopic);
+// Topic/Router selection (general limits)
+router.get("/topics", generalLimiter, chatController.getTopics);
+router.post("/select-topic", generalLimiter, validateSelectTopic, chatController.selectTopic);
 
-// Therapist matching
-router.post("/request-therapist", chatController.requestTherapist);
+// Therapist matching (general limits)
+router.post("/request-therapist", generalLimiter, validateRequestTherapist, chatController.requestTherapist);
 
-// AI integration
-router.post("/ai-response", chatController.getAIResponse);
+// AI integration (strict limits - expensive operation)
+router.post("/ai-response", aiLimiter, validateAIResponse, chatController.getAIResponse);
 
 module.exports = router;
