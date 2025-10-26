@@ -1,4 +1,4 @@
-const Language = require("../../commonServer/models/Language");
+const Language = require("../models/Language");
 
 class LanguageRepository {
   async create(data) {

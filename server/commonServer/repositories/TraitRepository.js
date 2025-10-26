@@ -1,4 +1,4 @@
-const Trait = require("../../commonServer/models/Traits");
+const Trait = require("../models/Traits");
 
 class TraitRepository {
   async create(data) {

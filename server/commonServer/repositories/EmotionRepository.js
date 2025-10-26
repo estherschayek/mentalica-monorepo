@@ -1,4 +1,4 @@
-const Emotion = require("../../commonServer/models/Emotion");
+const Emotion = require("../models/Emotion");
 
 class EmotionRepository {
   async create(data) {
