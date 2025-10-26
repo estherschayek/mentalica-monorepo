@@ -9,9 +9,10 @@ import './ChatbotPopup.css';
 const ChatbotPopup = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [currentStep, setCurrentStep] = useState('welcome'); // welcome, identify, chat
+  const [currentStep, setCurrentStep] = useState('welcome'); // welcome, email, code, userInfo, topic, chat
   const [userData, setUserData] = useState({
     email: '',
+    code: '',
     fullName: '',
     gender: '',
     birthYear: '',
@@ -19,6 +20,8 @@ const ChatbotPopup = () => {
   const [selectedTopic, setSelectedTopic] = useState('');
   const [userId, setUserId] = useState(null);
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [requiresAdditionalInfo, setRequiresAdditionalInfo] = useState(false);
 
   // Available distress topics (in Hebrew)
   const topics = [
@@ -41,50 +44,11 @@ const ChatbotPopup = () => {
       
       if (dismissed !== today) {
         setIsVisible(true);
-        checkReturningUser();
       }
     }, 2000);
 
     return () => clearTimeout(timer);
   }, []);
-
-  // Check if user is returning based on IP
-  const checkReturningUser = async () => {
-    try {
-      // Get user's IP (simplified - in production use a proper IP detection service)
-      const ipAddress = await getUserIP();
-      
-      const response = await fetch('http://localhost:3004/api/chat/identify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ ipAddress }),
-      });
-
-      const data = await response.json();
-      
-      if (data.success && data.isReturning) {
-        // Returning user
-        setUserId(data.user.id);
-        setCurrentStep('chat');
-      }
-    } catch (error) {
-      console.error('Error checking returning user:', error);
-    }
-  };
-
-  // Get user IP (simplified version)
-  const getUserIP = async () => {
-    try {
-      const response = await fetch('https://api.ipify.org?format=json');
-      const data = await response.json();
-      return data.ip;
-    } catch (error) {
-      console.error('Error getting IP:', error);
-      return null;
-    }
-  };
 
   // Handle form input changes
   const handleInputChange = (e) => {
@@ -96,27 +60,71 @@ const ChatbotPopup = () => {
     setError('');
   };
 
-  // Handle new user registration
-  const handleSubmitUserData = async (e) => {
+  // Step 1: Send OTP to email
+  const handleSendOTP = async (e) => {
     e.preventDefault();
     
-    // Validation
-    if (!userData.email || !userData.fullName) {
-      setError('אנא מלא/י את כל השדות הנדרשים');
+    if (!userData.email) {
+      setError('אנא הזן/י כתובת אימייל');
       return;
     }
 
+    setIsLoading(true);
+    setError('');
+
     try {
-      const ipAddress = await getUserIP();
-      
-      const response = await fetch('http://localhost:3004/api/chat/identify', {
+      const response = await fetch('http://localhost:3004/api/chat/send-otp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...userData,
-          ipAddress,
+          email: userData.email,
+        }),
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        setCurrentStep('code');
+      } else {
+        setError(data.message || 'שגיאה בשליחת קוד אימות');
+      }
+    } catch (error) {
+      console.error('Error sending OTP:', error);
+      setError('שגיאת תקשורת עם השרת');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Step 2: Verify OTP code
+  const handleVerifyOTP = async (e) => {
+    e.preventDefault();
+    
+    if (!userData.code) {
+      setError('אנא הזן/י את קוד האימות');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const response = await fetch('http://localhost:3004/api/chat/verify-otp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: userData.email,
+          code: userData.code,
+          // If we already have user info, send it
+          ...(userData.fullName && {
+            fullName: userData.fullName,
+            gender: userData.gender,
+            birthYear: userData.birthYear,
+          }),
         }),
       });
 
@@ -124,14 +132,40 @@ const ChatbotPopup = () => {
       
       if (data.success) {
         setUserId(data.user.id);
-        setCurrentStep('topic');
+        
+        if (data.isReturning) {
+          // Returning user - go directly to topic selection
+          setCurrentStep('topic');
+        } else {
+          // New user - proceed to topic selection
+          setCurrentStep('topic');
+        }
+      } else if (data.requiresAdditionalInfo) {
+        // New user needs to provide additional info
+        setRequiresAdditionalInfo(true);
+        setCurrentStep('userInfo');
       } else {
-        setError(data.message || 'שגיאה ביצירת משתמש');
+        setError(data.message || 'קוד אימות שגוי');
       }
     } catch (error) {
-      console.error('Error submitting user data:', error);
+      console.error('Error verifying OTP:', error);
       setError('שגיאת תקשורת עם השרת');
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  // Step 3: Submit additional user info (for new users)
+  const handleSubmitUserInfo = async (e) => {
+    e.preventDefault();
+    
+    if (!userData.fullName) {
+      setError('אנא הזן/י שם מלא');
+      return;
+    }
+
+    // Try to verify OTP again with additional info
+    await handleVerifyOTP(e);
   };
 
   // Handle topic selection and open chatbot
@@ -139,8 +173,6 @@ const ChatbotPopup = () => {
     setSelectedTopic(topic.label);
     
     try {
-      const ipAddress = await getUserIP();
-      
       const response = await fetch('http://localhost:3004/api/chat/start', {
         method: 'POST',
         headers: {
@@ -217,7 +249,7 @@ const ChatbotPopup = () => {
                 שלום! 👋 אני כאן כדי לעזור לך. בואי נתחיל בהכרות קצרה.
               </p>
               <button 
-                onClick={() => setCurrentStep('identify')}
+                onClick={() => setCurrentStep('email')}
                 className="btn-primary"
               >
                 בואו נתחיל
@@ -225,10 +257,11 @@ const ChatbotPopup = () => {
             </div>
           )}
 
-          {currentStep === 'identify' && (
+          {currentStep === 'email' && (
             <div className="chatbot-identify">
-              <h4>בואי נכיר</h4>
-              <form onSubmit={handleSubmitUserData}>
+              <h4>הזנת אימייל</h4>
+              <p className="subtitle">נשלח לך קוד אימות למייל</p>
+              <form onSubmit={handleSendOTP}>
                 <div className="form-group">
                   <label htmlFor="email">אימייל *</label>
                   <input
@@ -239,9 +272,62 @@ const ChatbotPopup = () => {
                     onChange={handleInputChange}
                     required
                     placeholder="your@email.com"
+                    disabled={isLoading}
                   />
                 </div>
 
+                {error && <div className="error-message">{error}</div>}
+
+                <button type="submit" className="btn-primary" disabled={isLoading}>
+                  {isLoading ? 'שולח...' : 'שלח קוד אימות'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {currentStep === 'code' && (
+            <div className="chatbot-identify">
+              <h4>אימות קוד</h4>
+              <p className="subtitle">הזן/י את הקוד שנשלח ל-{userData.email}</p>
+              <form onSubmit={handleVerifyOTP}>
+                <div className="form-group">
+                  <label htmlFor="code">קוד אימות (6 ספרות) *</label>
+                  <input
+                    type="text"
+                    id="code"
+                    name="code"
+                    value={userData.code}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="123456"
+                    maxLength="6"
+                    pattern="[0-9]{6}"
+                    disabled={isLoading}
+                  />
+                </div>
+
+                {error && <div className="error-message">{error}</div>}
+
+                <button type="submit" className="btn-primary" disabled={isLoading}>
+                  {isLoading ? 'מאמת...' : 'אמת קוד'}
+                </button>
+                <button 
+                  type="button" 
+                  className="btn-secondary"
+                  onClick={() => setCurrentStep('email')}
+                  disabled={isLoading}
+                >
+                  חזור לשינוי אימייל
+                </button>
+              </form>
+            </div>
+          )}
+
+          {currentStep === 'userInfo' && (
+            <div className="chatbot-identify">
+              <h4>פרטים נוספים</h4>
+              <p className="subtitle">בואו נכיר - ספר/י לנו עוד קצת</p>
+              <form onSubmit={handleSubmitUserInfo}>
                 <div className="form-group">
                   <label htmlFor="fullName">שם מלא או כינוי *</label>
                   <input
@@ -252,6 +338,7 @@ const ChatbotPopup = () => {
                     onChange={handleInputChange}
                     required
                     placeholder="איך לקרוא לך?"
+                    disabled={isLoading}
                   />
                 </div>
 
@@ -262,6 +349,7 @@ const ChatbotPopup = () => {
                     name="gender"
                     value={userData.gender}
                     onChange={handleInputChange}
+                    disabled={isLoading}
                   >
                     <option value="">בחר/י</option>
                     <option value="זכר">זכר</option>
@@ -281,13 +369,14 @@ const ChatbotPopup = () => {
                     min="1920"
                     max={new Date().getFullYear()}
                     placeholder="1990"
+                    disabled={isLoading}
                   />
                 </div>
 
                 {error && <div className="error-message">{error}</div>}
 
-                <button type="submit" className="btn-primary">
-                  המשך
+                <button type="submit" className="btn-primary" disabled={isLoading}>
+                  {isLoading ? 'שומר...' : 'המשך'}
                 </button>
               </form>
             </div>

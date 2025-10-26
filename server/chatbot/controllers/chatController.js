@@ -1,13 +1,189 @@
 const User = require("../../commonServer/models/User");
 const Chat = require("../../commonServer/models/Chat");
 const Router = require("../../commonServer/models/Router");
+const OtpCode = require("../../commonServer/models/OtpCode");
+const sendMail = require("../../commonServer/utils/mailer");
 const emailService = require("../services/emailService");
 const therapistService = require("../services/therapistService");
 const conversationService = require("../services/conversationService");
 const aiService = require("../services/aiService");
 
 /**
- * Identify user by IP address or create new patient
+ * Send OTP code to user's email
+ * POST /api/chat/send-otp
+ * Body: { email }
+ */
+exports.sendOTP = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Email is required",
+      });
+    }
+
+    // Generate 6-digit OTP code
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    // Set expiration time (10 minutes)
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    // Save or update OTP in database
+    await OtpCode.findOneAndUpdate(
+      { email: email.toLowerCase() },
+      { 
+        email: email.toLowerCase(), 
+        code, 
+        expiresAt 
+      },
+      { upsert: true, new: true }
+    );
+
+    // Send email with OTP code
+    await sendMail(
+      email,
+      "קוד אימות - Mentalica",
+      {
+        title: "קוד האימות שלך",
+        fullName: "",
+        message1: "שלום! ברוך הבא ל-Mentalica.",
+        message2: "הקוד שלך תקף ל-10 דקות:",
+        code: code,
+        buttonText: null,
+        buttonLink: null,
+      }
+    );
+
+    return res.json({
+      success: true,
+      message: "OTP code sent to email",
+    });
+  } catch (error) {
+    console.error("Error sending OTP:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error sending OTP code",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Verify OTP code and identify/create user
+ * POST /api/chat/verify-otp
+ * Body: { email, code, fullName?, gender?, birthYear? }
+ */
+exports.verifyOTP = async (req, res) => {
+  try {
+    const { email, code, fullName, gender, birthYear } = req.body;
+
+    if (!email || !code) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and code are required",
+      });
+    }
+
+    // Find OTP code
+    const otpRecord = await OtpCode.findOne({ 
+      email: email.toLowerCase(),
+      code: code.toString()
+    });
+
+    if (!otpRecord) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid verification code",
+      });
+    }
+
+    // Check if OTP is expired
+    if (new Date() > otpRecord.expiresAt) {
+      await OtpCode.deleteOne({ _id: otpRecord._id });
+      return res.status(400).json({
+        success: false,
+        message: "Verification code has expired",
+      });
+    }
+
+    // Check if user exists
+    let user = await User.findOne({ email: email.toLowerCase(), role: "patient" });
+    
+    if (user) {
+      // Returning user - load chat history
+      const lastChat = await Chat.findOne({ 
+        user_id: user._id,
+        status: { $in: ["active", "ended"] }
+      }).sort({ start_time: -1 });
+
+      // Delete used OTP
+      await OtpCode.deleteOne({ _id: otpRecord._id });
+
+      return res.json({
+        success: true,
+        isReturning: true,
+        user: {
+          id: user._id,
+          email: user.email,
+          fullName: user.fullName,
+          gender: user.gender,
+          birthYear: user.birthYear,
+        },
+        lastChat: lastChat ? {
+          id: lastChat._id,
+          topic: lastChat.topic,
+          router_used: lastChat.router_used,
+          start_time: lastChat.start_time,
+        } : null,
+      });
+    } else {
+      // New user - check if additional data provided
+      if (!fullName) {
+        return res.status(400).json({
+          success: false,
+          message: "Full name is required for new users",
+          requiresAdditionalInfo: true,
+        });
+      }
+
+      // Create new patient
+      const newUser = await User.create({
+        email: email.toLowerCase(),
+        fullName,
+        role: "patient",
+        gender: gender || null,
+        birthYear: birthYear || null,
+      });
+
+      // Delete used OTP
+      await OtpCode.deleteOne({ _id: otpRecord._id });
+
+      return res.json({
+        success: true,
+        isReturning: false,
+        user: {
+          id: newUser._id,
+          email: newUser.email,
+          fullName: newUser.fullName,
+          gender: newUser.gender,
+          birthYear: newUser.birthYear,
+        },
+      });
+    }
+  } catch (error) {
+    console.error("Error verifying OTP:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error verifying code",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Legacy identify user endpoint (kept for backwards compatibility)
  * POST /api/chat/identify
  * Body: { email?, fullName?, gender?, birthYear?, ipAddress }
  */
@@ -15,7 +191,7 @@ exports.identifyUser = async (req, res) => {
   try {
     const { email, fullName, gender, birthYear, ipAddress } = req.body;
 
-    // Check if returning user by IP
+    // Check if returning user by IP (legacy support)
     if (ipAddress) {
       const existingUser = await User.findOne({ ipAddress, role: "patient" });
       if (existingUser) {

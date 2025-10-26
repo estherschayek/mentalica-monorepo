@@ -8,6 +8,8 @@ const {
   aiLimiter 
 } = require("../middleware/rateLimiter");
 const {
+  validateSendOTP,
+  validateVerifyOTP,
   validateIdentifyUser,
   validateStartConversation,
   validateSendMessage,
@@ -22,7 +24,11 @@ const {
  * Chatbot API Routes with rate limiting and validation
  */
 
-// User identification and session management (stricter limits)
+// OTP-based authentication (new primary method)
+router.post("/send-otp", authLimiter, validateSendOTP, chatController.sendOTP);
+router.post("/verify-otp", authLimiter, validateVerifyOTP, chatController.verifyOTP);
+
+// Legacy user identification (kept for backwards compatibility)
 router.post("/identify", authLimiter, validateIdentifyUser, chatController.identifyUser);
 router.get("/user/:userId/history", generalLimiter, validateUserIdParam, chatController.getUserHistory);
 

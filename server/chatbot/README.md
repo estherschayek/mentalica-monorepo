@@ -70,8 +70,12 @@ Server starts on `http://localhost:3004`
 
 ## 📡 API Endpoints
 
-### User Management
-- `POST /api/chat/identify` - Identify/create user
+### User Authentication (OTP-based)
+- `POST /api/chat/send-otp` - Send OTP code to email
+- `POST /api/chat/verify-otp` - Verify OTP and identify/create user
+
+### User Management (Legacy)
+- `POST /api/chat/identify` - Identify/create user (legacy IP-based)
 - `GET /api/chat/user/:userId/history` - Chat history
 
 ### Conversation

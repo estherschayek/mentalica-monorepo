@@ -21,6 +21,48 @@ const handleValidationErrors = (req, res, next) => {
 };
 
 /**
+ * Send OTP validation
+ */
+const validateSendOTP = [
+  body("email")
+    .notEmpty()
+    .isEmail()
+    .normalizeEmail()
+    .withMessage("Valid email is required"),
+  handleValidationErrors,
+];
+
+/**
+ * Verify OTP validation
+ */
+const validateVerifyOTP = [
+  body("email")
+    .notEmpty()
+    .isEmail()
+    .normalizeEmail()
+    .withMessage("Valid email is required"),
+  body("code")
+    .notEmpty()
+    .isLength({ min: 6, max: 6 })
+    .isNumeric()
+    .withMessage("Valid 6-digit code is required"),
+  body("fullName")
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 100 })
+    .withMessage("Full name must be between 2 and 100 characters"),
+  body("gender")
+    .optional()
+    .isIn(["זכר", "נקבה", "אחר"])
+    .withMessage("Invalid gender value"),
+  body("birthYear")
+    .optional()
+    .isInt({ min: 1920, max: new Date().getFullYear() })
+    .withMessage("Invalid birth year"),
+  handleValidationErrors,
+];
+
+/**
  * Identify user validation
  */
 const validateIdentifyUser = [
@@ -164,6 +206,8 @@ const validateUserIdParam = [
 ];
 
 module.exports = {
+  validateSendOTP,
+  validateVerifyOTP,
   validateIdentifyUser,
   validateStartConversation,
   validateSendMessage,

@@ -8,7 +8,37 @@ const API_BASE_URL = import.meta.env.VITE_CHATBOT_API_URL || 'http://localhost:3
  */
 
 /**
- * Identify user by IP or create new patient
+ * Send OTP code to email
+ */
+export const sendOTP = async (email) => {
+  try {
+    const response = await axios.post(`${API_BASE_URL}/send-otp`, { email });
+    return response.data;
+  } catch (error) {
+    console.error('Error sending OTP:', error);
+    throw error;
+  }
+};
+
+/**
+ * Verify OTP code and identify/create user
+ */
+export const verifyOTP = async (email, code, additionalData = {}) => {
+  try {
+    const response = await axios.post(`${API_BASE_URL}/verify-otp`, {
+      email,
+      code,
+      ...additionalData,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error verifying OTP:', error);
+    throw error;
+  }
+};
+
+/**
+ * Identify user by IP or create new patient (legacy)
  */
 export const identifyUser = async (userData) => {
   try {
@@ -168,6 +198,8 @@ export const getUserIP = async () => {
 };
 
 export default {
+  sendOTP,
+  verifyOTP,
   identifyUser,
   getUserHistory,
   startConversation,
