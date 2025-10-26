@@ -12,7 +12,11 @@ import TermsOfUse from './components/TermsOfUse';
 import './i18n';
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import GoogleTranslate from "./components/GoogleTranslate";
+//import GoogleTranslate from "./components/GoogleTranslate";
+import 'primereact/resources/themes/lara-light-indigo/theme.css';
+
+import 'primereact/resources/primereact.min.css';
+import 'primeicons/primeicons.css';
 
 function App() {
   const { i18n } = useTranslation();
@@ -23,7 +27,7 @@ function App() {
 
   return (
     <Router>
-      <GoogleTranslate />
+      {/* <GoogleTranslate /> */}
       <Routes>
         <Route path="/" element={<><Header /><Home /><Footer /></>} />
         <Route path="/login" element={<><Header /><Login /><Footer /></>} />
