@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
@@ -17,8 +17,23 @@ const CHAT_STATES = {
 
 const Chat = () => {
     const { t } = useTranslation();
-    const { setChatState, getField } = useChatStore();
+    const { setChatState, getField, setUserData } = useChatStore();
     const [currentState, setCurrentState] = useState(CHAT_STATES.INITIAL);
+
+    // Check for chatId in URL params and skip directly to chat flow
+    useEffect(() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const chatId = urlParams.get('chatId');
+        const userId = urlParams.get('userId');
+        
+        if (chatId) {
+            // Store chatId and userId in store
+            setUserData({ chatId, userId });
+            // Skip directly to chat flow
+            setCurrentState(CHAT_STATES.CHAT_FLOW);
+            setChatState('chat_flow');
+        }
+    }, [setChatState, setUserData]);
 
     const handleStartChat = () => {
         setCurrentState(CHAT_STATES.TOPIC_SELECTION);
