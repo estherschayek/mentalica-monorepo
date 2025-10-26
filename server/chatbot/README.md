@@ -1,22 +1,104 @@
-# 📦 <שם התיקייה>
+# 📦 Mentalica Chatbot Service
 
 ## 🧠 תיאור הרכיב
-תיאור קצר של מטרת הרכיב ומה הוא עושה.
+Backend API service for the Mentalica conversational AI chatbot. Manages user identification, conversation flow, AI integration, therapist matching, and automated feedback emails.
 
 ## 👤 בעל/ת אחריות
-שולמית סלע
+Mentalica Development Team
 
 ## 📌 תחומי אחריות
-- <משימה עיקרית 1>
-- <משימה עיקרית 2>
-- ...
+- User identification (new and returning users via IP)
+- Conversation management and word count tracking
+- Topic-based router selection
+- AI integration for open-ended responses
+- Therapist matching based on specialization
+- Automated feedback email sending
+- Complete conversation history storage
 
 ## 🗂 תלות בתיקיות אחרות
-- `<relative/path>` – הסבר קצר
-- ...
+- `../commonServer/models/` – User, Chat, Router models
+- `../commonServer/utils/` – Mailer utilities
+- Email service (nodemailer)
+- AI service endpoint (configurable)
 
 ## 🛠 טכנולוגיות/כלים
-- NodeJS, Express, MongoDB, וכו'
+- Node.js v18+
+- Express v5
+- MongoDB with Mongoose
+- Nodemailer for emails
+- Axios for AI service calls
+
+## 📦 Installation
+
+```bash
+npm install
+```
+
+## 🔧 Environment Setup
+
+Create `.env` file:
+```env
+MONGODB_URI=your_mongodb_uri
+PORT=3004
+SMTP_HOST=smtp.gmail.com
+SMTP_USER=your-email@gmail.com
+SMTP_PASS=your-app-password
+AI_ENDPOINT=http://localhost:3001/api/chat
+APP_URL=http://localhost:3000
+```
+
+## 🌱 Database Seeding
+
+Seed default routers (חרדה, דכדוך, בדידות, etc.):
+```bash
+npm run seed
+```
+
+## 🚀 Running the Service
+
+Development:
+```bash
+npm run dev
+```
+
+Production:
+```bash
+npm start
+```
+
+Server starts on `http://localhost:3004`
+
+## 📡 API Endpoints
+
+### User Management
+- `POST /api/chat/identify` - Identify/create user
+- `GET /api/chat/user/:userId/history` - Chat history
+
+### Conversation
+- `POST /api/chat/start` - Start conversation
+- `POST /api/chat/message` - Send message
+- `POST /api/chat/end` - End conversation
+
+### Topics & Routing
+- `GET /api/chat/topics` - Available topics
+- `POST /api/chat/select-topic` - Select topic
+
+### Therapist Matching
+- `POST /api/chat/request-therapist` - Request therapist
+
+### AI
+- `POST /api/chat/ai-response` - AI response
+
+## 💾 Data Models
+
+**Chat**: Conversation history with word tracking, status, therapist assignment
+**Router**: Flow configurations with trigger keywords and specialization mapping
+**User**: Extended with gender, birthYear, ipAddress for chatbot
 
 ## 🚧 הערות פיתוח
-- הערות חשובות לצוותים אחרים
+- Word limit: 500 words per conversation
+- IP-based returning user detection
+- Therapist matching by specialization (majorSpecialization/secondSpecialization)
+- Automated feedback email after conversation ends
+- Router flow configuration stored as JSON in flow_config field
+- Future: Integrate with Notification Center for therapist assignments

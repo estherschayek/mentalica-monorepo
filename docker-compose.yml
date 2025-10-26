@@ -114,6 +114,23 @@ services:
     networks:
       - app-net 
 
+# CHATBOT
+  server-chatbot:
+    build:
+     context: ./
+     dockerfile: server/chatbot/Dockerfile
+    container_name: server-chatbot
+    env_file:
+      - ./server/chatbot/.env
+    environment:
+      - NODE_ENV=production
+      - PORT=3004
+    ports:
+      - "3004:3004"
+    restart: always
+    networks:
+      - app-net 
+
 networks:
     app-net:
       driver: bridge

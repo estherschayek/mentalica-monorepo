@@ -2,7 +2,9 @@ FROM node:20
 
 WORKDIR /app
 
-COPY package*.json ./
+# Copy package files
+COPY server/chatbot/package*.json ./
+
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
 # RUN cat  /home/netfree-unix-ca.sh | sh
@@ -12,17 +14,21 @@ COPY package*.json ./
 # --- END NETFREE CERT INTSALL ---
 
 # ---Disable SSL strict verification for NATIVE---
-    RUN npm config set strict-ssl false
+RUN npm config set strict-ssl false
 # ---END disabling SSL strict verification NATIVE ---
      
-# הפעלת production
+# Production mode
 ENV NODE_ENV=production
 
-# התקנה מדויקת
+# Install dependencies
 RUN npm ci --omit=dev
 
-COPY . .
+# Copy chatbot server files
+COPY server/chatbot/ ./
 
-EXPOSE 3000
+# Copy common server files (models, utils, etc.)
+COPY server/commonServer/ /app/commonServer/
+
+EXPOSE 3004
 
 CMD ["npm", "run", "start"]
