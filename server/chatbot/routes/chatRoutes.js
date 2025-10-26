@@ -47,4 +47,8 @@ router.post("/request-therapist", generalLimiter, validateRequestTherapist, chat
 // AI integration (strict limits - expensive operation)
 router.post("/ai-response", aiLimiter, validateAIResponse, chatController.getAIResponse);
 
+// Conversation flow navigation (general limits)
+router.post("/next-action", generalLimiter, chatController.getNextAction);
+router.get("/flow/:topic", generalLimiter, chatController.getFlowByTopic);
+
 module.exports = router;

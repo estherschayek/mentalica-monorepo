@@ -312,7 +312,20 @@ exports.startConversation = async (req, res) => {
       });
     }
 
-    // Find router for the topic
+    // Fetch ConversationFlow based on the user's main need (topic)
+    // The flow's name should equal or include the user's main need
+    const ConversationFlow = require("../../commonServer/models/flowModel");
+    
+    const conversationFlow = await ConversationFlow.findOne({
+      $or: [
+        { name: topic }, // Exact match
+        { name: { $regex: topic, $options: 'i' } }, // Case-insensitive partial match
+        { topic: topic }, // Match by topic field
+        { topic: { $regex: topic, $options: 'i' } } // Case-insensitive topic match
+      ]
+    }).populate('routingTable');
+
+    // Also check legacy Router model for backward compatibility
     const router = await Router.findOne({ 
       topic, 
       is_active: true 
@@ -321,12 +334,58 @@ exports.startConversation = async (req, res) => {
     const newChat = await Chat.create({
       user_id: userId,
       topic,
-      router_used: router ? router.name : null,
+      router_used: router ? router.name : (conversationFlow ? conversationFlow.name : null),
       ip_address: ipAddress || null,
       chat_content: [],
       status: "active",
     });
 
+    // If ConversationFlow is found, return the full flow structure
+    if (conversationFlow) {
+      return res.json({
+        success: true,
+        chat: {
+          id: newChat._id,
+          topic: newChat.topic,
+          router_used: newChat.router_used,
+          start_time: newChat.start_time,
+        },
+        flow: {
+          id: conversationFlow.id,
+          name: conversationFlow.name,
+          description: conversationFlow.description,
+          topic: conversationFlow.topic,
+          subTopic: conversationFlow.subTopic,
+          audience: conversationFlow.audience,
+          actions: conversationFlow.actions, // Full actions array with nested branches
+          routingTable: conversationFlow.routingTable,
+          currentStep: conversationFlow.actions.length > 0 ? conversationFlow.actions[0].id : null,
+        },
+        hasFlow: true,
+      });
+    }
+
+    // Fallback to legacy Router if ConversationFlow not found
+    if (router) {
+      return res.json({
+        success: true,
+        chat: {
+          id: newChat._id,
+          topic: newChat.topic,
+          router_used: newChat.router_used,
+          start_time: newChat.start_time,
+        },
+        router: {
+          name: router.name,
+          flow_config: router.flow_config,
+          flow_id: router.flow_id,
+        },
+        hasFlow: false,
+        message: "Using legacy router - consider creating a ConversationFlow for this topic",
+      });
+    }
+
+    // No flow found - return chat without flow (user will be asked about therapist connection)
     return res.json({
       success: true,
       chat: {
@@ -335,11 +394,8 @@ exports.startConversation = async (req, res) => {
         router_used: newChat.router_used,
         start_time: newChat.start_time,
       },
-      router: router ? {
-        name: router.name,
-        flow_config: router.flow_config,
-        flow_id: router.flow_id,
-      } : null,
+      hasFlow: false,
+      message: "No conversation flow found for this topic. User will be prompted for therapist connection.",
     });
   } catch (error) {
     console.error("Error in startConversation:", error);
@@ -641,6 +697,177 @@ exports.getAIResponse = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Error getting AI response",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Get next action in conversation flow
+ * POST /api/chat/next-action
+ * Body: { chatId, currentActionId, userResponse? }
+ */
+exports.getNextAction = async (req, res) => {
+  try {
+    const { chatId, currentActionId, userResponse } = req.body;
+
+    if (!chatId) {
+      return res.status(400).json({
+        success: false,
+        message: "chatId is required",
+      });
+    }
+
+    const chat = await Chat.findById(chatId);
+    if (!chat) {
+      return res.status(404).json({
+        success: false,
+        message: "Chat not found",
+      });
+    }
+
+    // Fetch the conversation flow
+    const ConversationFlow = require("../../commonServer/models/flowModel");
+    const flow = await ConversationFlow.findOne({
+      $or: [
+        { name: chat.topic },
+        { name: { $regex: chat.topic, $options: 'i' } },
+        { topic: chat.topic },
+        { topic: { $regex: chat.topic, $options: 'i' } }
+      ]
+    });
+
+    if (!flow) {
+      return res.status(404).json({
+        success: false,
+        message: "No conversation flow found for this chat topic",
+      });
+    }
+
+    // Find current action
+    const currentAction = flow.actions.find(a => a.id === currentActionId);
+    
+    if (!currentAction) {
+      return res.status(404).json({
+        success: false,
+        message: "Current action not found in flow",
+      });
+    }
+
+    // Determine next action based on current action type and user response
+    let nextAction = null;
+
+    if (currentAction.type === 'choice' && userResponse && currentAction.branches) {
+      // For choice actions, navigate into branches based on user's selection
+      const selectedBranch = currentAction.branches.get(userResponse);
+      
+      if (selectedBranch && selectedBranch.length > 0) {
+        // Return first action in the selected branch
+        nextAction = selectedBranch[0];
+        
+        return res.json({
+          success: true,
+          nextAction: {
+            ...nextAction.toObject(),
+            isBranchAction: true,
+            branchActions: selectedBranch.map(a => a.toObject()),
+          },
+        });
+      }
+    }
+
+    // For non-choice actions or if no branch selected, get next action in main flow
+    const currentIndex = flow.actions.findIndex(a => a.id === currentActionId);
+    
+    if (currentIndex >= 0 && currentIndex < flow.actions.length - 1) {
+      nextAction = flow.actions[currentIndex + 1];
+      
+      return res.json({
+        success: true,
+        nextAction: nextAction.toObject(),
+        isBranchAction: false,
+      });
+    }
+
+    // Check for endConversation action
+    if (currentAction.type === 'endConversation') {
+      return res.json({
+        success: true,
+        nextAction: null,
+        conversationEnded: true,
+        message: "Conversation has ended",
+      });
+    }
+
+    // No more actions in flow
+    return res.json({
+      success: true,
+      nextAction: null,
+      message: "No more actions in flow. Conversation may continue or end.",
+    });
+  } catch (error) {
+    console.error("Error in getNextAction:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error getting next action",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Get full conversation flow by topic
+ * GET /api/chat/flow/:topic
+ */
+exports.getFlowByTopic = async (req, res) => {
+  try {
+    const { topic } = req.params;
+
+    if (!topic) {
+      return res.status(400).json({
+        success: false,
+        message: "Topic is required",
+      });
+    }
+
+    const ConversationFlow = require("../../commonServer/models/flowModel");
+    
+    const flow = await ConversationFlow.findOne({
+      $or: [
+        { name: topic },
+        { name: { $regex: topic, $options: 'i' } },
+        { topic: topic },
+        { topic: { $regex: topic, $options: 'i' } }
+      ]
+    }).populate('routingTable');
+
+    if (!flow) {
+      return res.status(404).json({
+        success: false,
+        message: "No conversation flow found for this topic",
+      });
+    }
+
+    return res.json({
+      success: true,
+      flow: {
+        id: flow.id,
+        name: flow.name,
+        description: flow.description,
+        topic: flow.topic,
+        subTopic: flow.subTopic,
+        audience: flow.audience,
+        actions: flow.actions,
+        routingTable: flow.routingTable,
+        metadata: flow.metadata,
+        actionCount: flow.actionCount,
+      },
+    });
+  } catch (error) {
+    console.error("Error in getFlowByTopic:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error fetching conversation flow",
       error: error.message,
     });
   }

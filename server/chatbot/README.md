@@ -87,6 +87,10 @@ Server starts on `http://localhost:3004`
 - `GET /api/chat/topics` - Get available topics from Need model (fetches dynamically from database)
 - `POST /api/chat/select-topic` - Select topic
 
+### Conversation Flow Navigation (NEW)
+- `POST /api/chat/next-action` - Get next action in conversation flow based on current action and user response
+- `GET /api/chat/flow/:topic` - Get full conversation flow by topic (includes all nested branches)
+
 ### Therapist Matching
 - `POST /api/chat/request-therapist` - Request therapist
 
@@ -96,15 +100,19 @@ Server starts on `http://localhost:3004`
 ## 💾 Data Models
 
 **Chat**: Conversation history with word tracking, status, therapist assignment
-**Router**: Flow configurations with trigger keywords and specialization mapping
+**Router**: Flow configurations with trigger keywords and specialization mapping (legacy)
 **User**: Extended with gender, birthYear, ipAddress for chatbot
 **Need**: Distress types/topics (code, nameHeb, nameEng) fetched dynamically for topic selection
+**ConversationFlow**: Hybrid flow structure with nested branches, supports multiple action types (choice, openQuestion, message, chatgpt, uploadImage, uploadFile, link, linkToExistingConversation, linkToNewConversation, endConversation)
 
 ## 🚧 הערות פיתוח
 - Word limit: 500 words per conversation
 - OTP-based email authentication for user identification
 - Topics fetched dynamically from Need model instead of hardcoded values
+- **ConversationFlow integration**: Users automatically connected to flows based on their selected need
+- Flow matching: Uses name or topic field (exact or partial case-insensitive match)
+- Full nested branch support for dynamic routing within flows
 - Therapist matching by specialization (majorSpecialization/secondSpecialization)
 - Automated feedback email after conversation ends
-- Router flow configuration stored as JSON in flow_config field
+- Router flow configuration stored as JSON in flow_config field (legacy)
 - Future: Integrate with Notification Center for therapist assignments

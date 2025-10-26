@@ -185,6 +185,36 @@ export const calculateWordCount = (text) => {
 };
 
 /**
+ * Get next action in conversation flow
+ */
+export const getNextAction = async (chatId, currentActionId, userResponse = null) => {
+  try {
+    const response = await axios.post(`${API_BASE_URL}/next-action`, {
+      chatId,
+      currentActionId,
+      userResponse,
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error getting next action:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get full conversation flow by topic
+ */
+export const getFlowByTopic = async (topic) => {
+  try {
+    const response = await axios.get(`${API_BASE_URL}/flow/${encodeURIComponent(topic)}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error getting flow by topic:', error);
+    throw error;
+  }
+};
+
+/**
  * Get user's IP address
  */
 export const getUserIP = async () => {
@@ -209,6 +239,8 @@ export default {
   selectTopic,
   requestTherapist,
   getAIResponse,
+  getNextAction,
+  getFlowByTopic,
   calculateWordCount,
   getUserIP,
 };
