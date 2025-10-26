@@ -83,6 +83,10 @@
   align-items: center;
   justify-content: center;
   transition: background 0.2s;
+  /* Better touch interaction */
+  -webkit-tap-highlight-color: transparent;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .btn-minimize:hover,
@@ -90,10 +94,18 @@
   background: rgba(255, 255, 255, 0.3);
 }
 
+.btn-minimize:active,
+.btn-close:active {
+  background: rgba(255, 255, 255, 0.4);
+}
+
 .chatbot-content {
   padding: 20px;
   overflow-y: auto;
   max-height: 530px;
+  /* Smooth scrolling on mobile */
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 /* Welcome Step */
@@ -144,6 +156,9 @@
   font-size: 14px;
   transition: border-color 0.2s;
   font-family: inherit;
+  /* Better touch interaction */
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .form-group input:focus,
@@ -181,6 +196,9 @@
   cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
+  /* Better touch target */
+  min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .topic-button:hover {
@@ -189,6 +207,10 @@
   border-color: #667eea;
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.topic-button:active {
+  transform: translateY(0);
 }
 
 /* Buttons */
@@ -204,6 +226,9 @@
   cursor: pointer;
   transition: transform 0.2s, box-shadow 0.2s;
   font-family: inherit;
+  /* Better touch target */
+  min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn-primary:hover {
@@ -234,6 +259,9 @@
   transition: all 0.2s;
   font-family: inherit;
   margin-top: 10px;
+  /* Better touch target */
+  min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -285,15 +313,169 @@
 }
 
 /* Responsive Design */
+@media (max-width: 768px) {
+  .chatbot-popup {
+    width: calc(100% - 32px);
+    right: 16px;
+    left: 16px;
+    bottom: 16px;
+    max-height: calc(100vh - 100px);
+  }
+
+  .chatbot-header {
+    padding: 14px;
+  }
+
+  .chatbot-avatar {
+    font-size: 32px;
+  }
+
+  .chatbot-title h3 {
+    font-size: 16px;
+  }
+
+  .chatbot-title p {
+    font-size: 12px;
+  }
+
+  .chatbot-content {
+    padding: 16px;
+    max-height: calc(100vh - 170px);
+  }
+
+  .chatbot-identify h4,
+  .chatbot-topic-selection h4 {
+    font-size: 18px;
+  }
+
+  .form-group input,
+  .form-group select {
+    font-size: 16px; /* Prevents zoom on iOS */
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 14px 20px;
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 480px) {
   .chatbot-popup {
-    width: calc(100% - 40px);
-    right: 20px;
-    left: 20px;
+    width: calc(100% - 20px);
+    right: 10px;
+    left: 10px;
+    bottom: 10px;
+    max-height: calc(100vh - 80px);
+    border-radius: 12px;
+  }
+
+  .chatbot-header {
+    padding: 12px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .chatbot-avatar {
+    font-size: 28px;
+  }
+
+  .chatbot-title h3 {
+    font-size: 15px;
+  }
+
+  .chatbot-title p {
+    font-size: 11px;
+  }
+
+  .btn-minimize,
+  .btn-close {
+    width: 28px;
+    height: 28px;
+    font-size: 18px;
+  }
+
+  .chatbot-content {
+    padding: 14px;
+    max-height: calc(100vh - 140px);
+  }
+
+  .welcome-message {
+    font-size: 15px;
+  }
+
+  .chatbot-identify h4,
+  .chatbot-topic-selection h4 {
+    font-size: 17px;
+  }
+
+  .chatbot-identify .subtitle,
+  .topic-subtitle {
+    font-size: 13px;
   }
 
   .topic-grid {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .topic-button {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 12px 18px;
+    font-size: 15px;
+  }
+
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  .form-group label {
+    font-size: 13px;
+  }
+
+  .error-message {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+}
+
+/* Extra small devices (very small phones) */
+@media (max-width: 360px) {
+  .chatbot-popup {
+    width: calc(100% - 16px);
+    right: 8px;
+    left: 8px;
+    bottom: 8px;
+    max-height: calc(100vh - 60px);
+  }
+
+  .chatbot-header {
+    padding: 10px;
+  }
+
+  .chatbot-avatar {
+    font-size: 24px;
+  }
+
+  .chatbot-title h3 {
+    font-size: 14px;
+  }
+
+  .chatbot-title p {
+    font-size: 10px;
+  }
+
+  .chatbot-content {
+    padding: 12px;
+  }
+
+  .topic-button {
+    padding: 10px 12px;
+    font-size: 13px;
   }
 }
 
