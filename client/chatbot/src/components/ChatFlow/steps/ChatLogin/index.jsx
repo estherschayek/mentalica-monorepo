@@ -66,44 +66,51 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
     if (error) setError('');
   };
 
+  // const handleSendCode = async () => {
+  //   setLoading(true);
+  //   setError('');
+  //   try {
+  //     // TODO: Replace with actual API call to send SMS/email OTP code
+  //     // TODO: Validate email format before sending
+  //     // TODO: Handle rate limiting and resend functionality
+  //     console.log('Sending code to:', email);
+
+  //     // Simulation - remove when implementing real API
+  //     await new Promise(resolve => setTimeout(resolve, 1000));
+  //     setStep('code');
+  //   } catch (error) {
+  //     console.error('Error sending code:', error);
+  //     // TODO: Handle different error types (network, validation, server errors)
+  //     setError(t('sendCodeFailed') || 'Code sending failed. Please try again.');
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
   const handleSendCode = async () => {
     setLoading(true);
     setError('');
     try {
-
-      // TODO: Replace with actual API call to send SMS/email OTP code
-      // TODO: Validate email format before sending
-      // TODO: Handle rate limiting and resend functionality
-      console.log('Sending code to:', email);
-
-      // Simulation - remove when implementing real API
-      const response = await fetch('http://localhost:3000/api/auth/send-login', {
+      const response = await fetch('/chatbot/auth/send-login', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: email
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
       });
 
-      if (!response.ok) {
-        // זורק שגיאה עם ההודעה מהשרת
-        throw new Error(data.message || data.error || `Server error: ${response.status}`);
-      }
-
       const data = await response.json();
-      console.log('Code sent successfully:', data);
 
-      setStep('code'); // מעבר לשלב הבא
-    } catch (error) {
-      setError(error.message); // ✅ זה יציג "המייל לא קיים במערכת"
-      // אם הבעיה היא network error (אין אינטרנט, שרת לא עונה)
-      if (error.message === 'Failed to fetch') {
-        throw new Error('לא ניתן להתחבר לשרת. בדוק את החיבור לאינטרנט.');
+      if (!response.ok) {
+        throw new Error(data.message || 'Unknown server error');
       }
-      // אחרת - זורק את השגיאה הרגילה
-      throw error;
+      if (response.ok) {
+        setStep('code');
+      }
+      else {
+        handleNavigateToRegister();
+      }
+    } catch (error) {
+      console.error('Error sending code:', error);
+      setError(error.message); // מה שהשרת החזיר
     } finally {
       setLoading(false);
 
@@ -114,15 +121,29 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
     setLoading(true);
     setError('');
     try {
-      // TODO: Replace with actual API call to verify OTP code
-      // TODO: Handle code expiration and invalid attempts
-      // TODO: Store authentication token/session after successful verification
-      console.log('Verifying code:', code);
+      const response = await fetch('chatbot/auth/verify-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code })
+      });
 
-      // Simulation - remove when implementing real API
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (!response.ok) {
+        throw new Error(data.message || 'Unknown server error');
+      }
+      if (response.ok) {
+        // Generate mock userId (in real app, this comes from MongoDB)
+        const mockUserId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        setUserId(mockUserId);
 
-      setStep('setup');
+        console.log('Starting chat with data:', {
+          email,
+          ...userData,
+          userId: mockUserId
+        });
+        if (onLoginSuccess) {
+          onLoginSuccess();
+        }
+      }
     } catch (error) {
       console.error('Error verifying code:', error);
       // TODO: Handle specific error types (expired, invalid, too many attempts)
@@ -140,24 +161,8 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
       // TODO: Create user session and chat room
       // TODO: Validate all required fields are filled
       // TODO: Handle data privacy and GDPR compliance
-
-      // Generate mock userId (in real app, this comes from MongoDB)
-      const mockUserId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      setUserId(mockUserId);
-
-      console.log('Starting chat with data:', {
-        email,
-        ...userData,
-        userId: mockUserId
-      });
-
-      // Simulation - remove when implementing real API
-      await new Promise(resolve => setTimeout(resolve, 1000));
-
       // TODO: Pass user data and session info to chat component
-      if (onLoginSuccess) {
-        onLoginSuccess();
-      }
+
     } catch (error) {
       console.error('Error starting chat:', error);
       // TODO: Handle different error types (validation, server, network)
@@ -240,7 +245,7 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
           <SetupStep
             userData={userData}
             onDataChange={handleUserDataChange}
-            onStartChat={handleStartChat}
+            onStartChat={handleSendCode}
             loading={loading}
             error={error}
           />
@@ -276,12 +281,18 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
         </div>
       )}
       {/* ChatLogin assistant message */}
-       {getBubbleMessage() && (
-        <AssistantBubble 
-          message={getBubbleMessage()}
-          className={styles.assistantBubble}
-        />
-      )}
+      {
+        getBubbleMessage() && (
+          <AssistantBubble
+            message={getBubbleMessage()}
+            className={styles.assistantBubble}
+          />
+        )
+      }
+      <AssistantBubble
+        message={getBubbleMessage()}
+        className={styles.assistantBubble}
+      />
 
       {/* Main Content - step components */}
       <div className={styles.mainContent}>
@@ -298,12 +309,14 @@ const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
       </Button> */}
 
       {/* Privacy Notice - only show in code step */}
-      {step === 'code' && (
-        <div className={styles.privacyNotice}>
-          {t('privacyNotice')}
-        </div>
-      )}
-    </div>
+      {
+        step === 'code' && (
+          <div className={styles.privacyNotice}>
+            {t('privacyNotice')}
+          </div>
+        )
+      }
+    </div >
   );
 };
 
