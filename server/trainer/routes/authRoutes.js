@@ -16,5 +16,7 @@ router.post("/login-therapist", authController.loginTherapist);
 router.post("/logout", authController.logout);
 // Get current user (requires authentication)
 router.get("/me", authMiddleware, authController.getCurrentUser);
+// Update user profile (requires authentication)
+router.put("/profile", authMiddleware, upload.single("profileImage"), authController.updateProfile);
 
 module.exports = router;

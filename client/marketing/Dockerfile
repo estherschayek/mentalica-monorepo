@@ -55,6 +55,12 @@ RUN cd video && npm install
 COPY client/video ./video
 RUN cd video && npm run build
 
+# --- Build Video ---
+COPY client/admin/package*.json ./admin/
+RUN cd admin && npm install
+COPY client/admin ./admin
+RUN cd admin && npm run build
+
 # ---------------------------
 # Prepare final Marketing dist
 # ---------------------------
@@ -63,6 +69,7 @@ WORKDIR /app/marketing
 RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
 RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
 RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
+RUN mkdir -p dist/admin && cp -r ../admin/dist/* dist/admin
 
 # ---------------------------
 # Production NGINX stage

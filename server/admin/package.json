@@ -5,7 +5,7 @@
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node index.js",
+    "start": "node admin/index.js",
     "dev": "nodemon index.js",
     "seed": "node seed.js",
     "seed:clear": "node seed.js --clear",
@@ -22,6 +22,7 @@
   "author": "חדוי",
   "license": "ISC",
   "dependencies": {
+    "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^5.1.0",

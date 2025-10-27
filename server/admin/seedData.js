@@ -4,10 +4,10 @@ require('dotenv').config();
 const mongoose = require("mongoose");
 
 // ייבוא המודלים
-const Therapist = require("./models/Therapist");
-const Organization = require("./models/Organization");
+const Therapist = require("../commonServer/models/User");
+const Organization = require("../commonServer/models/Organization");
 const ActionType = require("./models/ActionType");
-const Language = require("./models/Language");
+const Language = require("../commonServer/models/Language");
 const Gender = require("./models/Gender");
 const CancelReason = require("./models/CancelReason");
 const OrgUser = require("./models/OrgUser");

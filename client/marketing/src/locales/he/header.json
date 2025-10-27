@@ -1,7 +1,11 @@
 {
-    "mission": "אודות",
-    "quiz": "Chatbot",
-    "faq": "שאלות נפוצות",
-    "therapists": "מטפלים",
-    "signin": "כניסה"
-  }
+  "mission": "אודות",
+  "quiz": "Chatbot",
+  "faq": "שאלות נפוצות",
+  "ai_chat": "שיחת AI",
+  "video_chat": "שיחת וידאו",
+  "video_one_on_one": "שיחה עם מטפל",
+  "video_group": "שיחה קבוצתית",
+  "therapists": "מטפלים",
+  "signin": "כניסה"
+}

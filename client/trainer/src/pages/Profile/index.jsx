@@ -1,3 +1,5 @@
+// client/trainer/src/pages/Profile/index.jsx
+import { useNavigate } from 'react-router-dom';
 import styles from './style.module.scss';
 import { useTranslation } from 'react-i18next';
 import useAuthStore from '../../stores/authStore';
@@ -6,6 +8,7 @@ import taliImage from '@commonClient/assets/tali.png';
 const Profile = () => {
   const { t } = useTranslation();
   const { user } = useAuthStore();
+  const navigate = useNavigate();
 
   const displayName = user?.fullName || user?.name || user?.email || '';
   const avatarSrc = user?.profileImage || taliImage;
@@ -36,20 +39,23 @@ const Profile = () => {
 
   const renderField = (field, index) => {
     let displayValue = field.value;
-    
-    // Handle array fields
+
     if (Array.isArray(field.value) && field.value.length > 0) {
       displayValue = field.value.join(', ');
     } else if (Array.isArray(field.value) && field.value.length === 0) {
       displayValue = null;
     }
-    
+
     return (
       <div key={index} className={styles.fieldItem}>
         <div className={styles.fieldLabel}>{field.label}</div>
         <div className={styles.fieldValue}>{displayValue || t('notProvided')}</div>
       </div>
     );
+  };
+
+  const handleEditClick = () => {
+    navigate('/update-profile'); // נתיב לעמוד עדכון פרטים
   };
 
   return (
@@ -62,6 +68,9 @@ const Profile = () => {
           <div className={styles.headerText}>
             <h1 className={styles.title}>{t('profileTitle')}</h1>
             <p className={styles.subtitle}>{displayName}</p>
+            <button className={styles.editButton} onClick={handleEditClick}>
+              {t('Edit Profile')}
+            </button>
           </div>
         </div>
 
@@ -92,4 +101,4 @@ const Profile = () => {
   );
 };
 
-export default Profile; 
+export default Profile;
