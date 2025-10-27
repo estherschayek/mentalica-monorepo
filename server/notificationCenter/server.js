@@ -31,6 +31,8 @@ app.options(/.*/, cors(corsOptions));
 app.use(express.json());
 app.use(morgan("dev"));
 app.set("trust proxy", true);
+app.use('/send', sendRoutes);
+app.use("/notification/api", notificationsRoutes);
 
 // for Handlebars (partials) templates - for the render/template
 (async () => {
@@ -41,7 +43,6 @@ app.set("trust proxy", true);
     res.json({ message: "Hello from Notification Center!" })
   );
 
-  app.use("/notification/api", notificationsRoutes);
 
   // create HTTP server + gateway and keeping in app
   const server = http.createServer(app);
@@ -54,19 +55,13 @@ app.set("trust proxy", true);
   );
   server.on("error", (e) => console.error("[server.listen] error:", e));
 })();
-
-//משימה 4
-app.use('/send', sendRoutes);
-app.listen(3000, () => console.log('Server running on port 3000'));
+// app.listen(3000, () => console.log('Server running on port 3000'));
 // 🔹 מסלול חדש לצפייה בלוגים משימה 5
 app.get("/notification/api/logs", (req, res) => {
-  const fs = require("fs");
   const logPath = "./src/utils/notification.log";
-
   if (!fs.existsSync(logPath)) {
     return res.status(404).send("לא נמצא קובץ לוגים");
   }
-
   const logs = fs.readFileSync(logPath, "utf8");
   res.type("text/plain").send(logs);
 });

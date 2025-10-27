@@ -1,3 +1,56 @@
+# # version: '3.7'
+
+# services:
+#   loki:
+#     image: grafana/loki:2.9.0
+#     container_name: loki
+
+#     ports:
+#       - "3100:3100"
+#     command: -config.file=/etc/loki/local-config.yaml
+#     volumes:
+#       - ./notificationCenter/loki/config.yaml:/etc/loki/local-config.yaml:ro
+#       - ./notificationCenter/loki/data:/loki
+#       - ./notificationCenter/loki/wal:/wal
+#     restart: always
+#     networks:
+#       - app-net      
+#   grafana:
+#     image: grafana/grafana:latest
+#     container_name: grafana
+#     ports:
+#       - "3001:3000"
+#     depends_on:
+#       - loki
+#     volumes:
+#       # provisioning (datasources + dashboards)
+#       - ./notificationCenter/grafana/provisioning:/etc/grafana/provisioning:ro
+#       - ./notificationCenter/grafana/dashboards:/var/lib/grafana/dashboards:ro
+#       # optional: persist grafana db
+#       - grafana_data:/var/lib/grafana
+#     restart: always
+#     networks:
+#       - app-net
+#   promtail:
+#     image: grafana/promtail:2.9.0
+#     container_name: promtail
+#     volumes:
+#       - ./notificationCenter/promtail/config.yaml:/etc/promtail/config.yaml
+#       - ./notificationCenter/logs:/app/logs
+#     command: -config.file=/etc/promtail/config.yaml
+#     restart: always
+#     depends_on:
+#       - loki
+#     networks:
+#       - app-net
+
+# networks:
+#   app-net:
+#     driver: bridge
+
+# volumes:
+#   grafana_data:
+#   loki_data:
 version: '3.7'
 
 services:
@@ -7,6 +60,16 @@ services:
     ports:
       - "3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./notificationCenter/loki/config.yaml:/etc/loki/local-config.yaml:ro
+      - ./notificationCenter/loki/index:/loki/index
+      - ./notificationCenter/loki/boltdb-cache:/loki/boltdb-cache
+      - ./notificationCenter/loki/chunks:/loki/chunks
+      - ./notificationCenter/loki/wal:/wal
+      - ./notificationCenter/loki/rules:/loki/rules 
+    restart: unless-stopped
+    networks:
+      - app-net
 
   grafana:
     image: grafana/grafana:latest
@@ -15,13 +78,32 @@ services:
       - "3001:3000"
     depends_on:
       - loki
+    volumes:
+      - ./notificationCenter/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./notificationCenter/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./notificationCenter/grafana/plugins:/var/lib/grafana/plugins:ro
+      - grafana_data:/var/lib/grafana
+    restart: unless-stopped
+    networks:
+      - app-net
+
   promtail:
     image: grafana/promtail:2.9.0
     container_name: promtail
+    restart: unless-stopped
     volumes:
-       # מיפוי קובץ הלוג המקומי לנתיב בתוך הקונטיינר
-      - ./notificationCenter/src/utils/logger.log:/var/log/notificationCenter/logger.log:ro
-      # מיפוי קובץ הקונפיג של promtail לתוך הקונטיינר
       - ./notificationCenter/promtail/config.yaml:/etc/promtail/config.yaml:ro
+      - ./notificationCenter/src/utils/logger.log:/var/log/notificationCenter/logger.log:ro
     command: -config.file=/etc/promtail/config.yaml
-    restart: always
+    depends_on:
+      - loki
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
+
+volumes:
+  grafana_data:
+  loki_data:
