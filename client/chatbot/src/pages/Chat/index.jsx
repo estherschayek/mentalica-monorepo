@@ -6,11 +6,12 @@ import logo from '@commonClient/assets/logo.svg';
 import backArrow from '@commonClient/assets/backArrow.svg';
 import ChatTopics from '../../components/ChatTopics';
 import ChatFlow from '../../components/ChatFlow';
+import ChatbotInitial from '../../components/ChatbotInitial';
 import useChatStore from '../../stores/chatStore';
 
 // Chat flow states - simplified structure
 const CHAT_STATES = {
-    INITIAL: 'initial',        // Welcome screen with "Start Chat" button
+    INITIAL: 'initial',        // Chatbot initial screen with OTP authentication
     TOPIC_SELECTION: 'topic_selection', // Topic selection (ChatTopics)
     CHAT_FLOW: 'chat_flow'     // User registration and active chat flow (ChatFlow)
 };
@@ -110,19 +111,14 @@ const Chat = () => {
             {/* Main content - changes according to state */}
             <div className={styles.contentArea}>
                 {currentState === CHAT_STATES.INITIAL && (
-                    <>
-                        <div className={styles.titleContainer}>
-                            <div className={styles.title}>
-                                {t('chatTitle')}
-                            </div>
-                            <div className={styles.subtitle}>
-                                {t('subtitle')}
-                            </div>
-                        </div>
-                        <Button onClick={handleStartChat}>
-                            {t('startChat')}
-                        </Button>
-                    </>
+                    <ChatbotInitial 
+                        onComplete={(userId, chatId) => {
+                            // When user completes OTP and topic selection, move to chat flow
+                            setUserData({ userId, chatId });
+                            setCurrentState(CHAT_STATES.CHAT_FLOW);
+                            setChatState('chat_flow');
+                        }}
+                    />
                 )}
 
                 {currentState === CHAT_STATES.TOPIC_SELECTION && (

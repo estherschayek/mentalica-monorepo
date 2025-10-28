@@ -3,7 +3,6 @@ import Profile from './Profile';
 import Mission from './Mission';
 import Quiz from './Quiz';
 import Contact from './Contact';
-import ChatbotPopup from './ChatbotPopup';
 import '../styles/styles.css';
 import '../styles/mediaqueries.css';
 /* import Testimonies from './Testimonies'; */
@@ -18,7 +17,6 @@ function Home() {
         {/* <section id="testimonies" className="scroll-section"><Testimonies /></section> */}
         <section id="contact" className="scroll-section"><Contact /></section>
       </div>
-      <ChatbotPopup />
     </>
   );
 }
