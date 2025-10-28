@@ -1,0 +1,38 @@
+import { useEffect } from "react";
+import "../styles/GoogleTranslate.css";
+
+const GoogleTranslate = () => {
+  useEffect(() => {
+    window.googleTranslateElementInit = () => {
+      new window.google.translate.TranslateElement(
+        {
+          pageLanguage: "he",
+          includedLanguages: "he,en",
+          layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+        },
+        "google_translate_element"
+      );
+    };
+
+    const script = document.createElement("script");
+    script.src =
+      "//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";
+    script.async = true;
+    document.body.appendChild(script);
+
+    return () => {
+      if (document.body.contains(script)) {
+        document.body.removeChild(script);
+      }
+    };
+  }, []);
+
+  return (
+    <div className="google-translate-container">
+      <span className="google-translate-icon">🌐</span>
+      <div id="google_translate_element"></div>
+    </div>
+  );
+};
+
+export default GoogleTranslate;

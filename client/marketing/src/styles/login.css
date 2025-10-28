@@ -44,7 +44,7 @@ header .nav-links a {
 }
   
 .nav-links a:hover {
-    color: #b88fd1;
+    color: #FFE5D9;
 }
   
 .sign-in-btn {
@@ -57,7 +57,7 @@ header .nav-links a {
 }
   
 .sign-in-btn:hover {
-    background-color: #b88fd1;
+    background-color: #FFE5D9;
     color: white;
 }
 
@@ -219,7 +219,7 @@ footer.footer {
 }
 
 .footer-links a:hover {
-    color: #b88fd1;
+    color: #FFE5D9;
 }
 
 .footer-copy {

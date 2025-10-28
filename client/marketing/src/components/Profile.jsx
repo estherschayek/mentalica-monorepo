@@ -21,7 +21,9 @@ function Profile() {
               <li>{t("li4")}</li>
             </ul>
             <p className="p2">{t("p2")}</p>
-            <p className="p2">{t("p3")}</p>
+            <p className="p2">
+              <span className="profile-framed">{t("p3")}</span>
+            </p>
           </div>
         </div>
         <div className="profile-box invisible-border">

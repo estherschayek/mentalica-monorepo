@@ -1,5 +1,5 @@
 import styles from './style.module.scss';
-import useChatStore from '../../../../stores/chatStore';
+import useChatStore from '../../../stores/chatStore';
 
 const TopicItem = ({ topic="חרדה", className = "" }) => {
     const { setSelectedTopic, getField } = useChatStore();
