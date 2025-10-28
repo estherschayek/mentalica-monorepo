@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import './ChatbotInitial.css';
 
 /**
  * ChatbotInitial Component
  * Handles user identification via OTP and topic selection
  * Full-page component (not a popup)
+ * Styles are imported in App.jsx (chatbot.css)
  */
 const ChatbotInitial = ({ onComplete }) => {
   const [currentStep, setCurrentStep] = useState('welcome'); // welcome, email, code, userInfo, topic
