@@ -4,6 +4,7 @@
 
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage } from "@langchain/core/messages";
+import { keywordProfessionalSearchMulti } from "./emotionAwareSearch.js";
 
 const llm = new ChatOpenAI({
     temperature: 0.7,
@@ -22,12 +23,22 @@ const llm = new ChatOpenAI({
  */
 export async function createInvestigatorResponse(userMessage, emotionAnalysis, personalContext, lastConversationsSummary, currentConversationMessages) {
     // לוג כל הנתונים שהתקבלו
-    console.log('[InvestigatorAgent] נתונים שהתקבלו:');
-    console.log('- userMessage:', userMessage ? `"${userMessage.substring(0, 100)}..."` : 'NULL');
-    console.log('- emotionAnalysis:', emotionAnalysis ? JSON.stringify(emotionAnalysis, null, 2) : 'NULL');
-    console.log('- personalContext:', personalContext ? `"${personalContext.substring(0, 200)}..."` : 'NULL');
-    console.log('- lastConversationsSummary:', lastConversationsSummary ? `"${lastConversationsSummary.substring(0, 200)}..."` : 'NULL');
-    console.log('- currentConversationMessages:', currentConversationMessages ? `${currentConversationMessages.length} הודעות` : 'NULL');
+    // console.log('[InvestigatorAgent] נתונים שהתקבלו:');
+    // console.log('- userMessage:', userMessage ? `"${userMessage.substring(0, 100)}..."` : 'NULL');
+    // console.log('- emotionAnalysis:', emotionAnalysis ? JSON.stringify(emotionAnalysis, null, 2) : 'NULL');
+    // console.log('- personalContext:', personalContext ? `"${personalContext.substring(0, 200)}..."` : 'NULL');
+    // console.log('- lastConversationsSummary:', lastConversationsSummary ? `"${lastConversationsSummary.substring(0, 200)}..."` : 'NULL');
+    // console.log('- currentConversationMessages:', currentConversationMessages ? `${currentConversationMessages.length} הודעות` : 'NULL');
+
+    // חיפוש מקצועי על מילות מפתח (vector search)
+    const keywordResults = await keywordProfessionalSearchMulti(userMessage, 3, 'investigator');
+    console.log('[InvestigatorAgent] תוצאות חיפוש מקצועי (מילות מפתח):', keywordResults);
+    let professionalInfoSection = '';
+    if (keywordResults.length > 0) {
+        professionalInfoSection = `\n\n🔎 תוצאות חיפוש אחר המלצות מקצועיות למענה:\n${keywordResults.map((r, i) => `• (${r.keyword}) ${r.content}`).join("\n")}\n\nהנחיה: עשה שימוש במידע המקצועי לעיל בהתאם להנחיות שקיבלת, אם הוא רלוונטי להודעת המשתמש.`;
+    } else {
+        professionalInfoSection = '\n\n(לא נמצאו המלצות מקצועיות רלוונטיות במאגר)';
+    }
 
     // בניית הפרומפט
     const prompt = `
@@ -76,6 +87,21 @@ export async function createInvestigatorResponse(userMessage, emotionAnalysis, p
 • שמור על קונטקסט משיחה זו ומשיחות קודמות
 • השתמש בהקשר האישי בצורה עדינה כדי להתאים שאלות רלוונטיות, לא לחזור על פרטים שכבר ידועים
 
+בחן את ההמלצות המקצועיות שנמצאו להלן. 
+אם הן רלוונטיות ישירות לפניית המשתמש, שלב את עיקריהן בתגובה בעדינות ובניסוח משלך; אם אינן רלוונטיות — התעלם מהן.
+${professionalInfoSection}
+
+בסיום ניסוח התגובה למשתמש, הוסף בלוק מטא-נתונים בפורמט JSON בין התגיות <META> ו-</META> עם המפתחות הבאים:
+- used_professional: true/false — האם נעשה שימוש בהמלצות המקצועיות בתשובה.
+- used_keywords: מערך מחרוזות של מילות המפתח שנעשה בהן שימוש בפועל (אם ידוע).
+- used_snippets: מערך ציטוטים קצרים (עד 120 תווים) של כל ההמלצות ששולבו.
+- rationale: הסבר קצר (עד 20 מילים) למה נעשה/לא נעשה שימוש.
+
+דוגמה לפורמט המבוקש:
+<META>{"used_professional": true, "used_keywords": ["בדידות", "חרדה"], "used_snippets": ["בדידות יכולה להרגיש כבדה..."], "rationale": "המשתמש תיאר בדידות חרדה ולכן שולבו"}</META>
+
+חשוב: אל תכלול את בלוק המטא-נתונים כחלק מהמסר למשתמש עצמו; הוא נועד ללוג בלבד ויוסר לפני הצגה.
+
  שים לב לענות בהתאם להקשר השיחה, התמקד סביב הסיבה המרכזית בשלה פנה המטופל לשיחה.  
 🗨️ הודעות בשיחה הנוכחית:
 ${currentConversationMessages.map(msg => {
@@ -96,6 +122,8 @@ ${currentConversationMessages.map(msg => {
         return `[${agentType}]: ${msg.content}`;
     }).join('\n')}
 
+השתמש בכל המידע הזמין כאן כדי ליצור מענה מותאם אישית:
+
 📚 שיחות קודמות:
 ${lastConversationsSummary}
 
@@ -111,13 +139,48 @@ ${personalContext}
 "${userMessage}"
 `;
     console.log('[InvestigatorAgent] Prompt שנשלח ל-AI:', prompt);
-
     try {
         const response = await llm.call([
             new HumanMessage(prompt)
         ]);
-        console.log('[InvestigatorAgent] תגובה מה-AI:', response.content ? response.content.substring(0, 200) + '...' : 'NULL');
-        return response.content;
+        const rawContent = response.content || '';
+
+        // חילוץ בלוק מטא-נתונים מהמודל (אם קיים) ולוג מפורט
+        let meta = null;
+        const metaMatch = rawContent.match(/<META>([\s\S]*?)<\/META>/);
+        if (metaMatch && metaMatch[1]) {
+            try {
+                meta = JSON.parse(metaMatch[1]);
+            } catch (e) {
+                console.warn('[InvestigatorAgent] כשל בפענוח META JSON:', e?.message);
+            }
+        }
+
+        // לוג שימוש במידע מקצועי
+        let usedProfessional;
+        if (meta && typeof meta.used_professional === 'boolean') {
+            usedProfessional = meta.used_professional;
+            console.log('[InvestigatorAgent] META שימוש במידע מקצועי?', usedProfessional);
+            if (Array.isArray(meta.used_keywords)) {
+                console.log('[InvestigatorAgent] META מילות מפתח בשימוש:', meta.used_keywords);
+            }
+            if (Array.isArray(meta.used_snippets)) {
+                console.log('[InvestigatorAgent] META ציטוטים משולבים:', meta.used_snippets);
+            }
+            if (meta.rationale) {
+                console.log('[InvestigatorAgent] META נימוק:', meta.rationale);
+            }
+        } else {
+            // נפילה חזרה להערכה היוריסטית אם אין META
+            usedProfessional = keywordResults.some(r => rawContent && rawContent.includes(r.content.slice(0, 20)));
+            console.log('[InvestigatorAgent] (Fallback) האם נעשה שימוש במידע מקצועי?', usedProfessional);
+        }
+
+        // הסרת בלוק המטא לפני החזרת התגובה למשתמש
+        const finalResponse = metaMatch ? rawContent.replace(metaMatch[0], '').trim() : rawContent;
+
+        console.log('[InvestigatorAgent] תגובה מה-AI:', finalResponse ? finalResponse.substring(0, 200) + '...' : 'NULL');
+        return finalResponse;
     } catch (err) {
         return "אני כאן להעמיק איתך, אך כרגע יש תקלה טכנית. נסה שוב בעוד רגע.";
     }

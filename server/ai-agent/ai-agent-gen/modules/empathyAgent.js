@@ -600,12 +600,12 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         console.log(`[AGENT] שלב שיחה: ${conversationStep} (userId: ${userId})`);
 
         // לוג נתונים שנשלחים לסוכן
-        console.log('[AGENT] נתונים שנשלחים לסוכן:');
-        console.log('- userMessage:', userMessage ? `"${userMessage.substring(0, 50)}..."` : 'NULL');
-        console.log('- emotionAnalysis:', emotionAnalysis ? `רגש: ${emotionAnalysis.dominant_emotion}, נושאים: ${emotionAnalysis.topics ? emotionAnalysis.topics.join(',') : 'NULL'}` : 'NULL');
-        console.log('- personalContext length:', personalContext ? personalContext.length : 0);
-        console.log('- lastConversationsSummary length:', lastConversationsSummary ? lastConversationsSummary.length : 0);
-        console.log('- currentConversationMessages count:', currentConversationMessages ? currentConversationMessages.length : 0);
+        // console.log('[AGENT] נתונים שנשלחים לסוכן:');
+        // console.log('- userMessage:', userMessage ? `"${userMessage.substring(0, 50)}..."` : 'NULL');
+        // console.log('- emotionAnalysis:', emotionAnalysis ? `רגש: ${emotionAnalysis.dominant_emotion}, נושאים: ${emotionAnalysis.topics ? emotionAnalysis.topics.join(',') : 'NULL'}` : 'NULL');
+        // console.log('- personalContext length:', personalContext ? personalContext.length : 0);
+        // console.log('- lastConversationsSummary length:', lastConversationsSummary ? lastConversationsSummary.length : 0);
+        // console.log('- currentConversationMessages count:', currentConversationMessages ? currentConversationMessages.length : 0);
 
         let agentResponse = '';
         switch (conversationStep) {
@@ -733,11 +733,11 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
             'therapeuticTracking.chronicTopics': emotionAnalysis.topics
         });
 
-        console.log('[AGENT] עדכון פרופיל - אחרי:', {
-            newTotalMessages: currentTotalMessages + 2,
-            newTotalConversations: Math.max(actualConversationCount, currentTotalConversations + (isNewConversation ? 1 : 0)),
-            actualConversationCount
-        });
+        // console.log('[AGENT] עדכון פרופיל - אחרי:', {
+        //     newTotalMessages: currentTotalMessages + 2,
+        //     newTotalConversations: Math.max(actualConversationCount, currentTotalConversations + (isNewConversation ? 1 : 0)),
+        //     actualConversationCount
+        // });
 
 
         // שמירה מיידית של מצב השיחה (כולל תקציר איכותי)

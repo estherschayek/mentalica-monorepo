@@ -306,7 +306,7 @@ ${professionalContext || 'לא זוהה'}
   "transition_ready": "true|false - האם מתקיימים תנאים למעבר לשלב הבא",
   "confidence": "0.0-1.0 - רמת הביטחון בהחלטה"
 }`;
-    console.log('[contextAwareAgent] Prompt שנשלח ל-AI:', prompt);
+    // console.log('[contextAwareAgent] Prompt שנשלח ל-AI:', prompt);
 
 
     const response = await llm.call([new HumanMessage(prompt)]);
