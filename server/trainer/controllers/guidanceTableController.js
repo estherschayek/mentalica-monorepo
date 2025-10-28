@@ -1,4 +1,4 @@
-const { v4: uuidv4 } = require('uuid');
+// uuid is ESM-only in newer versions; import dynamically where needed
 const GuidanceTable = require('../../commonServer/models/flowRoutingAgentHelp');
 const emotions = require('../../commonServer/constants/emotions');
 const agentTypes = require('../../commonServer/constants/agentTypes');
@@ -115,6 +115,9 @@ class GuidanceTableController {
           error: 'טבלת כללים לא נמצאה'
         });
       }
+
+      // dynamic import to support ESM-only 'uuid' package
+      const { v4: uuidv4 } = await import('uuid');
 
       const newRule = {
         ruleId: uuidv4(),

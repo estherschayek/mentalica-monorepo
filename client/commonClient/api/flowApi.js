@@ -88,6 +88,19 @@ export const flowService = {
       throw new Error(error.response?.data?.error || 'Error searching flows');
     }
   }
+
+  ,
+
+  // Search conversations (server endpoint: POST /conversations/search)
+  async searchConversations(params) {
+    try {
+      const response = await api.post('/conversations/search', params);
+      return response.data;
+    } catch (error) {
+      console.error('Error searching conversations:', error);
+      throw new Error(error.response?.data?.error || 'Error searching conversations');
+    }
+  },
 };
 
 export default api; 
