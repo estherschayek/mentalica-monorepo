@@ -1,7 +1,7 @@
 {
-  "name": "chatbot",
+  "name": "chatbot2",
   "version": "1.0.0",
-  "description": "Mentalica Chatbot Service - Backend API for conversational AI",
+  "description": "Mentalica Chatbot2 Service - Backend API for conversational AI",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

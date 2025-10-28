@@ -3,7 +3,7 @@ FROM node:20
 WORKDIR /app
 
 # Copy package files
-COPY server/chatbot/package*.json ./
+COPY server/chatbot2/package*.json ./
 
 # --- NETFREE CERT INTSALL ---
 # ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
@@ -23,8 +23,8 @@ ENV NODE_ENV=production
 # Install dependencies
 RUN npm ci --omit=dev
 
-# Copy chatbot server files
-COPY server/chatbot/ ./
+# Copy chatbot2 server files
+COPY server/chatbot2/ ./
 
 # Copy common server files (models, utils, etc.)
 COPY server/commonServer/ /app/commonServer/

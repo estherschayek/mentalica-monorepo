@@ -1,7 +1,7 @@
-# 📦 Mentalica Chatbot Service
+# 📦 Mentalica Chatbot2 Service
 
 ## 🧠 תיאור הרכיב
-Backend API service for the Mentalica conversational AI chatbot. Manages user identification, conversation flow, AI integration, therapist matching, and automated feedback emails.
+Backend API service for the Mentalica conversational AI chatbot2. Manages user identification, conversation flow, AI integration, therapist matching, and automated feedback emails.
 
 ## 👤 בעל/ת אחריות
 Mentalica Development Team

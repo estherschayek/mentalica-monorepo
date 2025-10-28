@@ -114,14 +114,14 @@ services:
     networks:
       - app-net 
 
-# CHATBOT
-  server-chatbot:
+# CHATBOT2
+  server-chatbot2:
     build:
      context: ./
-     dockerfile: server/chatbot/Dockerfile
-    container_name: server-chatbot
+     dockerfile: server/chatbot2/Dockerfile
+    container_name: server-chatbot2
     env_file:
-      - ./server/chatbot/.env
+      - ./server/chatbot2/.env
     environment:
       - NODE_ENV=production
       - PORT=3004
