@@ -17,9 +17,17 @@ export default defineConfig({
     }
   },
   server: {
-    proxy: {
-      '/api': 'http://localhost:3000',
+    // Allow serving files from the trainer root and the shared commonClient folder
+    fs: {
+      allow: [path.resolve(__dirname), path.resolve(__dirname, '../commonClient')]
     },
+    proxy: {
+      // point API calls to the trainer backend (dev:memdb runs trainer on 3001)
+      '/api': 'http://localhost:3001'
+    },
+  },
+  optimizeDeps: {
+    include: ['axios']
   },
   build: {
     outDir: 'dist',

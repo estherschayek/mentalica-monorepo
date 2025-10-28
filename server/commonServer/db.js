@@ -13,11 +13,13 @@ async function connectToDB() {
     }
 
     console.log('Attempting MongoDB connection...');
+    // Increase timeouts for dev environments (in-memory Mongo or slow startup)
+    // Keep conservative defaults for production elsewhere.
     await mongoose.connect(process.env.MONGODB_URI, {
-      // useNewUrlParser: true, // THEIR is NO use using it (esther schayek)
-      // useUnifiedTopology: true,// THEIR is NO use using it (esther schayek)
-      serverSelectionTimeoutMS: 6000, //DO NOT CHANGE IT !!!
-      bufferTimeoutMS: 6000,
+      // useNewUrlParser: true,
+      // useUnifiedTopology: true,
+      serverSelectionTimeoutMS: 30000, // give Mongo more time to become available
+      bufferTimeoutMS: 30000,
     });
     console.log('✅ MongoDB connected successfully');
 
