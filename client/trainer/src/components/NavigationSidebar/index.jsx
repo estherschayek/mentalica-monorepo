@@ -7,8 +7,14 @@ import { buildNavigationTree } from './flowTreeUtils';
 const NavigationSidebar = ({ conversationFlow, onNavigate, currentContextStack = [] }) => {
     const { t } = useTranslation();
 
-    // Transform the raw flow data into a simple tree structure for rendering
-    const navigationTree = buildNavigationTree(conversationFlow?.actions || []);
+    let navigationTree = [];
+    try {
+        // Transform the raw flow data into a simple tree structure for rendering
+        navigationTree = buildNavigationTree(conversationFlow?.actions || []);
+    } catch (error) {
+        console.warn('Error building navigation tree:', error);
+        navigationTree = [];
+    }
 
     return (
         <div className={styles.sidebar}>

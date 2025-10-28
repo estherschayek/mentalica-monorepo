@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import DropDown from '@commonClient/components/DropDown';
 import Input from '@commonClient/components/Input';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 import circleIcon from '@commonClient/assets/circle.svg';
-// import { useFlowActions } from '../../actions/useFlowActions'; // No longer needed here
+import { flowService } from '@commonClient/api/flowApi';
 import Tooltip from '@commonClient/components/Tooltip';
 
-const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
+const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
     const { t } = useTranslation();
     // Initial form state
     const initialFormState = {
@@ -32,6 +32,11 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
     const [selectedMainTopic, setSelectedMainTopic] = useState('');
     const [selectedSearchMainTopic, setSelectedSearchMainTopic] = useState('');
     
+    // State for user's conversations
+    const [userConversations, setUserConversations] = useState([]);
+    const [loadingConversations, setLoadingConversations] = useState(false);
+    const [conversationsError, setConversationsError] = useState(null);
+    
     // State for managing dropdown visibility
     const [dropdownState, setDropdownState] = useState({
         createNewFlow: true,
@@ -44,6 +49,36 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
             ...prev,
             [key]: !prev[key]
         }));
+    };
+
+    // Load user conversations when component mounts
+    useEffect(() => {
+        const loadUserConversations = async () => {
+            setLoadingConversations(true);
+            setConversationsError(null);
+            try {
+                const response = await flowService.getUserFlows();
+                if (response.success) {
+                    setUserConversations(response.data || []);
+                } else {
+                    setConversationsError(response.message || 'שגיאה בטעינת השיחות');
+                }
+            } catch (error) {
+                console.error('Error loading user conversations:', error);
+                setConversationsError('שגיאה בטעינת השיחות שלך');
+            } finally {
+                setLoadingConversations(false);
+            }
+        };
+
+        loadUserConversations();
+    }, []);
+
+    // Handle conversation selection
+    const handleConversationSelect = (conversation) => {
+        if (onFlowSelected) {
+            onFlowSelected(conversation);
+        }
     };
 
     const mainTopics = [
@@ -322,10 +357,50 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                     onToggle={() => toggleDropdown('myConversations')}
                 >
                     <div className={styles.inputGroup}>
-                        {/* TODO: Fetch and display user's conversations from the server */}
-                        <div className={styles.placeholderContent}>
-                            <p>תוכן יותוסף בהמשך...</p>
-                        </div>
+                        {loadingConversations ? (
+                            <div className={styles.loadingMessage}>
+                                <p>טוען את השיחות שלך...</p>
+                            </div>
+                        ) : conversationsError ? (
+                            <div className={styles.errorMessage}>
+                                <p>{conversationsError}</p>
+                            </div>
+                        ) : userConversations.length > 0 ? (
+                            <div className={styles.conversationsList}>
+                                {userConversations.map((conversation) => (
+                                    <div 
+                                        key={conversation._id} 
+                                        className={styles.conversationItem}
+                                        onClick={() => handleConversationSelect(conversation)}
+                                    >
+                                        <div className={styles.conversationHeader}>
+                                            <h4 className={styles.conversationName}>
+                                                {conversation.name}
+                                            </h4>
+                                            <span className={styles.conversationDate}>
+                                                {new Date(conversation.lastUpdated).toLocaleDateString('he-IL')}
+                                            </span>
+                                        </div>
+                                        <p className={styles.conversationDescription}>
+                                            {conversation.description}
+                                        </p>
+                                        <div className={styles.conversationTags}>
+                                            <span className={styles.tag}>{conversation.topic}</span>
+                                            {conversation.subTopic && (
+                                                <span className={styles.tag}>{conversation.subTopic}</span>
+                                            )}
+                                            {conversation.audience && (
+                                                <span className={styles.tag}>{conversation.audience}</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className={styles.noConversationsMessage}>
+                                <p>עדיין לא יצרת שיחות. התחל ליצור את השיחה הראשונה שלך!</p>
+                            </div>
+                        )}
                     </div>
                 </DropDown>
 

@@ -87,6 +87,17 @@ export const flowService = {
       console.error('Error searching flows:', error);
       throw new Error(error.response?.data?.error || 'Error searching flows');
     }
+  },
+
+  // Get current user's flows
+  async getUserFlows() {
+    try {
+      const response = await api.get('/flows/user');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching user flows:', error);
+      throw new Error(error.response?.data?.error || 'Error loading user conversations');
+    }
   }
 };
 

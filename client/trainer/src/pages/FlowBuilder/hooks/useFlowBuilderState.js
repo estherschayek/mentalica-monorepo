@@ -313,6 +313,32 @@ export const useFlowBuilderState = () => {
         setShowSideBar(!showSideBar);
     };
 
+    // Handler for loading an existing flow
+    const handleLoadExistingFlow = (existingFlow) => {
+        console.log('📂 Loading existing flow:', existingFlow);
+        console.log('📂 Flow actions:', existingFlow?.actions);
+
+        // Reset form states
+        setChoiceFormData(initialChoiceState);
+        setSelectedActionOption(null);
+        setContextStack([]);
+        setShowSideBar(false);
+
+        // Set the existing flow
+        setConversationFlow(existingFlow);
+        setIsFlowCreated(true);
+        
+        // Safely check if flow is complete
+        try {
+            setIsFlowComplete(existingFlow?.actions ? isEntireFlowComplete(existingFlow.actions) : false);
+        } catch (error) {
+            console.warn('Error checking flow completion:', error);
+            setIsFlowComplete(false);
+        }
+
+        console.log('✅ Loaded existing flow successfully');
+    };
+
     // Handler for creating a new flow (reset everything)
     const handleCreateNewFlow = () => {
         // Reset all states to initial values
@@ -460,6 +486,7 @@ export const useFlowBuilderState = () => {
         handleSaveFlow,
         handleMobileSideBar,
         handleCreateNewFlow,
+        handleLoadExistingFlow,
 
         // External state
         isPending,
