@@ -13,6 +13,7 @@ const API_BASE_URL = import.meta.env.VITE_CHATBOT_API_URL || 'http://localhost:3
 export const sendOTP = async (email) => {
   try {
     const response = await axios.post(`${API_BASE_URL}/send-otp`, { email });
+    console.log('OTP sent response:', response.data);
     return response.data;
   } catch (error) {
     console.error('Error sending OTP:', error);

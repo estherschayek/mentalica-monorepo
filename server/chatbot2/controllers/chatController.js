@@ -25,7 +25,7 @@ exports.sendOTP = async (req, res) => {
     }
 
     // Generate 6-digit OTP code
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = Math.floor(500000 + Math.random() * 900000).toString();
     
     // Set expiration time (10 minutes)
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);

@@ -5,14 +5,26 @@ const nodemailer = require("nodemailer");
  */
 
 // Configure email transporter
-const transporter = nodemailer.createTransporter({
-  host: process.env.SMTP_HOST || "smtp.gmail.com",
-  port: process.env.SMTP_PORT || 587,
-  secure: false,
+// const transporter = nodemailer.createTransport({
+//   host: process.env.SMTP_HOST || "smtp.gmail.com",
+//   port: process.env.SMTP_PORT || 587,
+//   secure: false,
+//   auth: {
+//     user: process.env.SMTP_USER,
+//     pass: process.env.SMTP_PASS,
+//   },
+// });
+
+const transporter = nodemailer.createTransport({
+  host: 'smtpout.secureserver.net', // GoDaddy SMTP server
+  port: 465, // or 587
+  secure: true, // true for port 465, false for 587
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
   },
+  logger: true,
+  debug: true,
 });
 
 /**
