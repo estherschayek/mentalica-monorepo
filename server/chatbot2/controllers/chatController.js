@@ -13,67 +13,84 @@ const aiService = require("../services/aiService");
  * POST /api/chat/send-otp
  * Body: { email }
  */
+
 exports.sendOTP = async (req, res) => {
+  console.log("🔹 sendOTP called"); // פונקציה נקראה
+
   try {
     const { email } = req.body;
+    console.log("Received email:", email);
 
     if (!email) {
+      console.log("❌ No email provided");
       return res.status(400).json({
         success: false,
         message: "Email is required",
       });
     }
 
+    console.log("Checking if user exists in DB...");
     // Check if user exists (must be registered as patient)
     const userExists = await User.findOne({ 
       email: email.toLowerCase(), 
       role: "patient" 
     });
+    console.log("userExists:", userExists);
 
     if (!userExists) {
+      console.log("User not found, requires registration");
       return res.json({
         success: true,
         requiresRegistration: true,
         message: "User not found. Registration required.",
       });
+    } else {
+      console.log("User found, generating OTP");
+
+      // Generate 6-digit OTP code
+      const code = Math.floor(500000 + Math.random() * 900000).toString();
+      console.log("Generated OTP code:", code);
+
+      // Set expiration time (10 minutes)
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      console.log("OTP expires at:", expiresAt);
+
+      console.log("Saving OTP to DB...");
+      // Save or update OTP in database
+      await OtpCode.findOneAndUpdate(
+        { email: email.toLowerCase() },
+        { 
+          email: email.toLowerCase(), 
+          code, 
+          expiresAt 
+        },
+        { upsert: true, new: true }
+      );
+      console.log("OTP saved successfully");
+
+      console.log("Sending OTP email...");
+      // Send email with OTP code
+      await sendMail(
+        email,
+        "קוד אימות - Mentalica",
+        {
+          title: "קוד האימות שלך",
+          fullName: "",
+          message1: "שלום! ברוך הבא ל-Mentalica.",
+          message2: "הקוד שלך תקף ל-10 דקות:",
+          code: code,
+          buttonText: null,
+          buttonLink: null,
+        }
+      );
+      console.log("Email sent successfully");
+
+      return res.json({
+        success: true,
+        message: "OTP code sent to email",
+      });
     }
 
-    // Generate 6-digit OTP code
-    const code = Math.floor(500000 + Math.random() * 900000).toString();
-    
-    // Set expiration time (10 minutes)
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-    // Save or update OTP in database
-    await OtpCode.findOneAndUpdate(
-      { email: email.toLowerCase() },
-      { 
-        email: email.toLowerCase(), 
-        code, 
-        expiresAt 
-      },
-      { upsert: true, new: true }
-    );
-
-    // Send email with OTP code
-    await sendMail(
-      email,
-      "קוד אימות - Mentalica",
-      {
-        title: "קוד האימות שלך",
-        fullName: "",
-        message1: "שלום! ברוך הבא ל-Mentalica.",
-        message2: "הקוד שלך תקף ל-10 דקות:",
-        code: code,
-        buttonText: null,
-        buttonLink: null,
-      }
-    );
-
-    return res.json({
-      success: true,
-      message: "OTP code sent to email",
-    });
   } catch (error) {
     console.error("Error sending OTP:", error);
     return res.status(500).json({
@@ -83,6 +100,82 @@ exports.sendOTP = async (req, res) => {
     });
   }
 };
+
+// exports.sendOTP = async (req, res) => {
+//   try {
+//     const { email } = req.body;
+
+//     if (!email) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Email is required",
+//       });
+//     }
+    
+
+//     // Check if user exists (must be registered as patient)
+//     const userExists = await User.findOne({ 
+//       email: email.toLowerCase(), 
+//       role: "patient" 
+//     });
+// console.log("userExists:", userExists);
+//     if (!userExists) {
+//       return res.json({
+//         success: true,
+//         requiresRegistration: true,
+//         message: "User not found. Registration required.",
+//       });
+//     }
+//     else{
+
+//     // Generate 6-digit OTP code
+//     const code = Math.floor(500000 + Math.random() * 900000).toString();
+    
+//     // Set expiration time (10 minutes)
+//     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+//     // Save or update OTP in database
+//     await OtpCode.findOneAndUpdate(
+//       { email: email.toLowerCase() },
+//       { 
+//         email: email.toLowerCase(), 
+//         code, 
+//         expiresAt 
+//       },
+//       { upsert: true, new: true }
+//     );
+
+//     // Send email with OTP code
+//     await sendMail(
+//       email,
+//       "קוד אימות - Mentalica",
+//       {
+//         title: "קוד האימות שלך",
+//         fullName: "",
+//         message1: "שלום! ברוך הבא ל-Mentalica.",
+//         message2: "הקוד שלך תקף ל-10 דקות:",
+//         code: code,
+//         buttonText: null,
+//         buttonLink: null,
+//       }
+//     );
+
+//     return res.json({
+//       success: true,
+//       message: "OTP code sent to email",
+//     });
+//     }
+
+
+//   } catch (error) {
+//     console.error("Error sending OTP:", error);
+//     return res.status(500).json({
+//       success: false,
+//       message: "Error sending OTP code",
+//       error: error.message,
+//     });
+//   }
+// };
 
 /**
  * Register new user
