@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Swal from 'sweetalert2';
 
 /**
  * ChatbotInitial Component
@@ -7,10 +8,11 @@ import React, { useState, useEffect } from 'react';
  * Styles are imported in App.jsx (chatbot.css)
  */
 const ChatbotInitial = ({ onComplete }) => {
-  const [currentStep, setCurrentStep] = useState('welcome'); // welcome, email, code, userInfo, topic
+  const [currentStep, setCurrentStep] = useState('welcome'); // welcome, email, code, topic
   const [userData, setUserData] = useState({
     email: '',
     code: '',
+    phone: '',
     fullName: '',
     gender: '',
     birthYear: '',
@@ -19,7 +21,6 @@ const ChatbotInitial = ({ onComplete }) => {
   const [userId, setUserId] = useState(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [requiresAdditionalInfo, setRequiresAdditionalInfo] = useState(false);
   const [topics, setTopics] = useState([]);
   const [loadingTopics, setLoadingTopics] = useState(false);
 
@@ -56,6 +57,154 @@ const ChatbotInitial = ({ onComplete }) => {
     setError('');
   };
 
+  // Show registration form with SweetAlert
+  const showRegistrationForm = async () => {
+    const result = await Swal.fire({
+      title: 'אינך רשום/ה עדיין',
+      html: `
+        <p style="margin-bottom: 20px;">אנא מלא/י את הפרטים הבאים להרשמה</p>
+        <form id="registrationForm" style="text-align: right;">
+          <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">אימייל</label>
+            <input 
+              type="email" 
+              id="regEmail" 
+              class="swal2-input" 
+              value="${userData.email}"
+              readonly
+              style="width: 85%; background: #f5f5f5;"
+            />
+          </div>
+          <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">מספר טלפון</label>
+            <input 
+              type="tel" 
+              id="regPhone" 
+              class="swal2-input" 
+              placeholder="050-1234567"
+              required
+              style="width: 85%;"
+            />
+          </div>
+          <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">שם מלא</label>
+            <input 
+              type="text" 
+              id="regName" 
+              class="swal2-input" 
+              placeholder="שם פרטי ושם משפחה"
+              required
+              style="width: 85%;"
+            />
+          </div>
+          <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">מגדר</label>
+            <select id="regGender" class="swal2-select" required style="width: 85%;">
+              <option value="">בחר/י מגדר</option>
+              <option value="זכר">זכר</option>
+              <option value="נקבה">נקבה</option>
+              <option value="אחר">אחר</option>
+            </select>
+          </div>
+          <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">שנת לידה</label>
+            <input 
+              type="number" 
+              id="regBirthYear" 
+              class="swal2-input" 
+              placeholder="1990"
+              min="1920"
+              max="${new Date().getFullYear()}"
+              required
+              style="width: 85%;"
+            />
+          </div>
+        </form>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'הירשם/י',
+      cancelButtonText: 'ביטול',
+      confirmButtonColor: '#667eea',
+      cancelButtonColor: '#d33',
+      preConfirm: () => {
+        const phone = document.getElementById('regPhone').value;
+        const fullName = document.getElementById('regName').value;
+        const gender = document.getElementById('regGender').value;
+        const birthYear = document.getElementById('regBirthYear').value;
+
+        if (!phone || !fullName || !gender || !birthYear) {
+          Swal.showValidationMessage('אנא מלא/י את כל השדות');
+          return false;
+        }
+
+        return { phone, fullName, gender, birthYear };
+      }
+    });
+
+    if (result.isConfirmed && result.value) {
+      await handleRegister(result.value);
+    }
+  };
+
+  // Handle user registration
+  const handleRegister = async (registrationData) => {
+    try {
+      Swal.fire({
+        title: 'מבצע הרשמה...',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      const response = await fetch(`${import.meta.env.VITE_CHATBOT_API_URL || 'http://localhost:3004'}/api/chat/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: userData.email,
+          phone: registrationData.phone,
+          fullName: registrationData.fullName,
+          gender: registrationData.gender,
+          birthYear: parseInt(registrationData.birthYear),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        await Swal.fire({
+          icon: 'success',
+          title: 'הרשמה הושלמה בהצלחה!',
+          text: 'כעת תוכל/י לקבל קוד אימות באימייל',
+          confirmButtonText: 'המשך',
+          confirmButtonColor: '#667eea',
+        });
+        
+        // Return to email step to send OTP
+        setCurrentStep('email');
+      } else {
+        await Swal.fire({
+          icon: 'error',
+          title: 'שגיאה בהרשמה',
+          text: data.message || 'אנא נסה/י שנית',
+          confirmButtonText: 'אישור',
+          confirmButtonColor: '#667eea',
+        });
+      }
+    } catch (error) {
+      console.error('Error registering:', error);
+      await Swal.fire({
+        icon: 'error',
+        title: 'שגיאה',
+        text: 'שגיאת תקשורת עם השרת',
+        confirmButtonText: 'אישור',
+        confirmButtonColor: '#667eea',
+      });
+    }
+  };
+
   // Step 1: Send OTP to email
   const handleSendOTP = async (e) => {
     e.preventDefault();
@@ -82,7 +231,14 @@ const ChatbotInitial = ({ onComplete }) => {
       const data = await response.json();
       
       if (data.success) {
-        setCurrentStep('code');
+        if (data.requiresRegistration) {
+          // User not registered - show registration form
+          setIsLoading(false);
+          await showRegistrationForm();
+        } else {
+          // OTP sent - proceed to code verification
+          setCurrentStep('code');
+        }
       } else {
         setError(data.message || 'שגיאה בשליחת קוד אימות');
       }
@@ -121,20 +277,9 @@ const ChatbotInitial = ({ onComplete }) => {
       const data = await response.json();
       
       if (data.success) {
-        // User verified - check if returning or new
+        // User verified - proceed to topic selection
         setUserId(data.user.id);
-        
-        if (data.isReturning) {
-          // Returning user - go directly to topic selection
-          setCurrentStep('topic');
-        } else {
-          // New user - need additional info
-          setCurrentStep('topic');
-        }
-      } else if (data.requiresAdditionalInfo) {
-        // New user needs to provide additional info
-        setRequiresAdditionalInfo(true);
-        setCurrentStep('userInfo');
+        setCurrentStep('topic');
       } else {
         setError(data.message || 'קוד אימות שגוי');
       }
@@ -146,50 +291,7 @@ const ChatbotInitial = ({ onComplete }) => {
     }
   };
 
-  // Step 3: Submit additional user info (for new users)
-  const handleSubmitUserInfo = async (e) => {
-    e.preventDefault();
-    
-    if (!userData.fullName || !userData.gender || !userData.birthYear) {
-      setError('אנא מלא/י את כל השדות');
-      return;
-    }
-
-    setIsLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch(`${import.meta.env.VITE_CHATBOT_API_URL || 'http://localhost:3004'}/api/chat/verify-otp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: userData.email,
-          code: userData.code,
-          fullName: userData.fullName,
-          gender: userData.gender,
-          birthYear: parseInt(userData.birthYear),
-        }),
-      });
-
-      const data = await response.json();
-      
-      if (data.success) {
-        setUserId(data.user.id);
-        setCurrentStep('topic');
-      } else {
-        setError(data.message || 'שגיאה בשמירת הנתונים');
-      }
-    } catch (error) {
-      console.error('Error submitting user info:', error);
-      setError('שגיאת תקשורת עם השרת');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Step 4: Start conversation with selected topic
+  // Step 3: Start conversation with selected topic
   const handleTopicSelection = async (topic) => {
     setSelectedTopic(topic);
     setIsLoading(true);
@@ -313,58 +415,6 @@ const ChatbotInitial = ({ onComplete }) => {
                 }}
               >
                 שנה אימייל
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* User Info Step (for new users) */}
-        {currentStep === 'userInfo' && (
-          <div className="step-content">
-            <div className="chatbot-avatar">👤</div>
-            <h2>ספר/י לנו עליך</h2>
-            <p className="subtitle">נשמח להכיר אותך</p>
-            <form onSubmit={handleSubmitUserInfo}>
-              <input
-                type="text"
-                name="fullName"
-                value={userData.fullName}
-                onChange={handleInputChange}
-                placeholder="שם מלא או כינוי"
-                required
-                disabled={isLoading}
-              />
-              <select
-                name="gender"
-                value={userData.gender}
-                onChange={handleInputChange}
-                required
-                disabled={isLoading}
-              >
-                <option value="">בחר/י מגדר</option>
-                <option value="זכר">זכר</option>
-                <option value="נקבה">נקבה</option>
-                <option value="אחר">אחר</option>
-                <option value="מעדיף/ה לא לציין">מעדיף/ה לא לציין</option>
-              </select>
-              <input
-                type="number"
-                name="birthYear"
-                value={userData.birthYear}
-                onChange={handleInputChange}
-                placeholder="שנת לידה"
-                min="1920"
-                max={new Date().getFullYear()}
-                required
-                disabled={isLoading}
-              />
-              {error && <div className="error-message">{error}</div>}
-              <button 
-                type="submit" 
-                className="btn-primary"
-                disabled={isLoading}
-              >
-                {isLoading ? 'שומר...' : 'המשך'}
               </button>
             </form>
           </div>

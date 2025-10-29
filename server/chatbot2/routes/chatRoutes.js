@@ -24,7 +24,8 @@ const {
  * Chatbot API Routes with rate limiting and validation
  */
 
-// OTP-based authentication (new primary method)
+// User registration and OTP-based authentication
+router.post("/register", authLimiter, chatController.registerUser);
 router.post("/send-otp", authLimiter, validateSendOTP, chatController.sendOTP);
 router.post("/verify-otp", authLimiter, validateVerifyOTP, chatController.verifyOTP);
 

@@ -24,6 +24,20 @@ exports.sendOTP = async (req, res) => {
       });
     }
 
+    // Check if user exists (must be registered as patient)
+    const userExists = await User.findOne({ 
+      email: email.toLowerCase(), 
+      role: "patient" 
+    });
+
+    if (!userExists) {
+      return res.json({
+        success: true,
+        requiresRegistration: true,
+        message: "User not found. Registration required.",
+      });
+    }
+
     // Generate 6-digit OTP code
     const code = Math.floor(500000 + Math.random() * 900000).toString();
     
@@ -71,13 +85,83 @@ exports.sendOTP = async (req, res) => {
 };
 
 /**
- * Verify OTP code and identify/create user
+ * Register new user
+ * POST /api/chat/register
+ * Body: { email, phone, fullName, gender, birthYear }
+ */
+exports.registerUser = async (req, res) => {
+  try {
+    const { email, phone, fullName, gender, birthYear } = req.body;
+
+    // Validate required fields
+    if (!email || !phone || !fullName || !gender || !birthYear) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required: email, phone, fullName, gender, birthYear",
+      });
+    }
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ 
+      email: email.toLowerCase()
+    });
+
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: "User with this email already exists",
+      });
+    }
+
+    // Check if phone already exists
+    const existingPhone = await User.findOne({ phone });
+    if (existingPhone) {
+      return res.status(400).json({
+        success: false,
+        message: "User with this phone number already exists",
+      });
+    }
+
+    // Create new patient
+    const newUser = await User.create({
+      email: email.toLowerCase(),
+      phone,
+      fullName,
+      role: "patient",
+      gender,
+      birthYear: parseInt(birthYear),
+    });
+
+    return res.json({
+      success: true,
+      message: "User registered successfully",
+      user: {
+        id: newUser._id,
+        email: newUser.email,
+        phone: newUser.phone,
+        fullName: newUser.fullName,
+        gender: newUser.gender,
+        birthYear: newUser.birthYear,
+      },
+    });
+  } catch (error) {
+    console.error("Error registering user:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error registering user",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Verify OTP code and identify user
  * POST /api/chat/verify-otp
- * Body: { email, code, fullName?, gender?, birthYear? }
+ * Body: { email, code }
  */
 exports.verifyOTP = async (req, res) => {
   try {
-    const { email, code, fullName, gender, birthYear } = req.body;
+    const { email, code } = req.body;
 
     if (!email || !code) {
       return res.status(400).json({
@@ -108,70 +192,44 @@ exports.verifyOTP = async (req, res) => {
       });
     }
 
-    // Check if user exists
+    // Check if user exists (must exist after registration flow)
     let user = await User.findOne({ email: email.toLowerCase(), role: "patient" });
     
-    if (user) {
-      // Returning user - load chat history
-      const lastChat = await Chat.findOne({ 
-        user_id: user._id,
-        status: { $in: ["active", "ended"] }
-      }).sort({ start_time: -1 });
-
-      // Delete used OTP
+    if (!user) {
       await OtpCode.deleteOne({ _id: otpRecord._id });
-
-      return res.json({
-        success: true,
-        isReturning: true,
-        user: {
-          id: user._id,
-          email: user.email,
-          fullName: user.fullName,
-          gender: user.gender,
-          birthYear: user.birthYear,
-        },
-        lastChat: lastChat ? {
-          id: lastChat._id,
-          topic: lastChat.topic,
-          router_used: lastChat.router_used,
-          start_time: lastChat.start_time,
-        } : null,
-      });
-    } else {
-      // New user - check if additional data provided
-      if (!fullName) {
-        return res.status(400).json({
-          success: false,
-          message: "Full name is required for new users",
-          requiresAdditionalInfo: true,
-        });
-      }
-
-      // Create new patient
-      const newUser = await User.create({
-        email: email.toLowerCase(),
-        fullName,
-        role: "patient",
-        gender: gender || null,
-        birthYear: birthYear || null,
-      });
-
-      // Delete used OTP
-      await OtpCode.deleteOne({ _id: otpRecord._id });
-
-      return res.json({
-        success: true,
-        isReturning: false,
-        user: {
-          id: newUser._id,
-          email: newUser.email,
-          fullName: newUser.fullName,
-          gender: newUser.gender,
-          birthYear: newUser.birthYear,
-        },
+      return res.status(400).json({
+        success: false,
+        message: "User not found. Please register first.",
       });
     }
+
+    // Load chat history
+    const lastChat = await Chat.findOne({ 
+      user_id: user._id,
+      status: { $in: ["active", "ended"] }
+    }).sort({ start_time: -1 });
+
+    // Delete used OTP
+    await OtpCode.deleteOne({ _id: otpRecord._id });
+
+    return res.json({
+      success: true,
+      isReturning: lastChat ? true : false,
+      user: {
+        id: user._id,
+        email: user.email,
+        phone: user.phone,
+        fullName: user.fullName,
+        gender: user.gender,
+        birthYear: user.birthYear,
+      },
+      lastChat: lastChat ? {
+        id: lastChat._id,
+        topic: lastChat.topic,
+        router_used: lastChat.router_used,
+        start_time: lastChat.start_time,
+      } : null,
+    });
   } catch (error) {
     console.error("Error verifying OTP:", error);
     return res.status(500).json({
