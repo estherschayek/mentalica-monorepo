@@ -64,7 +64,6 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                     setConversationsError(response.message || 'שגיאה בטעינת השיחות');
                 }
             } catch (error) {
-                console.error('Error loading user conversations:', error);
                 setConversationsError('שגיאה בטעינת השיחות שלך');
             } finally {
                 setLoadingConversations(false);
@@ -200,8 +199,6 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
             // Handle special case for "topic not found" option
             if (value === t('topics.topicNotFound')) {
                 // TODO: Implement special functionality for topic not found
-                // This could open a modal, redirect to a form, or show additional options
-                console.log('TODO: Handle topic not found functionality');
             }
         }
     };
@@ -235,10 +232,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
 
     const handleSearchConversation = () => {
         // TODO: Send search request to the server (GET or POST)
-        // TODO: Show loading state while fetching
-        // TODO: Display search results below or in a modal/section
-        // TODO: Handle server errors and show error message if needed
-        console.log('Search form submitted:', searchFormData);
+        // TODO: Implement search functionality
     };
 
     const handleSubmit = async (e) => {

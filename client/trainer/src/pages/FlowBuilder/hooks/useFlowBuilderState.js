@@ -108,17 +108,12 @@ export const useFlowBuilderState = () => {
 
     // -- HANDLER FUNCTIONS --
 
-    // Handler for creating a new flow (creates on server immediately via POST)
+    // Handler for creating a new flow
     const handleFlowCreated = async (formData) => {
-        console.log('📝 Creating new flow with data:', formData);
-
-        // Reset all form states before creating new flow
         setChoiceFormData(initialChoiceState);
         setSelectedActionOption(null);
         setContextStack([]);
         setIsFlowComplete(false);
-
-        // Build initial flow payload WITHOUT id/createdBy (server derives user from JWT)
         const newConversationFlow = {
             name: formData.conversationName || t('newFlow'),
             description: `${formData.mainTopic || t('mentalHealth')}${formData.subTopic ? `, ${formData.subTopic}` : ''}`,
@@ -145,15 +140,12 @@ export const useFlowBuilderState = () => {
             if (persisted) {
                 setConversationFlow(persisted);
                 setIsFlowCreated(true);
-                console.log('✅ Flow created and persisted with _id:', persisted._id);
             } else {
-                // Fallback: keep local state to avoid blank UI
                 setConversationFlow(newConversationFlow);
                 setIsFlowCreated(true);
-                console.warn('⚠️ Flow saved but no data returned. Using local state.');
             }
         } catch (err) {
-            console.error('❌ Failed to create flow on server:', err);
+            console.error('Failed to create flow on server:', err);
         }
     };
 
@@ -180,19 +172,11 @@ export const useFlowBuilderState = () => {
         const updatedFlow = { ...conversationFlow, actions: [newChoiceAction] };
         setConversationFlow(updatedFlow);
 
-        // Save to server immediately after saving choice
         try {
-            console.log('💾 Auto-saving flow after saving choice');
             await saveFlowAction(updatedFlow);
-            console.log('✅ Flow auto-saved successfully');
         } catch (error) {
-            console.error('❌ Failed to auto-save flow after saving choice:', error);
+            console.error('Failed to auto-save flow:', error);
         }
-
-        console.log('🌳 === FLOW TREE AFTER SAVING CHOICE ===');
-        console.log('🔗 Context Stack:', contextStack);
-        console.log('📍 Current Position:', getCurrentPositionDescription(contextStack, updatedFlow));
-        console.log('=====================================\n');
 
         const firstOptionId = newChoiceAction.content.options[0]?.id;
         if (firstOptionId) {
@@ -261,19 +245,11 @@ export const useFlowBuilderState = () => {
         const updatedFlow = { ...conversationFlow, actions: updatedActions };
         setConversationFlow(updatedFlow);
 
-        // Save to server immediately after adding action
         try {
-            console.log('💾 Auto-saving flow after adding action:', newAction.type);
             await saveFlowAction(updatedFlow);
-            console.log('✅ Flow auto-saved successfully');
         } catch (error) {
-            console.error('❌ Failed to auto-save flow after adding action:', error);
+            console.error('Failed to auto-save flow:', error);
         }
-
-        console.log(`🌳 === FLOW TREE AFTER ADDING ${newAction.type.toUpperCase()} ===`);
-        console.log('🔗 Context Stack:', contextStack);
-        console.log('📍 Current Position:', getCurrentPositionDescription(contextStack, updatedFlow));
-        console.log('=====================================\n');
 
         // Handle post-action logic based on action type
         if (newAction.type === 'choice') {
@@ -315,33 +291,23 @@ export const useFlowBuilderState = () => {
 
     // Handler for loading an existing flow
     const handleLoadExistingFlow = (existingFlow) => {
-        console.log('📂 Loading existing flow:', existingFlow);
-        console.log('📂 Flow actions:', existingFlow?.actions);
-
-        // Reset form states
         setChoiceFormData(initialChoiceState);
         setSelectedActionOption(null);
         setContextStack([]);
         setShowSideBar(false);
 
-        // Set the existing flow
         setConversationFlow(existingFlow);
         setIsFlowCreated(true);
         
-        // Safely check if flow is complete
         try {
             setIsFlowComplete(existingFlow?.actions ? isEntireFlowComplete(existingFlow.actions) : false);
         } catch (error) {
-            console.warn('Error checking flow completion:', error);
             setIsFlowComplete(false);
         }
-
-        console.log('✅ Loaded existing flow successfully');
     };
 
-    // Handler for creating a new flow (reset everything)
+    // Handler for creating a new flow
     const handleCreateNewFlow = () => {
-        // Reset all states to initial values
         setIsFlowCreated(false);
         setConversationFlow(null);
         setContextStack([]);
@@ -349,8 +315,6 @@ export const useFlowBuilderState = () => {
         setSelectedActionOption(null);
         setIsFlowComplete(false);
         setShowSideBar(false);
-
-        console.log('🔄 Reset all states for new flow creation');
     };
 
     // -- DERIVED STATE & SELECTORS --

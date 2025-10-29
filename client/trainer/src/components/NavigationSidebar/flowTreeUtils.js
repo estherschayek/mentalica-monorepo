@@ -6,7 +6,6 @@ export const buildNavigationTree = (actions, parentPath = []) => {
 
     return actions.map(action => {
         if (!action || !action.id || !action.type) {
-            console.warn('Invalid action encountered:', action);
             return null;
         }
         const node = {

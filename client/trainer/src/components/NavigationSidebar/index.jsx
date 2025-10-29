@@ -9,10 +9,8 @@ const NavigationSidebar = ({ conversationFlow, onNavigate, currentContextStack =
 
     let navigationTree = [];
     try {
-        // Transform the raw flow data into a simple tree structure for rendering
         navigationTree = buildNavigationTree(conversationFlow?.actions || []);
     } catch (error) {
-        console.warn('Error building navigation tree:', error);
         navigationTree = [];
     }
 
