@@ -29,6 +29,10 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
         age: ''
     });
 
+    const [searchResults, setSearchResults] = useState([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
+
     const [selectedMainTopic, setSelectedMainTopic] = useState('');
     const [selectedSearchMainTopic, setSelectedSearchMainTopic] = useState('');
     
@@ -218,6 +222,47 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
         }
     };
 
+    const handleSearchConversation = async () => {
+        // Perform server search using flowService.searchConversations
+        setIsSearching(true);
+        setHasSearched(false);
+        try {
+            const params = {
+                searchTerm: searchFormData.searchTerm,
+                mainTopic: searchFormData.mainTopic,
+                subTopic: searchFormData.subTopic,
+                gender: searchFormData.gender,
+                age: searchFormData.age,
+                page: 1,
+                limit: 50
+            };
+            const result = await flowService.searchConversations(params);
+            // server returns { data: conversations, page, limit } per backend change
+            const data = result?.data || result || [];
+            setSearchResults(Array.isArray(data) ? data : (data.data || data));
+            setHasSearched(true);
+        } catch (err) {
+            console.error('Search failed:', err);
+            alert(t('searchError') + ': ' + (err.message || ''));
+            setSearchResults([]);
+            setHasSearched(true);
+        } finally {
+            setIsSearching(false);
+        }
+    };
+
+    const handleSelectConversation = (conversation) => {
+        // Fill the create form with selected conversation's basic metadata
+        setFormData(prev => ({
+            ...prev,
+            conversationName: conversation.topic || prev.conversationName,
+            mainTopic: conversation.topic || prev.mainTopic,
+            subTopic: conversation.subtopic || prev.subTopic
+        }));
+        // Optionally close the search dropdown
+        setDropdownState(prev => ({ ...prev, searchConversations: false }));
+    };
+
     const handleResetSearchFilter = () => {
         // TODO: Reset search filter fields and optionally clear search results
         setSearchFormData({
@@ -228,11 +273,6 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
             age: ''
         });
         setSelectedSearchMainTopic('');
-    };
-
-    const handleSearchConversation = () => {
-        // TODO: Send search request to the server (GET or POST)
-        // TODO: Implement search functionality
     };
 
     const handleSubmit = async (e) => {
@@ -482,6 +522,27 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                             {t('searchConversationButton')}
                         </Button>
                     </div>
+                    {hasSearched && (
+                        <div className={styles.searchResults}>
+                            {isSearching ? (
+                                <div>{t('searching') || 'מחפש...'}</div>
+                            ) : searchResults.length === 0 ? (
+                                <div>{t('noResults') || 'לא נמצאו תוצאות'}</div>
+                            ) : (
+                                <div className={styles.resultsList}>
+                                    {searchResults.map((conv) => (
+                                        <div key={conv._id || conv.id} className={styles.resultItem}>
+                                            <div className={styles.resultTitle}>{conv.topic} {conv.subtopic ? ` - ${conv.subtopic}` : ''}</div>
+                                            {conv.content && <div className={styles.resultSnippet}>{conv.content.substring(0, 200)}{conv.content.length > 200 ? '...' : ''}</div>}
+                                            <div style={{ marginTop: 8 }}>
+                                                <Button onClick={() => handleSelectConversation(conv)} variant="outline">{t('select') || 'בחר'}</Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </DropDown>
             </form>
         </div>

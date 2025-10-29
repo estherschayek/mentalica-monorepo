@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node trainer/app.js",
     "dev": "node app.js",
-    "server": "node app.js"
+    "server": "node app.js",
+    "dev:memdb": "node scripts/dev-with-memory-db.js"
   },
   "keywords": [],
   "author": "",
@@ -28,5 +29,8 @@
     "openai": "^5.8.2",
     "uuid": "^13.0.0",
     "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.2.3"
   }
 }

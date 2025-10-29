@@ -61,6 +61,7 @@ const FlowBuilder = () => {
     // -- RENDER --
     return (
         <div className={styles.container}>
+            <h2>{t('flowBuilder')}</h2>
             {/* If there is no active conversation, show the creation form */}
             {!isFlowCreated ? (
                 <AddNewFlow 
