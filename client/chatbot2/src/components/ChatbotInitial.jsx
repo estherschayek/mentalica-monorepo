@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Swal from 'sweetalert2';
+import AssistantBubble from './AssistantBubble';
+import TopicItem from './ChatTopics/TopicItem';
 
 /**
  * ChatbotInitial Component
@@ -422,10 +424,15 @@ const ChatbotInitial = ({ onComplete }) => {
 
         {/* Topic Selection Step */}
         {currentStep === 'topic' && (
-          <div className="step-content">
-            <div className="chatbot-avatar">💭</div>
-            <h2>מה סוג המצוקה שלך?</h2>
-            <p className="subtitle">בחר/י את הנושא שהכי מדבר אליך</p>
+          <div className="step-content topic-selection">
+            <AssistantBubble 
+              message="שלום! אני כאן כדי לעזור לך"
+              className="assistant-bubble-topics"
+            />
+            
+            <div className="topic-title">
+              <h2>בחר/י נושא לשיחה</h2>
+            </div>
             
             {loadingTopics ? (
               <div className="loading-container">
@@ -433,16 +440,14 @@ const ChatbotInitial = ({ onComplete }) => {
                 <p>טוען נושאים...</p>
               </div>
             ) : topics.length > 0 ? (
-              <div className="topic-grid">
+              <div className="topic-items">
                 {topics.map((topic) => (
-                  <button
+                  <TopicItem
                     key={topic.id}
-                    className={`topic-btn ${selectedTopic === topic.code ? 'selected' : ''}`}
+                    topic={topic.label}
                     onClick={() => handleTopicSelection(topic.code)}
                     disabled={isLoading}
-                  >
-                    {topic.label}
-                  </button>
+                  />
                 ))}
               </div>
             ) : (
