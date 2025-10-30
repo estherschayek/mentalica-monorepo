@@ -1,7 +1,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 
-async function connectToDB() {
+const connectToDB= async() => {
   try {
 
     console.log('MONGODB_URI from env:', !!process.env.MONGODB_URI);//LEAVE log for DEV
@@ -39,4 +39,4 @@ async function connectToDB() {
   }
 }
 
-connectToDB();
+module.exports = {mongoose , connectToDB};

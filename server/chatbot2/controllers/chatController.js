@@ -7,7 +7,7 @@ const emailService = require("../services/emailService");
 const therapistService = require("../services/therapistService");
 const conversationService = require("../services/conversationService");
 const aiService = require("../services/aiService");
-
+const mongoose = require("mongoose");
 /**
  * Send OTP code to user's email
  * POST /api/chat/send-otp
@@ -30,6 +30,8 @@ exports.sendOTP = async (req, res) => {
     }
 
     console.log("Checking if user exists in DB...");
+    console.log('Mongoose connection ready state:', mongoose.connection.readyState);
+
     // Check if user exists (must be registered as patient)
     const userExists = await User.findOne({ 
       email: email.toLowerCase(), 
@@ -101,81 +103,6 @@ exports.sendOTP = async (req, res) => {
   }
 };
 
-// exports.sendOTP = async (req, res) => {
-//   try {
-//     const { email } = req.body;
-
-//     if (!email) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Email is required",
-//       });
-//     }
-    
-
-//     // Check if user exists (must be registered as patient)
-//     const userExists = await User.findOne({ 
-//       email: email.toLowerCase(), 
-//       role: "patient" 
-//     });
-// console.log("userExists:", userExists);
-//     if (!userExists) {
-//       return res.json({
-//         success: true,
-//         requiresRegistration: true,
-//         message: "User not found. Registration required.",
-//       });
-//     }
-//     else{
-
-//     // Generate 6-digit OTP code
-//     const code = Math.floor(500000 + Math.random() * 900000).toString();
-    
-//     // Set expiration time (10 minutes)
-//     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-//     // Save or update OTP in database
-//     await OtpCode.findOneAndUpdate(
-//       { email: email.toLowerCase() },
-//       { 
-//         email: email.toLowerCase(), 
-//         code, 
-//         expiresAt 
-//       },
-//       { upsert: true, new: true }
-//     );
-
-//     // Send email with OTP code
-//     await sendMail(
-//       email,
-//       "קוד אימות - Mentalica",
-//       {
-//         title: "קוד האימות שלך",
-//         fullName: "",
-//         message1: "שלום! ברוך הבא ל-Mentalica.",
-//         message2: "הקוד שלך תקף ל-10 דקות:",
-//         code: code,
-//         buttonText: null,
-//         buttonLink: null,
-//       }
-//     );
-
-//     return res.json({
-//       success: true,
-//       message: "OTP code sent to email",
-//     });
-//     }
-
-
-//   } catch (error) {
-//     console.error("Error sending OTP:", error);
-//     return res.status(500).json({
-//       success: false,
-//       message: "Error sending OTP code",
-//       error: error.message,
-//     });
-//   }
-// };
 
 /**
  * Register new user
@@ -676,15 +603,16 @@ exports.endConversation = async (req, res) => {
 exports.getTopics = async (req, res) => {
   try {
     // Fetch needs from the Need model
-    const NeedService = require("../../commonServer/services/NeedService");
-    const needs = await NeedService.getAllNeeds();
+    const EmotionService = require("../../commonServer/services/EmotionService");
+    const emotions = await EmotionService.getAllEmotions();
 
+    console.log("Fetched emotions:", emotions);
     // Map needs to topics format
-    const topics = needs.map(need => ({
-      id: need.code,
-      label: need.nameHeb,
-      labelEng: need.nameEng,
-      code: need.code,
+    const topics = emotions.map(e=> ({
+      id: e._id,
+      label: e.nameHeb,
+      labelEng: e.nameEng,
+      code: e.code,
     }));
 
     return res.json({
