@@ -10,16 +10,16 @@ function validateRequest(queryParams) {
   
   if (!identity) {
     errors.push('Identity is required');
-  } else if (identity.length < 2) {
-    errors.push('Identity must be at least 2 characters');
+  } else if (identity.length < 1) {
+    errors.push('Identity must be at least 1 characters');
   } else if (identity.length > 50) {
     errors.push('Identity cannot exceed 50 characters');
   }
   
   if (!room) {
     errors.push('Room name is required');
-  } else if (room.length < 2) {
-    errors.push('Room name must be at least 2 characters');
+  } else if (room.length < 1) {
+    errors.push('Room name must be at least 1 characters');
   } else if (room.length > 50) {
     errors.push('Room name cannot exceed 50 characters');
   }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import EmojiPicker from 'emoji-picker-react';
 import Controls from '../components/Controls';
 import EmojiFloatContainer from '../components/EmojiFloatContainer';
@@ -10,9 +10,13 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import { useRoom } from '../hooks/useRoom';
 import { useChat } from '../hooks/useChat';
 import { useEmoji } from '../hooks/useEmoji';
+import ScreenShareView from '../components/ScreenShareView';
 
 export default function JoinRoom() {
-  const [roomName, setRoomName] = useState('');
+  const [roomName, setRoomName] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('room') || '';
+  });
   const [identity, setIdentity] = useState('');
   const [videoEnabled, setVideoEnabled] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
@@ -20,8 +24,8 @@ export default function JoinRoom() {
   const [chatOpen, setChatOpen] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [screenSharingParticipant, setScreenSharingParticipant] = useState(null);
 
-  // שימוש בהוקים המותאמים אישית
   const {
     room,
     participants,
@@ -42,7 +46,77 @@ export default function JoinRoom() {
   const { messages, sendMessage } = useChat(room, identity, dataTrackRef);
   const { flyingEmojis, sendEmoji } = useEmoji(room, dataTrackRef);
 
-  // פונקציות עטיפה לעדכון המצב המקומי
+  useEffect(() => {
+    if (!room) return;
+
+    console.log('👂 מוסיף מאזינים ל-local tracks');
+
+    function setupLocalTrackListeners() {
+      let videoEnabled = true;
+      let audioEnabled = true;
+
+      room.localParticipant.videoTracks.forEach(publication => {
+        const track = publication.track;
+        if (track && track.name !== 'screen') {
+          track.on('enabled', () => {
+            console.log('✅ מצלמה הופעלה (event)');
+            setVideoEnabled(true);
+          });
+
+          track.on('disabled', () => {
+            console.log('❌ מצלמה כובתה (event)');
+            setVideoEnabled(false);
+          });
+
+          videoEnabled = track.isEnabled;
+        }
+      });
+
+      room.localParticipant.audioTracks.forEach(publication => {
+        const track = publication.track;
+        if (track) {
+          track.on('enabled', () => {
+            console.log('✅ מיקרופון הופעל (event)');
+            setAudioEnabled(true);
+          });
+
+          track.on('disabled', () => {
+            console.log('❌ מיקרופון כובה (event)');
+            setAudioEnabled(false);
+          });
+
+          audioEnabled = track.isEnabled;
+        }
+      });
+
+      // ✅ עדכון state רק פעם אחת בסוף - למנוע re-render מיותר
+      setVideoEnabled(videoEnabled);
+      setAudioEnabled(audioEnabled);
+    }
+
+    setupLocalTrackListeners();
+
+    return () => {
+      console.log('🧹 מסיר מאזינים מ-local tracks');
+      
+      room.localParticipant.videoTracks.forEach(publication => {
+        const track = publication.track;
+        if (track && track.name !== 'screen') {
+          track.removeAllListeners('enabled');
+          track.removeAllListeners('disabled');
+        }
+      });
+
+      room.localParticipant.audioTracks.forEach(publication => {
+        const track = publication.track;
+        if (track) {
+          track.removeAllListeners('enabled');
+          track.removeAllListeners('disabled');
+        }
+      });
+    };
+  }, [room]);
+
   async function handleJoin() {
     const success = await joinRoom(roomName, identity);
     console.log('Join room success:', success);
@@ -60,20 +134,17 @@ export default function JoinRoom() {
   }
 
   function handleToggleVideo() {
-    const newState = toggleVideoBase();
-    setVideoEnabled(newState);
+    toggleVideoBase();
   }
 
   function handleToggleAudio() {
-    const newState = toggleAudioBase();
-    setAudioEnabled(newState);
+    toggleAudioBase();
   }
 
   async function handleStartScreenShare() {
     const success = await startScreenShareBase();
     if (success) {
       setScreenSharing(true);
-      // הוספת מאזין לעצירה אוטומטית
       if (screenTrackRef.current) {
         screenTrackRef.current.mediaStreamTrack.onended = handleStopScreenShare;
       }
@@ -92,14 +163,14 @@ export default function JoinRoom() {
 
   return (
     <div className={`room-container ${chatOpen ? 'chat-open' : ''}`}>
-      
-      {/* הודעת שגיאה */}
       <ErrorMessage 
         text={error} 
-        onClose={() => setError('')} 
+        onClose={() => setError('')}
+        type={error.includes('⚠️') ? 'warning' : 'error'}  
+        autoClose={true}      
+        duration={5000}       
       />
-      
-      {/* ספינר טעינה */}
+
       {isConnecting && <LoadingSpinner text="מתחבר לחדר..." />}
 
       {!room ? (
@@ -114,7 +185,7 @@ export default function JoinRoom() {
           <input 
             value={identity} 
             onChange={e => setIdentity(e.target.value)}
-            placeholder="השם שלך"
+            placeholder="שם שלך"
             disabled={isConnecting}
             onKeyDown={e => e.key === 'Enter' && !isConnecting && handleJoin()}
           />
@@ -131,6 +202,59 @@ export default function JoinRoom() {
         </div>
       ) : (
         <>
+          {screenSharingParticipant && (
+            <div style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              zIndex: 1000,
+              background: 'rgba(0,0,0,0.95)',
+              padding: '20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <ScreenShareView 
+                participant={screenSharingParticipant}
+              />
+              
+              <button
+                onClick={() => {
+                  const isLocalSharing = screenSharingParticipant?.sid === room?.localParticipant?.sid;
+                  
+                  if (isLocalSharing) {
+                    handleStopScreenShare();
+                  }
+                  
+                  setScreenSharingParticipant(null);
+                }}
+                style={{
+                  position: 'absolute',
+                  top: '20px',
+                  right: '20px',
+                  background: 'rgba(255, 65, 108, 0.9)',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: '50px',
+                  height: '50px',
+                  fontSize: '24px',
+                  cursor: 'pointer',
+                  zIndex: 1001,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                  transition: 'all 0.3s ease'
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           <div className="video-area">
             <div className="participants-container">
               {participants.length === 1 ? (

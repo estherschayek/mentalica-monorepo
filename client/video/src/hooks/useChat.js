@@ -9,13 +9,13 @@ export function useChat(room, identity, dataTrackRef) {
       return [];
     }
   });
-  useEffect(() => {
-  if (!room) {
-    setMessages([]);
-    sessionStorage.removeItem('chatMessages');
-  }
-}, [room]);
 
+  useEffect(() => {
+    if (!room) {
+      setMessages([]);
+      sessionStorage.removeItem('chatMessages');
+    }
+  }, [room]);
 
   // שמירת הודעות ב-sessionStorage בכל שינוי
   useEffect(() => {
@@ -30,10 +30,11 @@ export function useChat(room, identity, dataTrackRef) {
       try {
         const msg = JSON.parse(data);
         if (msg.type === 'chat') {
+          console.log('📬 קיבלתי הודעת צ\'אט:', msg.text, 'מ-', msg.from);
           setMessages(prev => [...prev, { 
             from: msg.from || 'משתתף', 
             text: msg.text,
-            timestamp: Date.now()
+            timestamp: msg.timestamp || Date.now()
           }]);
         }
       } catch (e) {
@@ -41,10 +42,27 @@ export function useChat(room, identity, dataTrackRef) {
       }
     }
 
+    // 🆕 פונקציה שמטפלת ב-track חדש שנרשם
+    function handleTrackSubscribed(track, publication, participant) {
+      const participantName = participant?.identity || 'משתתף';
+      console.log('🎧 Track subscribed:', track.kind, 'מ-', participantName);
+      if (track.kind === 'data') {
+        console.log('✅ מוסיף מאזין להודעות data');
+        track.on('message', handleDataMessage);
+      }
+    }
+
     // הוספת מאזינים לכל המשתתפים הקיימים
     room.participants.forEach(p => {
+      console.log('👤 מוסיף מאזינים למשתתף:', p.identity);
+      
+      // מאזין ל-tracks חדשים
+      p.on('trackSubscribed', handleTrackSubscribed);
+      
+      // מאזין ל-tracks קיימים
       p.dataTracks.forEach(pub => {
         if (pub.track) {
+          console.log('📡 מצאתי DataTrack קיים, מוסיף מאזין');
           pub.track.on('message', handleDataMessage);
         }
       });
@@ -52,8 +70,13 @@ export function useChat(room, identity, dataTrackRef) {
 
     // מאזין למשתתפים חדשים
     function handleParticipantConnected(participant) {
+      console.log('🆕 משתתף חדש התחבר:', participant.identity);
+      
+      participant.on('trackSubscribed', handleTrackSubscribed);
+      
       participant.dataTracks.forEach(pub => {
         if (pub.track) {
+          console.log('📡 DataTrack של משתתף חדש, מוסיף מאזין');
           pub.track.on('message', handleDataMessage);
         }
       });
@@ -64,6 +87,8 @@ export function useChat(room, identity, dataTrackRef) {
     // ניקוי מאזינים בעת סגירה
     return () => {
       room.participants.forEach(p => {
+        p.off('trackSubscribed', handleTrackSubscribed);
+        
         p.dataTracks.forEach(pub => {
           if (pub.track) {
             pub.track.off('message', handleDataMessage);
@@ -86,6 +111,8 @@ export function useChat(room, identity, dataTrackRef) {
       };
       
       dataTrackRef.current.send(JSON.stringify(payload));
+      
+      // הוסף את ההודעה גם למסך שלך
       setMessages(prev => [...prev, { 
         from: payload.from, 
         text: payload.text,

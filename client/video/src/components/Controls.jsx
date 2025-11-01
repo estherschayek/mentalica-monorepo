@@ -32,14 +32,20 @@ export default function Controls({
     }
   }
 
-  async function handleScreenShare() {
-    if (screenSharing) {
-      await stopScreenShare();
-    } else {
-      await startScreenShare();
-    }
+ async function handleScreenShare() {
+  console.log('🖱️ לחצת על כפתור שיתוף מסך');
+  console.log('📊 screenSharing state:', screenSharing);
+  
+  if (screenSharing) {
+    console.log('🛑 מנסה להפסיק שיתוף מסך...');
+    await stopScreenShare();
+    console.log('✅ הפסקת שיתוף מסך הושלמה');
+  } else {
+    console.log('▶️ מנסה להתחיל שיתוף מסך...');
+    await startScreenShare();
+    console.log('✅ התחלת שיתוף מסך הושלמה');
   }
-
+}
   return (
     <div className="controls">
       <button 
