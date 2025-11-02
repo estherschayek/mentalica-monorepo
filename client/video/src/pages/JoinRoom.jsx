@@ -45,6 +45,76 @@ export default function JoinRoom() {
 
   const { messages, sendMessage } = useChat(room, identity, dataTrackRef);
   const { flyingEmojis, sendEmoji } = useEmoji(room, dataTrackRef);
+  // האזנה לשיתוף מסך
+// 🖥️ האזנה לשיתוף מסך
+useEffect(() => {
+  if (!room) return;
+
+  console.log('🖥️ מאזין לשיתוף מסך ממשתתפים...');
+
+  // ✅ בדיקת tracks קיימים של משתתפים רחוקים
+  room.participants.forEach(participant => {
+    participant.videoTracks.forEach(publication => {
+      if (publication.track && publication.track.name === 'screen') {
+        console.log('📺 מצאתי screen track קיים מ-', participant.identity);
+        setScreenSharingParticipant(participant);
+      }
+    });
+
+    // ✅ מאזינים ל-tracks חדשים
+    participant.on('trackSubscribed', (track) => {
+      console.log('🎧 Track חדש:', track.kind, track.name);
+      if (track.kind === 'video' && track.name === 'screen') {
+        console.log('📺 משתתף מתחיל לשתף מסך:', participant.identity);
+        setScreenSharingParticipant(participant);
+      }
+    });
+
+    participant.on('trackUnsubscribed', (track) => {
+      console.log('🚫 Track הוסר:', track.kind, track.name);
+      if (track.kind === 'video' && track.name === 'screen') {
+        setScreenSharingParticipant(prev => {
+          if (prev?.sid === participant.sid) return null;
+          return prev;
+        });
+      }
+    });
+  });
+
+  // ✅ בדיקה אם המשתמש המקומי משתף
+  room.localParticipant.videoTracks.forEach(publication => {
+    if (publication.track && publication.track.name === 'screen') {
+      console.log('✅ אני משתף/ת מסך');
+      setScreenSharingParticipant(room.localParticipant);
+      setScreenSharing(true);
+    }
+  });
+
+  // ✅ מאזין למשתתפים חדשים
+  room.on('participantConnected', (participant) => {
+    console.log('🆕 משתתף חדש:', participant.identity);
+    
+    participant.on('trackSubscribed', (track) => {
+      if (track.kind === 'video' && track.name === 'screen') {
+        console.log('📺 המשתתף החדש משתף מסך');
+        setScreenSharingParticipant(participant);
+      }
+    });
+
+    participant.on('trackUnsubscribed', (track) => {
+      if (track.kind === 'video' && track.name === 'screen') {
+        setScreenSharingParticipant(prev => {
+          if (prev?.sid === participant.sid) return null;
+          return prev;
+        });
+      }
+    });
+  });
+
+  return () => {
+    console.log('🧹 ניקוי מאזיני שיתוף מסך');
+  };
+}, [room, participants]);
 
   useEffect(() => {
     if (!room) return;
@@ -132,6 +202,13 @@ export default function JoinRoom() {
     setShowEmojiPicker(false);
     setParticipantsOpen(false);
   }
+  useEffect(() => {
+  if (screenSharingParticipant) {
+    console.log('📺 מציג שיתוף מסך');
+  } else {
+    console.log('📹 חזרה לתצוגה רגילה');
+  }
+}, [screenSharingParticipant]);
 
   function handleToggleVideo() {
     toggleVideoBase();
@@ -141,20 +218,25 @@ export default function JoinRoom() {
     toggleAudioBase();
   }
 
-  async function handleStartScreenShare() {
-    const success = await startScreenShareBase();
-    if (success) {
-      setScreenSharing(true);
-      if (screenTrackRef.current) {
-        screenTrackRef.current.mediaStreamTrack.onended = handleStopScreenShare;
-      }
+ async function handleStartScreenShare() {
+  const success = await startScreenShareBase();
+  if (success) {
+    setScreenSharing(true);
+    setScreenSharingParticipant(room.localParticipant);  // השורה החשובה!
+    if (screenTrackRef.current) {
+      screenTrackRef.current.mediaStreamTrack.onended = handleStopScreenShare;
     }
   }
+}
 
-  async function handleStopScreenShare() {
-    await stopScreenShareBase();
-    setScreenSharing(false);
-  }
+async function handleStopScreenShare() {
+  await stopScreenShareBase();
+  setScreenSharing(false);
+  setScreenSharingParticipant(prev => {
+    if (prev?.sid === room?.localParticipant?.sid) return null;
+    return prev;
+  });
+}
 
   function handleEmojiClick(emoji) {
     sendEmoji(emoji);
@@ -220,38 +302,40 @@ export default function JoinRoom() {
                 participant={screenSharingParticipant}
               />
               
-              <button
-                onClick={() => {
-                  const isLocalSharing = screenSharingParticipant?.sid === room?.localParticipant?.sid;
-                  
-                  if (isLocalSharing) {
-                    handleStopScreenShare();
-                  }
-                  
-                  setScreenSharingParticipant(null);
-                }}
-                style={{
-                  position: 'absolute',
-                  top: '20px',
-                  right: '20px',
-                  background: 'rgba(255, 65, 108, 0.9)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '50px',
-                  height: '50px',
-                  fontSize: '24px',
-                  cursor: 'pointer',
-                  zIndex: 1001,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                  transition: 'all 0.3s ease'
-                }}
-              >
-                ✕
-              </button>
+             <button
+  onClick={() => {
+    const isLocalSharing = screenSharingParticipant?.sid === room?.localParticipant?.sid;
+    
+    if (isLocalSharing) {
+      // רק אם אני משתף - עוצר את השיתוף
+      handleStopScreenShare();
+    } else {
+      // אם מישהו אחר משתף - רק סוגר את התצוגה
+      setScreenSharingParticipant(null);
+    }
+  }}
+  style={{
+    position: 'absolute',
+    top: '20px',
+    right: '20px',
+    background: 'rgba(255, 65, 108, 0.9)',
+    color: 'white',
+    border: 'none',
+    borderRadius: '50%',
+    width: '50px',
+    height: '50px',
+    fontSize: '24px',
+    cursor: 'pointer',
+    zIndex: 1001,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+    transition: 'all 0.3s ease'
+  }}
+>
+  ✕
+</button>
             </div>
           )}
 

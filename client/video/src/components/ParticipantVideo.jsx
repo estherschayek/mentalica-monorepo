@@ -158,13 +158,16 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       }
     }
 
-    function handleTrackUnsubscribed(track) {
-      if (track.kind === 'video') {
-        console.log('📤 Track הוסר:', track.name);
-        detachCurrentTrack();
-        setHasVideo(false);
-      }
-    }
+   function handleTrackUnsubscribed(track) {
+  if (track.kind === 'video' && track.name === 'screen') {
+    console.log('📤 Screen track הוסר');
+    // רק screen tracks - לא עושים כלום, זה לא השייך לפה
+  } else if (track.kind === 'video') {
+    console.log('📤 Video track רגיל הוסר');
+    detachCurrentTrack();
+    setHasVideo(false);
+  }
+}
 
     processExistingTracks();
 

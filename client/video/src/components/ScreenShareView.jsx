@@ -2,127 +2,113 @@ import React, { useRef, useEffect, useState } from 'react';
 
 export default function ScreenShareView({ participant }) {
   const screenRef = useRef(); 
-  const [hasScreen, setHasScreen] = useState(false); 
-  const [screenTrack, setScreenTrack] = useState(null); 
+  const [hasScreen, setHasScreen] = useState(false);
 
   useEffect(() => {
-    if (!participant) return;
-
-    console.log('🖥️ ScreenShareView: מחפש screen track עבור:', participant.identity);
-
-    function findAndAttachScreenTrack() {
-      participant.videoTracks.forEach(publication => {
-        const track = publication.track;
-        
-        if (track && (track.name === 'screen' || publication.trackName.includes('screen'))) {
-          console.log('✅ מצאתי screen track!', track.name);
-          
-          const element = track.attach(); 
-          
-          element.style.background = '#000'; 
-          
-          if (screenRef.current) {
-            screenRef.current.appendChild(element);
-            setHasScreen(true);
-            setScreenTrack(track);
-          }
-        }
-      });
+    if (!participant || !screenRef.current) {
+      console.log('⚠️ participant או ref לא מוכנים');
+      return;
     }
 
-    findAndAttachScreenTrack();
+    console.log('🖥️ ScreenShareView רץ, participant:', participant.identity);
 
-    function handleTrackSubscribed(track, publication, participant) {
-      console.log('🎧 Track חדש:', track.kind, track.name);
+    let screenTrack = null;
+    let videoElement = null;
+
+    // חיפוש screen track
+    participant.videoTracks.forEach(publication => {
+      if (publication.track && publication.track.name === 'screen') {
+        screenTrack = publication.track;
+        console.log('✅ מצאתי screen track!');
+      }
+    });
+
+    if (screenTrack) {
+      console.log('🔗 מצרף את ה-track ל-DOM...');
       
-      if (track.kind === 'video' && track.name === 'screen') {
-        console.log('✅ screen track חדש התווסף!');
-        findAndAttachScreenTrack();
-      }
+      videoElement = screenTrack.attach();
+      
+      videoElement.style.width = '100%';
+      videoElement.style.height = '100%';
+      videoElement.style.objectFit = 'contain';
+      videoElement.style.background = '#000';
+      videoElement.setAttribute('autoplay', '');
+      videoElement.setAttribute('playsinline', '');
+      
+      screenRef.current.appendChild(videoElement);
+      console.log('✅ הוסף ל-DOM!');
+      
+      setHasScreen(true);
+      
+      videoElement.play().catch(e => console.log('Play:', e.name));
+    } else {
+      console.log('❌ לא מצאתי screen track');
     }
-
-    function handleTrackUnsubscribed(track, publication, participant) {
-      if (track.kind === 'video' && track.name === 'screen') {
-        console.log('❌ screen track הוסר');
-        
-        if (screenRef.current) {
-          screenRef.current.innerHTML = '';
-        }
-        setHasScreen(false);
-        setScreenTrack(null);
-      }
-    }
-
-    participant.on('trackSubscribed', handleTrackSubscribed);
-    participant.on('trackUnsubscribed', handleTrackUnsubscribed);
 
     return () => {
-      participant.off('trackSubscribed', handleTrackSubscribed);
-      participant.off('trackUnsubscribed', handleTrackUnsubscribed);
-      
-      if (screenTrack && screenRef.current) {
-        const elements = screenRef.current.querySelectorAll('video');
-        elements.forEach(el => {
-          screenTrack.detach(el);
-          el.remove();
-        });
+      console.log('🧹 ניקוי');
+      if (videoElement && screenRef.current) {
+        if (videoElement.parentNode === screenRef.current) {
+          screenRef.current.removeChild(videoElement);
+        }
+        if (screenTrack) {
+          screenTrack.detach(videoElement);
+        }
       }
     };
   }, [participant]);
-
-  if (!hasScreen) {
-    return (
-      <div style={{
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        color: 'white',
-        fontSize: '18px',
-        borderRadius: '20px'
-      }}>
-        🖥️ ממתין לשיתוף מסך...
-      </div>
-    );
-  }
 
   return (
     <div style={{
       position: 'relative',
       width: '100%',
       height: '100%',
-      background: '#000',
+      background: hasScreen ? '#000' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
       borderRadius: '20px',
       overflow: 'hidden',
-      border: '2px solid #4facfe'
+      border: '3px solid #4facfe'
     }}>
-      {/* התוכן המשותף */}
+      {!hasScreen && (
+        <div style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'white',
+          fontSize: '24px',
+          gap: '20px'
+        }}>
+          <div style={{ fontSize: '64px' }}>🖥️</div>
+          <div>ממתין לשיתוף מסך...</div>
+          <div style={{ fontSize: '14px', opacity: 0.7 }}>{participant?.identity}</div>
+        </div>
+      )}
+
       <div ref={screenRef} style={{
         width: '100%',
-        height: '100%'
+        height: '100%',
+        display: hasScreen ? 'flex' : 'none',
+        alignItems: 'center',
+        justifyContent: 'center'
       }} />
 
-      {/* כותרת עם שם המשתף */}
-      <div style={{
-        position: 'absolute',
-        top: '10px',
-        left: '10px',
-        background: 'rgba(0, 0, 0, 0.8)',
-        color: 'white',
-        padding: '8px 16px',
-        borderRadius: '20px',
-        fontSize: '14px',
-        fontWeight: '600',
-        backdropFilter: 'blur(10px)',
-        border: '1px solid rgba(255, 255, 255, 0.2)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px'
-      }}>
-        🖥️ {participant.identity} משתף/ת מסך
-      </div>
+      {hasScreen && (
+        <div style={{
+          position: 'absolute',
+          top: '15px',
+          left: '15px',
+          background: 'rgba(0, 0, 0, 0.8)',
+          color: 'white',
+          padding: '10px 20px',
+          borderRadius: '25px',
+          fontSize: '14px',
+          fontWeight: '600'
+        }}>
+          🖥️ {participant?.identity} משתף/ת מסך
+        </div>
+      )}
     </div>
   );
 }
