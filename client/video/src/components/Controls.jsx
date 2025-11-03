@@ -16,7 +16,12 @@ export default function Controls({
   participantsOpen,
   setParticipantsOpen,
   roomName,
-  disabled = false
+  disabled = false,
+  isRecording,
+  startRecording,
+  stopRecording,
+  recordedBlob,
+  downloadRecording
 }) {
 
   function handleCopyInvite() {
@@ -87,6 +92,37 @@ export default function Controls({
       >
         העתק קישור הזמנה
       </button>
+    {!isRecording ? (
+  <button 
+    onClick={startRecording}
+    disabled={disabled}
+    style={{ 
+      opacity: disabled ? 0.5 : 1
+    }}
+  >
+    🔴 התחל הקלטה
+  </button>
+) : (
+  <button 
+    onClick={stopRecording}
+    style={{ 
+      background: 'linear-gradient(135deg, #666 0%, #444 100%)'
+    }}
+  >
+    ⏹️ עצור הקלטה
+  </button>
+)}
+
+{recordedBlob && !isRecording && (
+  <button 
+    onClick={downloadRecording}
+    style={{ 
+      background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'
+    }}
+  >
+    💾 הורד הקלטה
+  </button>
+)}
 
       <button 
         onClick={() => setChatOpen(!chatOpen)}

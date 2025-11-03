@@ -11,6 +11,8 @@ import { useRoom } from '../hooks/useRoom';
 import { useChat } from '../hooks/useChat';
 import { useEmoji } from '../hooks/useEmoji';
 import ScreenShareView from '../components/ScreenShareView';
+import { useGalleryRecording } from '../hooks/useGalleryRecording';
+import RecordingIndicator from '../components/RecordingIndicator';
 
 export default function JoinRoom() {
   const [roomName, setRoomName] = useState(() => {
@@ -45,6 +47,15 @@ export default function JoinRoom() {
 
   const { messages, sendMessage } = useChat(room, identity, dataTrackRef);
   const { flyingEmojis, sendEmoji } = useEmoji(room, dataTrackRef);
+  const {
+  isRecording,
+  recordingTime,
+  recordedBlob,
+  startRecording,
+  stopRecording,
+  downloadRecording,
+  formatTime
+} = useGalleryRecording();
   // האזנה לשיתוף מסך
 // 🖥️ האזנה לשיתוף מסך
 useEffect(() => {
@@ -202,6 +213,16 @@ useEffect(() => {
     setShowEmojiPicker(false);
     setParticipantsOpen(false);
   }
+  async function handleStartRecording() {
+  const success = await startRecording(room, participants);
+  if (!success) {
+    setError('❌ לא ניתן להתחיל הקלטה');
+  }
+}
+
+function handleStopRecording() {
+  stopRecording();
+}
   useEffect(() => {
   if (screenSharingParticipant) {
     console.log('📺 מציג שיתוף מסך');
@@ -254,7 +275,12 @@ async function handleStopScreenShare() {
       />
 
       {isConnecting && <LoadingSpinner text="מתחבר לחדר..." />}
-
+{isRecording && (
+  <RecordingIndicator 
+    recordingTime={recordingTime}
+    formatTime={formatTime}
+  />
+)}
       {!room ? (
         <div className="join-screen">
           <h2>🎥 הצטרפות לחדר וידאו</h2>
@@ -366,23 +392,28 @@ async function handleStopScreenShare() {
               <EmojiFloatContainer flyingEmojis={flyingEmojis} />
             </div>
 
-            <Controls
-              toggleVideo={handleToggleVideo}
-              toggleAudio={handleToggleAudio}
-              startScreenShare={handleStartScreenShare}
-              stopScreenShare={handleStopScreenShare}
-              leaveRoom={handleLeaveRoom}
-              videoEnabled={videoEnabled}
-              audioEnabled={audioEnabled}
-              screenSharing={screenSharing}
-              chatOpen={chatOpen}
-              setChatOpen={setChatOpen}
-              setShowEmojiPicker={setShowEmojiPicker}
-              participantsOpen={participantsOpen}
-              setParticipantsOpen={setParticipantsOpen}
-              roomName={roomName}
-              disabled={!room}
-            />
+           <Controls
+  toggleVideo={handleToggleVideo}
+  toggleAudio={handleToggleAudio}
+  startScreenShare={handleStartScreenShare}
+  stopScreenShare={handleStopScreenShare}
+  leaveRoom={handleLeaveRoom}
+  videoEnabled={videoEnabled}
+  audioEnabled={audioEnabled}
+  screenSharing={screenSharing}
+  chatOpen={chatOpen}
+  setChatOpen={setChatOpen}
+  setShowEmojiPicker={setShowEmojiPicker}
+  participantsOpen={participantsOpen}
+  setParticipantsOpen={setParticipantsOpen}
+  roomName={roomName}
+  disabled={!room}
+  isRecording={isRecording}
+  startRecording={handleStartRecording}
+  stopRecording={handleStopRecording}
+  recordedBlob={recordedBlob}
+  downloadRecording={downloadRecording}
+/>
 
             {participantsOpen && (
               <div className="participants-sidebar">
