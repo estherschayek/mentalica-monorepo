@@ -11,7 +11,6 @@ export function useRoom() {
   const dataTrackRef = useRef(null);
   const screenTrackRef = useRef(null);
   
-  // ✅ תיקון קריטי: שמירת SIDs במקום אובייקטים
   const participantSidsRef = useRef(new Set());
 
   // ✅ פונקציה לעדכון משתתפים - רק אם באמת השתנו

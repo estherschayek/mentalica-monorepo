@@ -4,13 +4,30 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
   const videoRef = useRef();
   const [hasVideo, setHasVideo] = useState(false);
   const attachedTrackRef = useRef(null);
+  const audioElementsRef = useRef([]); // 🆕 הוסף את זה!
 
   useEffect(() => {
     if (!participant) return;
 
     console.log('🎬 ParticipantVideo mount עבור:', participant.identity);
 
+    function attachAudioTrack(track) {
+      console.log('🔊 מצמיד audio track');
+      const audioElement = track.attach();
+      audioElement.setAttribute('autoplay', '');
+      audioElement.setAttribute('playsinline', '');
+      audioElement.muted = isLocal; // 🔇 רק משתמש מקומי מושתק
+      audioElement.play().catch(err => {
+        console.log('Audio autoplay נחסם, ננסה שוב בקליק:', err.name);
+      });
+      document.body.appendChild(audioElement);
+      audioElementsRef.current.push(audioElement);
+      
+      return audioElement;
+    }
+
     function attachVideoTrack(track) {
+      // ... הקוד הקיים נשאר בדיוק אותו דבר
       if (!videoRef.current) {
         console.warn('⚠️ videoRef לא זמין');
         return;
@@ -18,13 +35,11 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
 
       console.log('📹 מצמיד video track:', track.name);
 
-      // ✅ תיקון: ניקוי רק אם יש track *שונה*
       if (attachedTrackRef.current?.track && attachedTrackRef.current.track !== track) {
         console.log('🔄 מחליף track קיים');
         detachCurrentTrack();
       }
 
-      // אם כבר מצורף אותו track - לא עושים כלום
       if (attachedTrackRef.current?.track === track) {
         console.log('ℹ️ Track כבר מצורף, מדלג');
         return;
@@ -35,20 +50,17 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       try {
         const element = track.attach();
         
-        // סטיילינג
         element.style.width = '100%';
         element.style.height = '100%';
         element.style.objectFit = 'cover';
         element.style.borderRadius = '18px';
         element.style.transform = isLocal ? 'scaleX(-1)' : 'none';
 
-        // תכונות וידאו
         element.setAttribute('autoplay', '');
         element.setAttribute('playsinline', '');
         element.setAttribute('webkit-playsinline', '');
         element.muted = isLocal;
 
-        // הפעלת וידאו
         const playPromise = element.play();
         if (playPromise !== undefined) {
           playPromise.catch(err => {
@@ -56,14 +68,11 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
           });
         }
 
-        // ✅ הוספה ל-DOM
         videoRef.current.appendChild(element);
 
-        // Event listeners
         const handleEnabled = () => {
           console.log('✅ Video enabled');
           setHasVideo(true);
-          // ✅ תיקון: הצג את ה-element
           if (element) {
             element.style.display = 'block';
           }
@@ -72,7 +81,6 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
         const handleDisabled = () => {
           console.log('❌ Video disabled');
           setHasVideo(false);
-          // ✅ תיקון: הסתר את ה-element אבל אל תמחק אותו!
           if (element) {
             element.style.display = 'none';
           }
@@ -81,10 +89,8 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
         track.on('enabled', handleEnabled);
         track.on('disabled', handleDisabled);
 
-        // ✅ עדכון display מיידי בהתאם למצב
         element.style.display = track.isEnabled ? 'block' : 'none';
 
-        // שמירת הכל ב-ref
         attachedTrackRef.current = { 
           track, 
           element, 
@@ -98,13 +104,13 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
     }
 
     function detachCurrentTrack() {
+      // ... הקוד הקיים נשאר בדיוק אותו דבר
       if (!attachedTrackRef.current) return;
 
       const { track, element, listeners } = attachedTrackRef.current;
 
       console.log('🧹 מנקה track:', track?.name);
 
-      // הסרת listeners
       if (track && listeners) {
         try {
           track.off('enabled', listeners.handleEnabled);
@@ -114,23 +120,18 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
         }
       }
 
-      // ✅ ניקוי ה-element
       if (element) {
         try {
-          // עצירת playback
           if (typeof element.pause === 'function') {
             element.pause();
           }
           
-          // ניתוק stream
           element.srcObject = null;
           
-          // ✅ ניתוק ה-track מה-element
           if (track) {
             track.detach(element);
           }
           
-          // ✅ הסרה מה-DOM - אבל רק אם הוא עדיין שם!
           if (element.parentNode === videoRef.current) {
             videoRef.current.removeChild(element);
           }
@@ -143,6 +144,15 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
     }
 
     function processExistingTracks() {
+      // 🆕 הוסף את זה!
+      participant.audioTracks.forEach(publication => {
+        if (publication.track) {
+          console.log('🔊 Audio track קיים נמצא');
+          attachAudioTrack(publication.track);
+        }
+      });
+
+      // הקוד הקיים של video
       participant.videoTracks.forEach(publication => {
         if (publication.track && publication.track.name !== 'screen') {
           console.log('✅ Track קיים נמצא:', publication.trackName);
@@ -152,22 +162,28 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
     }
 
     function handleTrackSubscribed(track) {
+      // 🆕 הוסף את זה!
+      if (track.kind === 'audio') {
+        console.log('🎧 Audio track חדש הגיע');
+        attachAudioTrack(track);
+      }
+      
+      // הקוד הקיים של video
       if (track.kind === 'video' && track.name !== 'screen') {
         console.log('📥 Track חדש הגיע:', track.name);
         attachVideoTrack(track);
       }
     }
 
-   function handleTrackUnsubscribed(track) {
-  if (track.kind === 'video' && track.name === 'screen') {
-    console.log('📤 Screen track הוסר');
-    // רק screen tracks - לא עושים כלום, זה לא השייך לפה
-  } else if (track.kind === 'video') {
-    console.log('📤 Video track רגיל הוסר');
-    detachCurrentTrack();
-    setHasVideo(false);
-  }
-}
+    function handleTrackUnsubscribed(track) {
+      if (track.kind === 'video' && track.name === 'screen') {
+        console.log('📤 Screen track הוסר');
+      } else if (track.kind === 'video') {
+        console.log('📤 Video track רגיל הוסר');
+        detachCurrentTrack();
+        setHasVideo(false);
+      }
+    }
 
     processExistingTracks();
 
@@ -181,12 +197,19 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       participant.off('trackUnsubscribed', handleTrackUnsubscribed);
 
       detachCurrentTrack();
+      
+      // 🆕 הוסף את זה!
+      audioElementsRef.current.forEach(el => {
+        el.remove();
+      });
+      audioElementsRef.current = [];
     };
   }, [participant, isLocal]);
 
   const displayName = isLocal ? 'את/ה' : (participant?.identity || 'משתתף');
 
   return (
+    // ... ה-JSX נשאר בדיוק אותו דבר
     <div
       className={`participant-box ${isLocal ? 'local-video' : 'remote-video'} ${isDominant ? 'dominant-speaker' : ''} ${isMain ? 'main-video' : ''}`}
       style={{
@@ -204,7 +227,6 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
         height: '100%',
         position: 'relative'
       }}>
-        {/* ✅ מסך כחול - מוצג רק כשאין וידאו */}
         {!hasVideo && (
           <div style={{
             width: '100%',

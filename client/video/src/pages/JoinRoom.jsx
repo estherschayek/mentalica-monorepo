@@ -267,7 +267,7 @@ async function handleStopScreenShare() {
           <input 
             value={identity} 
             onChange={e => setIdentity(e.target.value)}
-            placeholder="שם שלך"
+            placeholder="מייל "
             disabled={isConnecting}
             onKeyDown={e => e.key === 'Enter' && !isConnecting && handleJoin()}
           />
@@ -423,17 +423,19 @@ async function handleStopScreenShare() {
                     אין הודעות עדיין... התחילו לצ'אטט!
                   </div>
                 ) : (
-                  messages.map((msg, idx) => (
-                    <div 
-                      key={idx}
-                      style={{
-                        background: 'rgba(255, 255, 255, 0.1)',
-                        backdropFilter: 'blur(10px)',
-                        padding: '12px 16px',
-                        borderRadius: '15px',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        animation: 'messageSlideIn 0.3s ease-out',
-                        marginBottom: '8px'
+                 messages.map((msg, idx) => (
+  <div 
+    key={idx}
+    style={{
+      background: msg.isPrivate ? 
+        'linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 152, 0, 0.15) 100%)' :
+        'rgba(255, 255, 255, 0.1)',
+      backdropFilter: 'blur(10px)',
+      padding: '12px 16px',
+      borderRadius: '15px',
+      border: msg.isPrivate ? 
+        '1px solid rgba(255, 193, 7, 0.3)' : 
+        '1px solid rgba(255, 255, 255, 0.1)',
                       }}
                     >
                       <div style={{ 
@@ -442,9 +444,29 @@ async function handleStopScreenShare() {
                         alignItems: 'center',
                         marginBottom: '4px'
                       }}>
-                        <b style={{ color: '#4facfe', fontSize: '13px' }}>
-                          {msg.from}
-                        </b>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+  <b style={{ color: '#4facfe', fontSize: '13px' }}>
+    {msg.from}
+  </b>
+  {msg.isPrivate && (
+    <>
+      <span style={{ fontSize: '10px', color: '#ffc107' }}>→</span>
+      <span style={{ fontSize: '11px', color: '#ffc107', fontWeight: '600' }}>
+        {msg.recipient}
+      </span>
+      <span style={{ 
+        fontSize: '9px', 
+        background: 'rgba(255, 193, 7, 0.2)',
+        color: '#ffc107',
+        padding: '2px 6px',
+        borderRadius: '8px',
+        marginLeft: '4px'
+      }}>
+        🔒 פרטי
+      </span>
+    </>
+  )}
+</div>
                         {msg.timestamp && (
                           <span style={{ 
                             fontSize: '10px', 
@@ -465,10 +487,12 @@ async function handleStopScreenShare() {
                 )}
               </div>
               
-              <ChatInput 
-                sendMessage={sendMessage} 
-                disabled={!room}
-              />
+             <ChatInput 
+  sendMessage={sendMessage} 
+  disabled={!room}
+  participants={participants}
+  myIdentity={identity}
+/>
             </div>
           )}
 
