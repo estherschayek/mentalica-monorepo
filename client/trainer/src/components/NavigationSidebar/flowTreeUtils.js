@@ -5,9 +5,6 @@ export const buildNavigationTree = (actions, parentPath = []) => {
     if (!actions || actions.length === 0) return [];
 
     return actions.map(action => {
-        if (!action || !action.id || !action.type) {
-            return null;
-        }
         const node = {
             id: action.id,
             label: getActionLabel(action),
@@ -16,7 +13,7 @@ export const buildNavigationTree = (actions, parentPath = []) => {
             children: []
         };
 
-        if (action.type === 'choice' && action.content && action.content.options) {
+        if (action.type === 'choice') {
             // For choice actions, we need to create branches for each option
             node.children = action.content.options.map(option => {
                 // Path to navigate to this specific option
@@ -27,11 +24,11 @@ export const buildNavigationTree = (actions, parentPath = []) => {
                 
                 return {
                     id: option.id,
-                    label: `תשובה: ${option.label || 'תשובה ללא שם'}`,
+                    label: `תשובה: ${option.label}`,
                     type: 'option',
                     path: optionPath,
                     children: buildNavigationTree(
-                        (action.branches && action.branches[option.id]) ? action.branches[option.id] : [], 
+                        action.branches[option.id] || [], 
                         optionPath
                     )
                 };
@@ -39,7 +36,7 @@ export const buildNavigationTree = (actions, parentPath = []) => {
         }
 
         return node;
-    }).filter(Boolean); // Remove null values
+    });
 };
 
 // Helper function to get appropriate label for each action type
