@@ -27,6 +27,13 @@ export default function JoinRoom() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
   const [screenSharingParticipant, setScreenSharingParticipant] = useState(null);
+  
+  // 🆕 מצב נראות פס הבקרה
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [userActivity, setUserActivity] = useState(Date.now());
+  
+  // 🆕 מצב תצוגה - דובר ראשי
+  const [pinnedParticipant, setPinnedParticipant] = useState(null);
 
   const {
     room,
@@ -48,89 +55,123 @@ export default function JoinRoom() {
   const { messages, sendMessage } = useChat(room, identity, dataTrackRef);
   const { flyingEmojis, sendEmoji } = useEmoji(room, dataTrackRef);
   const {
-  isRecording,
-  recordingTime,
-  recordedBlob,
-  startRecording,
-  stopRecording,
-  downloadRecording,
-  formatTime
-} = useGalleryRecording();
-  // האזנה לשיתוף מסך
-// 🖥️ האזנה לשיתוף מסך
-useEffect(() => {
-  if (!room) return;
+    isRecording,
+    recordingTime,
+    recordedBlob,
+    startRecording,
+    stopRecording,
+    downloadRecording,
+    formatTime
+  } = useGalleryRecording();
 
-  console.log('🖥️ מאזין לשיתוף מסך ממשתתפים...');
-
-  // ✅ בדיקת tracks קיימים של משתתפים רחוקים
-  room.participants.forEach(participant => {
-    participant.videoTracks.forEach(publication => {
-      if (publication.track && publication.track.name === 'screen') {
-        console.log('📺 מצאתי screen track קיים מ-', participant.identity);
-        setScreenSharingParticipant(participant);
-      }
-    });
-
-    // ✅ מאזינים ל-tracks חדשים
-    participant.on('trackSubscribed', (track) => {
-      console.log('🎧 Track חדש:', track.kind, track.name);
-      if (track.kind === 'video' && track.name === 'screen') {
-        console.log('📺 משתתף מתחיל לשתף מסך:', participant.identity);
-        setScreenSharingParticipant(participant);
-      }
-    });
-
-    participant.on('trackUnsubscribed', (track) => {
-      console.log('🚫 Track הוסר:', track.kind, track.name);
-      if (track.kind === 'video' && track.name === 'screen') {
-        setScreenSharingParticipant(prev => {
-          if (prev?.sid === participant.sid) return null;
-          return prev;
-        });
-      }
-    });
-  });
-
-  // ✅ בדיקה אם המשתמש המקומי משתף
-  room.localParticipant.videoTracks.forEach(publication => {
-    if (publication.track && publication.track.name === 'screen') {
-      console.log('✅ אני משתף/ת מסך');
-      setScreenSharingParticipant(room.localParticipant);
-      setScreenSharing(true);
-    }
-  });
-
-  // ✅ מאזין למשתתפים חדשים
-  room.on('participantConnected', (participant) => {
-    console.log('🆕 משתתף חדש:', participant.identity);
-    
-    participant.on('trackSubscribed', (track) => {
-      if (track.kind === 'video' && track.name === 'screen') {
-        console.log('📺 המשתתף החדש משתף מסך');
-        setScreenSharingParticipant(participant);
-      }
-    });
-
-    participant.on('trackUnsubscribed', (track) => {
-      if (track.kind === 'video' && track.name === 'screen') {
-        setScreenSharingParticipant(prev => {
-          if (prev?.sid === participant.sid) return null;
-          return prev;
-        });
-      }
-    });
-  });
-
-  return () => {
-    console.log('🧹 ניקוי מאזיני שיתוף מסך');
-  };
-}, [room, participants]);
-
+  // 🆕 לוגיקת הסתרה/הצגה של פס הבקרה
   useEffect(() => {
     if (!room) return;
 
-    console.log('👂 מוסיף מאזינים ל-local tracks');
+    let hideTimer;
+
+    function showControls() {
+      setControlsVisible(true);
+      setUserActivity(Date.now());
+      
+      // הסתר אחרי 3 שניות של חוסר פעילות
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        setControlsVisible(false);
+      }, 3000);
+    }
+
+    function handleActivity() {
+      showControls();
+    }
+
+    // הצג בקרה בטעינה ראשונית
+    showControls();
+
+    // האזנה לתנועת עכבר וקליקים
+    window.addEventListener('mousemove', handleActivity);
+    window.addEventListener('click', handleActivity);
+    window.addEventListener('keydown', handleActivity);
+    window.addEventListener('touchstart', handleActivity);
+
+    return () => {
+      clearTimeout(hideTimer);
+      window.removeEventListener('mousemove', handleActivity);
+      window.removeEventListener('click', handleActivity);
+      window.removeEventListener('keydown', handleActivity);
+      window.removeEventListener('touchstart', handleActivity);
+    };
+  }, [room]);
+
+  // 🆕 קביעת דובר ראשי אוטומטית
+  useEffect(() => {
+    if (!room || participants.length === 0) return;
+
+    // אם יש dominant speaker, הצג אותו בגדול
+    if (dominantSpeakerSid && !pinnedParticipant) {
+      const speaker = participants.find(p => p.sid === dominantSpeakerSid);
+      if (speaker && speaker.sid !== room.localParticipant.sid) {
+        setPinnedParticipant(speaker);
+      }
+    }
+  }, [dominantSpeakerSid, participants, room, pinnedParticipant]);
+
+  // האזנה לשיתוף מסך
+  useEffect(() => {
+    if (!room) return;
+
+    room.participants.forEach(participant => {
+      participant.videoTracks.forEach(publication => {
+        if (publication.track && publication.track.name === 'screen') {
+          setScreenSharingParticipant(participant);
+        }
+      });
+
+      participant.on('trackSubscribed', (track) => {
+        if (track.kind === 'video' && track.name === 'screen') {
+          setScreenSharingParticipant(participant);
+        }
+      });
+
+      participant.on('trackUnsubscribed', (track) => {
+        if (track.kind === 'video' && track.name === 'screen') {
+          setScreenSharingParticipant(prev => {
+            if (prev?.sid === participant.sid) return null;
+            return prev;
+          });
+        }
+      });
+    });
+
+    room.localParticipant.videoTracks.forEach(publication => {
+      if (publication.track && publication.track.name === 'screen') {
+        setScreenSharingParticipant(room.localParticipant);
+        setScreenSharing(true);
+      }
+    });
+
+    room.on('participantConnected', (participant) => {
+      participant.on('trackSubscribed', (track) => {
+        if (track.kind === 'video' && track.name === 'screen') {
+          setScreenSharingParticipant(participant);
+        }
+      });
+
+      participant.on('trackUnsubscribed', (track) => {
+        if (track.kind === 'video' && track.name === 'screen') {
+          setScreenSharingParticipant(prev => {
+            if (prev?.sid === participant.sid) return null;
+            return prev;
+          });
+        }
+      });
+    });
+
+    return () => {};
+  }, [room, participants]);
+
+  useEffect(() => {
+    if (!room) return;
 
     function setupLocalTrackListeners() {
       let videoEnabled = true;
@@ -139,16 +180,8 @@ useEffect(() => {
       room.localParticipant.videoTracks.forEach(publication => {
         const track = publication.track;
         if (track && track.name !== 'screen') {
-          track.on('enabled', () => {
-            console.log('✅ מצלמה הופעלה (event)');
-            setVideoEnabled(true);
-          });
-
-          track.on('disabled', () => {
-            console.log('❌ מצלמה כובתה (event)');
-            setVideoEnabled(false);
-          });
-
+          track.on('enabled', () => setVideoEnabled(true));
+          track.on('disabled', () => setVideoEnabled(false));
           videoEnabled = track.isEnabled;
         }
       });
@@ -156,21 +189,12 @@ useEffect(() => {
       room.localParticipant.audioTracks.forEach(publication => {
         const track = publication.track;
         if (track) {
-          track.on('enabled', () => {
-            console.log('✅ מיקרופון הופעל (event)');
-            setAudioEnabled(true);
-          });
-
-          track.on('disabled', () => {
-            console.log('❌ מיקרופון כובה (event)');
-            setAudioEnabled(false);
-          });
-
+          track.on('enabled', () => setAudioEnabled(true));
+          track.on('disabled', () => setAudioEnabled(false));
           audioEnabled = track.isEnabled;
         }
       });
 
-      // ✅ עדכון state רק פעם אחת בסוף - למנוע re-render מיותר
       setVideoEnabled(videoEnabled);
       setAudioEnabled(audioEnabled);
     }
@@ -178,8 +202,6 @@ useEffect(() => {
     setupLocalTrackListeners();
 
     return () => {
-      console.log('🧹 מסיר מאזינים מ-local tracks');
-      
       room.localParticipant.videoTracks.forEach(publication => {
         const track = publication.track;
         if (track && track.name !== 'screen') {
@@ -200,7 +222,6 @@ useEffect(() => {
 
   async function handleJoin() {
     const success = await joinRoom(roomName, identity);
-    console.log('Join room success:', success);
     return success;
   }
 
@@ -212,24 +233,19 @@ useEffect(() => {
     setChatOpen(false);
     setShowEmojiPicker(false);
     setParticipantsOpen(false);
+    setPinnedParticipant(null);
   }
-  async function handleStartRecording() {
-  const success = await startRecording(room, participants);
-  if (!success) {
-    setError('❌ לא ניתן להתחיל הקלטה');
-  }
-}
 
-function handleStopRecording() {
-  stopRecording();
-}
-  useEffect(() => {
-  if (screenSharingParticipant) {
-    console.log('📺 מציג שיתוף מסך');
-  } else {
-    console.log('📹 חזרה לתצוגה רגילה');
+  async function handleStartRecording() {
+    const success = await startRecording(room, participants);
+    if (!success) {
+      setError('❌ לא ניתן להתחיל הקלטה');
+    }
   }
-}, [screenSharingParticipant]);
+
+  function handleStopRecording() {
+    stopRecording();
+  }
 
   function handleToggleVideo() {
     toggleVideoBase();
@@ -239,33 +255,48 @@ function handleStopRecording() {
     toggleAudioBase();
   }
 
- async function handleStartScreenShare() {
-  const success = await startScreenShareBase();
-  if (success) {
-    setScreenSharing(true);
-    setScreenSharingParticipant(room.localParticipant);  // השורה החשובה!
-    if (screenTrackRef.current) {
-      screenTrackRef.current.mediaStreamTrack.onended = handleStopScreenShare;
+  async function handleStartScreenShare() {
+    const success = await startScreenShareBase();
+    if (success) {
+      setScreenSharing(true);
+      setScreenSharingParticipant(room.localParticipant);
+      if (screenTrackRef.current) {
+        screenTrackRef.current.mediaStreamTrack.onended = handleStopScreenShare;
+      }
     }
   }
-}
 
-async function handleStopScreenShare() {
-  await stopScreenShareBase();
-  setScreenSharing(false);
-  setScreenSharingParticipant(prev => {
-    if (prev?.sid === room?.localParticipant?.sid) return null;
-    return prev;
-  });
-}
+  async function handleStopScreenShare() {
+    await stopScreenShareBase();
+    setScreenSharing(false);
+    setScreenSharingParticipant(prev => {
+      if (prev?.sid === room?.localParticipant?.sid) return null;
+      return prev;
+    });
+  }
 
   function handleEmojiClick(emoji) {
     sendEmoji(emoji);
     setShowEmojiPicker(false);
   }
 
+  // 🆕 החלפת משתתף ראשי
+  function handlePinParticipant(participant) {
+    setPinnedParticipant(prevPinned => 
+      prevPinned?.sid === participant.sid ? null : participant
+    );
+  }
+
+  // 🆕 קביעת מי להציג בגדול
+  const mainParticipant = screenSharingParticipant || pinnedParticipant || 
+    (participants.length === 1 ? participants[0] : 
+     participants.find(p => p.sid !== room?.localParticipant?.sid) || participants[0]);
+
+  // 🆕 משתתפים קטנים למעלה (כולם מלבד הראשי)
+  const thumbnailParticipants = participants.filter(p => p.sid !== mainParticipant?.sid);
+
   return (
-    <div className={`room-container ${chatOpen ? 'chat-open' : ''}`}>
+    <div className={`room-container ${chatOpen ? 'chat-open' : ''} ${controlsVisible ? 'controls-visible' : ''}`}>
       <ErrorMessage 
         text={error} 
         onClose={() => setError('')}
@@ -275,12 +306,14 @@ async function handleStopScreenShare() {
       />
 
       {isConnecting && <LoadingSpinner text="מתחבר לחדר..." />}
-{isRecording && (
-  <RecordingIndicator 
-    recordingTime={recordingTime}
-    formatTime={formatTime}
-  />
-)}
+      
+      {isRecording && (
+        <RecordingIndicator 
+          recordingTime={recordingTime}
+          formatTime={formatTime}
+        />
+      )}
+
       {!room ? (
         <div className="join-screen">
           <h2>🎥 הצטרפות לחדר וידאו</h2>
@@ -293,128 +326,101 @@ async function handleStopScreenShare() {
           <input 
             value={identity} 
             onChange={e => setIdentity(e.target.value)}
-            placeholder="מייל "
+            placeholder="מייל"
             disabled={isConnecting}
             onKeyDown={e => e.key === 'Enter' && !isConnecting && handleJoin()}
           />
           <button 
             onClick={handleJoin}
             disabled={isConnecting || !roomName.trim() || !identity.trim()}
-            style={{
-              opacity: (isConnecting || !roomName.trim() || !identity.trim()) ? 0.5 : 1,
-              cursor: (isConnecting || !roomName.trim() || !identity.trim()) ? 'not-allowed' : 'pointer'
-            }}
           >
             {isConnecting ? 'מתחבר...' : 'הצטרף לשיחה'}
           </button>
         </div>
       ) : (
         <>
+          {/* תצוגת שיתוף מסך בגדול */}
           {screenSharingParticipant && (
-            <div style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              zIndex: 1000,
-              background: 'rgba(0,0,0,0.95)',
-              padding: '20px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <ScreenShareView 
-                participant={screenSharingParticipant}
-              />
+            <div className="screen-share-overlay">
+              <ScreenShareView participant={screenSharingParticipant} />
               
-             <button
-  onClick={() => {
-    const isLocalSharing = screenSharingParticipant?.sid === room?.localParticipant?.sid;
-    
-    if (isLocalSharing) {
-      // רק אם אני משתף - עוצר את השיתוף
-      handleStopScreenShare();
-    } else {
-      // אם מישהו אחר משתף - רק סוגר את התצוגה
-      setScreenSharingParticipant(null);
-    }
-  }}
-  style={{
-    position: 'absolute',
-    top: '20px',
-    right: '20px',
-    background: 'rgba(255, 65, 108, 0.9)',
-    color: 'white',
-    border: 'none',
-    borderRadius: '50%',
-    width: '50px',
-    height: '50px',
-    fontSize: '24px',
-    cursor: 'pointer',
-    zIndex: 1001,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-    transition: 'all 0.3s ease'
-  }}
->
-  ✕
-</button>
+              <button
+                className="close-screen-share"
+                onClick={() => {
+                  const isLocalSharing = screenSharingParticipant?.sid === room?.localParticipant?.sid;
+                  if (isLocalSharing) {
+                    handleStopScreenShare();
+                  } else {
+                    setScreenSharingParticipant(null);
+                  }
+                }}
+              >
+                ✕
+              </button>
             </div>
           )}
 
           <div className="video-area">
-            <div className="participants-container">
-              {participants.length === 1 ? (
+            {/* משתתף ראשי - גדול */}
+            <div className="main-participant-container">
+              {mainParticipant && (
                 <ParticipantVideo
-                  key={participants[0].sid}
-                  participant={participants[0]}
-                  isLocal={participants[0].sid === room.localParticipant.sid}
-                  isDominant={participants[0].sid === dominantSpeakerSid}
+                  key={mainParticipant.sid}
+                  participant={mainParticipant}
+                  isLocal={mainParticipant.sid === room.localParticipant.sid}
+                  isDominant={mainParticipant.sid === dominantSpeakerSid}
                   isMain={true}
                 />
-              ) : (
-                <div className="grid-video">
-                  {participants.map(p => (
-                    <ParticipantVideo
-                      key={p.sid}
-                      participant={p}
-                      isLocal={p.sid === room.localParticipant.sid}
-                      isDominant={p.sid === dominantSpeakerSid}
-                      isMain={false}
-                    />
-                  ))}
-                </div>
               )}
               
               <EmojiFloatContainer flyingEmojis={flyingEmojis} />
             </div>
 
-           <Controls
-  toggleVideo={handleToggleVideo}
-  toggleAudio={handleToggleAudio}
-  startScreenShare={handleStartScreenShare}
-  stopScreenShare={handleStopScreenShare}
-  leaveRoom={handleLeaveRoom}
-  videoEnabled={videoEnabled}
-  audioEnabled={audioEnabled}
-  screenSharing={screenSharing}
-  chatOpen={chatOpen}
-  setChatOpen={setChatOpen}
-  setShowEmojiPicker={setShowEmojiPicker}
-  participantsOpen={participantsOpen}
-  setParticipantsOpen={setParticipantsOpen}
-  roomName={roomName}
-  disabled={!room}
-  isRecording={isRecording}
-  startRecording={handleStartRecording}
-  stopRecording={handleStopRecording}
-  recordedBlob={recordedBlob}
-  downloadRecording={downloadRecording}
-/>
+            {/* משתתפים קטנים למעלה */}
+            {thumbnailParticipants.length > 0 && (
+              <div className="thumbnails-strip">
+                {thumbnailParticipants.map(p => (
+                  <div 
+                    key={p.sid}
+                    className="thumbnail-wrapper"
+                    onClick={() => handlePinParticipant(p)}
+                  >
+                    <ParticipantVideo
+                      participant={p}
+                      isLocal={p.sid === room.localParticipant.sid}
+                      isDominant={p.sid === dominantSpeakerSid}
+                      isMain={false}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
 
+            {/* פס בקרה */}
+            <Controls
+              toggleVideo={handleToggleVideo}
+              toggleAudio={handleToggleAudio}
+              startScreenShare={handleStartScreenShare}
+              stopScreenShare={handleStopScreenShare}
+              leaveRoom={handleLeaveRoom}
+              videoEnabled={videoEnabled}
+              audioEnabled={audioEnabled}
+              screenSharing={screenSharing}
+              chatOpen={chatOpen}
+              setChatOpen={setChatOpen}
+              participantsOpen={participantsOpen}
+              setParticipantsOpen={setParticipantsOpen}
+              roomName={roomName}
+              disabled={!room}
+              isRecording={isRecording}
+              startRecording={handleStartRecording}
+              stopRecording={handleStopRecording}
+              recordedBlob={recordedBlob}
+              downloadRecording={downloadRecording}
+              isVisible={controlsVisible}
+            />
+
+            {/* רשימת משתתפים */}
             {participantsOpen && (
               <div className="participants-sidebar">
                 <ParticipantsList 
@@ -425,84 +431,38 @@ async function handleStopScreenShare() {
             )}
           </div>
 
+          {/* צ'אט */}
           {chatOpen && (
             <div className="chat-sidebar">
-              <div className="chat-header" style={{
-                padding: '15px 20px',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                background: 'rgba(0, 0, 0, 0.3)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center'
-              }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#4facfe' }}>
-                  צ'אט החדר
-                </h3>
-                <span style={{ fontSize: '12px', color: '#ccc' }}>
-                  {messages.length} הודעות
-                </span>
+              <div className="chat-header">
+                <h3>צ'אט החדר</h3>
+                <span>{messages.length} הודעות</span>
               </div>
               
               <div className="messages-list">
                 {messages.length === 0 ? (
-                  <div style={{ 
-                    textAlign: 'center', 
-                    color: '#ccc', 
-                    fontSize: '14px',
-                    marginTop: '20px'
-                  }}>
+                  <div className="no-messages">
                     אין הודעות עדיין... התחילו לצ'אטט!
                   </div>
                 ) : (
-                 messages.map((msg, idx) => (
-  <div 
-    key={idx}
-    style={{
-      background: msg.isPrivate ? 
-        'linear-gradient(135deg, rgba(255, 193, 7, 0.15) 0%, rgba(255, 152, 0, 0.15) 100%)' :
-        'rgba(255, 255, 255, 0.1)',
-      backdropFilter: 'blur(10px)',
-      padding: '12px 16px',
-      borderRadius: '15px',
-      border: msg.isPrivate ? 
-        '1px solid rgba(255, 193, 7, 0.3)' : 
-        '1px solid rgba(255, 255, 255, 0.1)',
-                      }}
+                  messages.map((msg, idx) => (
+                    <div 
+                      key={idx}
+                      className={`message ${msg.isPrivate ? 'private' : ''}`}
                     >
-                      <div style={{ 
-                        display: 'flex', 
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: '4px'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-  <b style={{ color: '#4facfe', fontSize: '13px' }}>
-    {msg.from}
-  </b>
-  {msg.isPrivate && (
-    <>
-      <span style={{ fontSize: '10px', color: '#ffc107' }}>→</span>
-      <span style={{ fontSize: '11px', color: '#ffc107', fontWeight: '600' }}>
-        {msg.recipient}
-      </span>
-      <span style={{ 
-        fontSize: '9px', 
-        background: 'rgba(255, 193, 7, 0.2)',
-        color: '#ffc107',
-        padding: '2px 6px',
-        borderRadius: '8px',
-        marginLeft: '4px'
-      }}>
-        🔒 פרטי
-      </span>
-    </>
-  )}
-</div>
+                      <div className="message-header">
+                        <div className="message-sender">
+                          <b>{msg.from}</b>
+                          {msg.isPrivate && (
+                            <>
+                              <span className="arrow">→</span>
+                              <span className="recipient">{msg.recipient}</span>
+                              <span className="private-badge">🔒 פרטי</span>
+                            </>
+                          )}
+                        </div>
                         {msg.timestamp && (
-                          <span style={{ 
-                            fontSize: '10px', 
-                            color: '#ccc' 
-                          }}>
+                          <span className="message-time">
                             {new Date(msg.timestamp).toLocaleTimeString('he-IL', {
                               hour: '2-digit',
                               minute: '2-digit'
@@ -510,36 +470,24 @@ async function handleStopScreenShare() {
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: '14px' }}>
-                        {msg.text}
-                      </div>
+                      <div className="message-text">{msg.text}</div>
                     </div>
                   ))
                 )}
               </div>
               
-             <ChatInput 
-  sendMessage={sendMessage} 
-  disabled={!room}
-  participants={participants}
-  myIdentity={identity}
-/>
+              <ChatInput 
+                sendMessage={sendMessage} 
+                disabled={!room}
+                participants={participants}
+                myIdentity={identity}
+              />
             </div>
           )}
 
+          {/* בורר אמוג'י */}
           {showEmojiPicker && (
-            <div style={{
-              position: 'absolute',
-              bottom: chatOpen ? '20px' : '80px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              zIndex: 9999,
-              backgroundColor: 'white',
-              borderRadius: '12px',
-              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              padding: '4px'
-            }}>
+            <div className="emoji-picker-overlay">
               <EmojiPicker
                 onEmojiClick={handleEmojiClick}
                 skinTonesDisabled={true}

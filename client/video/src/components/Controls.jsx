@@ -12,7 +12,6 @@ export default function Controls({
   screenSharing,
   chatOpen,
   setChatOpen,
-  setShowEmojiPicker,
   participantsOpen,
   setParticipantsOpen,
   roomName,
@@ -21,7 +20,8 @@ export default function Controls({
   startRecording,
   stopRecording,
   recordedBlob,
-  downloadRecording
+  downloadRecording,
+  isVisible // 🆕 prop לשליטה בנראות
 }) {
 
   function handleCopyInvite() {
@@ -29,7 +29,6 @@ export default function Controls({
     if (url) {
       const success = copyToClipboard(url);
       if (success) {
-        // יכולנה להוסיף כאן הודעת הצלחה
         alert('קישור הועתק!');
       } else {
         alert('לא ניתן להעתיק קישור');
@@ -37,120 +36,131 @@ export default function Controls({
     }
   }
 
- async function handleScreenShare() {
-  console.log('🖱️ לחצת על כפתור שיתוף מסך');
-  console.log('📊 screenSharing state:', screenSharing);
-  
-  if (screenSharing) {
-    console.log('🛑 מנסה להפסיק שיתוף מסך...');
-    await stopScreenShare();
-    console.log('✅ הפסקת שיתוף מסך הושלמה');
-  } else {
-    console.log('▶️ מנסה להתחיל שיתוף מסך...');
-    await startScreenShare();
-    console.log('✅ התחלת שיתוף מסך הושלמה');
+  async function handleScreenShare() {
+    if (screenSharing) {
+      await stopScreenShare();
+    } else {
+      await startScreenShare();
+    }
   }
-}
+
   return (
-    <div className="controls">
-      <button 
-        onClick={toggleVideo}
-        disabled={disabled}
-        style={{ opacity: disabled ? 0.5 : 1 }}
-      >
-        {videoEnabled ? 'כבה מצלמה' : 'הפעל מצלמה'} {videoEnabled ? '📹' : '❌📹'}
-      </button>
+    <div className={`controls-bar ${isVisible ? 'visible' : 'hidden'}`}>
+      <div className="controls-container">
+        
+        {/* כפתור מיקרופון */}
+        <button 
+          className={`control-btn ${!audioEnabled ? 'off' : ''}`}
+          onClick={toggleAudio}
+          disabled={disabled}
+          title={audioEnabled ? 'השתק מיקרופון' : 'בטל השתקה'}
+        >
+          <span className="control-icon">
+            {audioEnabled ? '🎤' : '🔇'}
+          </span>
+          <span className="control-label">מיקרופון</span>
+        </button>
 
-      <button 
-        onClick={toggleAudio}
-        disabled={disabled}
-        style={{ opacity: disabled ? 0.5 : 1 }}
-      >
-        {audioEnabled ? 'השתק' : 'בטל השתקה'} {audioEnabled ? '🎤' : '❌🎤'}
-      </button>
+        {/* כפתור מצלמה */}
+        <button 
+          className={`control-btn ${!videoEnabled ? 'off' : ''}`}
+          onClick={toggleVideo}
+          disabled={disabled}
+          title={videoEnabled ? 'כבה מצלמה' : 'הפעל מצלמה'}
+        >
+          <span className="control-icon">
+            {videoEnabled ? '📹' : '🚫'}
+          </span>
+          <span className="control-label">מצלמה</span>
+        </button>
 
-      <button 
-        onClick={handleScreenShare}
-        disabled={disabled}
-        style={{ opacity: disabled ? 0.5 : 1 }}
-      >
-        {screenSharing ? 'הפסק שיתוף מסך' : 'התחל שיתוף מסך'}
-      </button>
+        {/* כפתור שיתוף מסך */}
+        <button 
+          className={`control-btn ${screenSharing ? 'active' : ''}`}
+          onClick={handleScreenShare}
+          disabled={disabled}
+          title={screenSharing ? 'הפסק שיתוף' : 'שתף מסך'}
+        >
+          <span className="control-icon">🖥️</span>
+          <span className="control-label">שיתוף מסך</span>
+        </button>
 
-      <button 
-        onClick={() => setShowEmojiPicker(prev => !prev)}
-        disabled={disabled}
-        style={{ opacity: disabled ? 0.5 : 1 }}
-      >
-        😊
-      </button>
+        {/* כפתור הקלטה */}
+        {!isRecording ? (
+          <button 
+            className="control-btn"
+            onClick={startRecording}
+            disabled={disabled}
+            title="התחל הקלטה"
+          >
+            <span className="control-icon">⏺️</span>
+            <span className="control-label">הקלטה</span>
+          </button>
+        ) : (
+          <button 
+            className="control-btn recording"
+            onClick={stopRecording}
+            title="עצור הקלטה"
+          >
+            <span className="control-icon recording-pulse">⏹️</span>
+            <span className="control-label">עצור</span>
+          </button>
+        )}
 
-      <button 
-        onClick={handleCopyInvite}
-        disabled={!roomName}
-        style={{ opacity: !roomName ? 0.5 : 1 }}
-      >
-        העתק קישור הזמנה
-      </button>
-    {!isRecording ? (
-  <button 
-    onClick={startRecording}
-    disabled={disabled}
-    style={{ 
-      opacity: disabled ? 0.5 : 1
-    }}
-  >
-    🔴 התחל הקלטה
-  </button>
-) : (
-  <button 
-    onClick={stopRecording}
-    style={{ 
-      background: 'linear-gradient(135deg, #666 0%, #444 100%)'
-    }}
-  >
-    ⏹️ עצור הקלטה
-  </button>
-)}
+        {/* כפתור הורדת הקלטה */}
+        {recordedBlob && !isRecording && (
+          <button 
+            className="control-btn download"
+            onClick={downloadRecording}
+            title="הורד הקלטה"
+          >
+            <span className="control-icon">💾</span>
+            <span className="control-label">הורד</span>
+          </button>
+        )}
 
-{recordedBlob && !isRecording && (
-  <button 
-    onClick={downloadRecording}
-    style={{ 
-      background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'
-    }}
-  >
-    💾 הורד הקלטה
-  </button>
-)}
+        {/* כפתור משתתפים */}
+        <button 
+          className={`control-btn ${participantsOpen ? 'active' : ''}`}
+          onClick={() => setParticipantsOpen(prev => !prev)}
+          title="משתתפים"
+        >
+          <span className="control-icon">👥</span>
+          <span className="control-label">משתתפים</span>
+        </button>
 
-      <button 
-        onClick={() => setChatOpen(!chatOpen)}
-        style={{
-          background: chatOpen ? 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' : 'rgba(255, 255, 255, 0.15)'
-        }}
-      >
-        {chatOpen ? "סגור צ'אט" : "פתח צ'אט"}
-      </button>
+        {/* כפתור צ'אט */}
+        <button 
+          className={`control-btn ${chatOpen ? 'active' : ''}`}
+          onClick={() => setChatOpen(!chatOpen)}
+          title="צ'אט"
+        >
+          <span className="control-icon">💬</span>
+          <span className="control-label">צ'אט</span>
+        </button>
 
-      <button 
-        onClick={() => setParticipantsOpen(prev => !prev)}
-        style={{
-          background: participantsOpen ? 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' : 'rgba(255, 255, 255, 0.15)'
-        }}
-      >
-        {participantsOpen ? "סגור משתתפים" : "משתתפים"}
-      </button>
+        {/* כפתור העתקת קישור */}
+        <button 
+          className="control-btn"
+          onClick={handleCopyInvite}
+          disabled={!roomName}
+          title="העתק קישור הזמנה"
+        >
+          <span className="control-icon">🔗</span>
+          <span className="control-label">קישור</span>
+        </button>
 
-      <button 
-        onClick={leaveRoom}
-        style={{
-          background: 'linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%)',
-          marginLeft: '10px'
-        }}
-      >
-        עזוב חדר
-      </button>
+        {/* כפתור עזיבה */}
+        <button 
+          className="control-btn leave"
+          onClick={leaveRoom}
+          title="עזוב שיחה"
+        >
+          <span className="control-icon">📞</span>
+          <span className="control-label">עזוב</span>
+        </button>
+
+      </div>
     </div>
   );
 }
