@@ -13,7 +13,6 @@
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
-  margin-top: 80px;
 }
 
 .mainTitle {
@@ -54,7 +53,6 @@
     border-radius: $border-radius;
     font-size: $font-size-base;
     outline: none;
-
     &::placeholder {
       color: $text-secondary;
     }
@@ -70,7 +68,6 @@
   color: $primary-color;
   margin-bottom: $spacing-md;
   text-align: right;
-
   &:hover {
     cursor: pointer;
   }
@@ -86,247 +83,240 @@
 }
 
 .signupForm {
-  .inputGroup {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-md;
+    .inputGroup {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-md;
 
-    .checkboxWrapper {
-      display: flex;
-      flex-direction: row;
-    }
+        .checkboxWrapper {
+            display: flex;
+            flex-direction: row;
+        }
+        
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: $spacing-sm;
+            .tag {
+                padding: $spacing-xs $spacing-md;
+                background-color: $mid-gray;
+                border-radius: $border-radius-xl;
+                font-size: $font-size-xs;
+                display: inline-flex;
+                align-items: center;
+                gap: $spacing-xs;
+                color: $text-primary;
+                cursor: pointer;
+                transition: all 0.2s ease;
 
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: $spacing-sm;
+                &::after {
+                    content: '×';
+                    font-size: 18px;
+                    color: $text-primary;
+                    font-weight: 300;
+                    margin-right: 2px;
+                    line-height: 0.85;
+                }
 
-      .tag {
-        padding: $spacing-xs $spacing-md;
-        background-color: $mid-gray;
-        border-radius: $border-radius-xl;
-        font-size: $font-size-xs;
-        display: inline-flex;
-        align-items: center;
-        gap: $spacing-xs;
-        color: $text-primary;
-        cursor: pointer;
-        transition: all 0.2s ease;
-
-        &::after {
-          content: '×';
-          font-size: 18px;
-          color: $text-primary;
-          font-weight: 300;
-          margin-right: 2px;
-          line-height: 0.85;
+                &:hover {
+                    background-color: $primary-color;
+                    &::after {
+                        color: white;
+                    }
+                }
+            }
+        }
+        
+        label {
+            display: flex;
+            flex-direction: row;
+            gap: $spacing-xs;
+            font-size: $font-size-base;
+            font-weight: $font-weight-regular;
         }
 
-        &:hover {
-          background-color: $primary-color;
-
-          &::after {
-            color: white;
-          }
+        textarea {
+            width: 100%;
+            padding: $spacing-sm;
+            border: 1.5px solid $primary-color;
+            border-radius: $border-radius-sm;
+            min-height: 100px;
+            outline: none;
         }
-      }
+        input {
+            width: 100%;
+            padding: $spacing-sm;
+            border: 1.5px solid $primary-color;
+            border-radius: $border-radius-sm;
+            outline: none;
+
+            &[type="file"] {
+              position: absolute;
+              width: 1px;
+              height: 1px;
+              padding: 0;
+              margin: -1px;
+              overflow: hidden;
+              clip: rect(0,0,0,0);
+              white-space: nowrap;
+              border: 0;
+                
+            }
+        }  
     }
 
-    label {
-      display: flex;
-      flex-direction: row;
-      gap: $spacing-xs;
-      font-size: $font-size-base;
-      font-weight: $font-weight-regular;
+    .selectWrapper {
+        position: relative;
+        width: 100%;
+        .row {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: $spacing-sm;
+            
+        }
+
+        .select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: white;
+            font-size: 16px;
+            cursor: pointer;
+            appearance: none;
+            direction: rtl;
+            
+            &:focus {
+                outline: none;
+                border-color: #0f0;
+            }
+
+            option {
+                padding: 10px;
+            }
+        }
     }
 
-    textarea {
-      width: 100%;
-      padding: $spacing-sm;
-      border: 1.5px solid $primary-color;
-      border-radius: $border-radius-sm;
-      min-height: 100px;
-      outline: none;
-    }
-
-    input {
-      width: 100%;
-      padding: $spacing-sm;
-      border: 1.5px solid $primary-color;
-      border-radius: $border-radius-sm;
-      outline: none;
-
-      &[type="file"] {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-
-      }
-    }
-  }
-
-  .selectWrapper {
-    position: relative;
-    width: 100%;
-
-    .row {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      gap: $spacing-sm;
-
-    }
-
-    .select {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      background-color: white;
-      font-size: 16px;
-      cursor: pointer;
-      appearance: none;
-      direction: rtl;
-
-      &:focus {
-        outline: none;
-        border-color: #0f0;
-      }
-
-      option {
-        padding: 10px;
-      }
-    }
-  }
-
-  .checkboxGroup {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-md;
-
-    label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-
-      input[type="checkbox"] {
-        width: 18px;
-        height: 18px;
-
-      }
-    }
-  }
-
-  .imageUpload {
-    margin: 1rem 0;
-
-    .uploadButton {
-      position: relative;
+    .checkboxGroup {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: $spacing-sm;
-      padding: $spacing-sm $spacing-md;
-      border: 1.5px dashed $primary-color;
-      border-radius: $border-radius-sm;
-      cursor: pointer;
-      background-color: white;
-      transition: all 0.3s ease;
-      width: 100%;
+      gap: $spacing-md;
+        label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
 
-      &:hover {
-        background-color: rgba(0, 166, 81, 0.05);
-      }
+            input[type="checkbox"] {
+                width: 18px;
+                height: 18px;
+                
+            }
+        }
+    }
 
-      .uploadIcon {
-        width: 24px;
-        height: 24px;
-      }
-
-      span {
-        color: $text-primary;
-        font-size: $font-size-xs;
-      }
-
-      .fileInput {
-        clip: auto;
-        overflow: visible;
-        margin: 0;
-        padding: 0;
-        border: none;
-
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        opacity: 0;
+    .imageUpload {
+      margin: 1rem 0;
+  
+      .uploadButton {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: $spacing-sm;
+        padding: $spacing-sm $spacing-md;
+        border: 1.5px dashed $primary-color;
+        border-radius: $border-radius-sm;
         cursor: pointer;
-        z-index: 10;
+        background-color: white;
+        transition: all 0.3s ease;
+        width: 100%;
+  
+        &:hover {
+          background-color: rgba(0, 166, 81, 0.05);
+        }
+  
+        .uploadIcon {
+          width: 24px;
+          height: 24px;
+        }
+  
+        span {
+          color: $text-primary;
+          font-size: $font-size-xs;
+        }
+  
+        .fileInput {
+          clip: auto;
+          overflow: visible;
+          margin: 0;
+          padding: 0;
+          border: none;
+  
+          position: absolute;
+          top: 0; left: 0;
+          width: 100%; height: 100%;
+          opacity: 0;
+          cursor: pointer;
+          z-index: 10;
+        }
       }
     }
-  }
 
-  .submitButton {
-    width: 100%;
-    padding: 12px;
-    background-color: #0f0;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    font-size: 16px;
-    cursor: pointer;
-    margin-top: 20px;
+    .submitButton {
+        width: 100%;
+        padding: 12px;
+        background-color: #0f0;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 20px;
 
-    &:hover {
-      background-color: darken(#0f0, 10%);
+        &:hover {
+            background-color: darken(#0f0, 10%);
+        }
     }
-  }
 }
 
 .tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $spacing-sm;
-  margin-top: $spacing-xs;
-  margin-bottom: $spacing-md;
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+    margin-top: $spacing-xs;
+    margin-bottom: $spacing-md;
 }
-
+  
 .tag {
-  // background-color: $accent-color;
-  color: white;
-  // padding: $spacing-xxs $spacing-sm;
-  border-radius: $border-radius-lg;
-  font-size: $font-size-xs;
-  cursor: pointer;
+    // background-color: $accent-color;
+    color: white;
+    // padding: $spacing-xxs $spacing-sm;
+    border-radius: $border-radius-lg;
+    font-size: $font-size-xs;
+    cursor: pointer;
 }
 
 .successMessage {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: $spacing-lg;
-  padding: $spacing-xl 0;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $spacing-lg;
+    padding: $spacing-xl 0;
 }
-
+  
 .successTitle {
-  color: $secondary-color;
-  font-size: $font-size-xl;
-  font-weight: $font-weight-medium;
+    color: $secondary-color;
+    font-size: $font-size-xl;
+    font-weight: $font-weight-medium;
 }
-
+  
 .successText {
-  color: $text-primary;
-  font-size: $font-size-base;
-  line-height: 1.5;
-  text-align: center;
+    color: $text-primary;
+    font-size: $font-size-base;
+    line-height: 1.5;
+    text-align: center;
 }
