@@ -75,7 +75,7 @@ export const isEntireFlowComplete = (actions) => {
 
     // Check if the root choice (first action) has all its branches complete
     const rootChoice = actions[0];
-    if (rootChoice.type !== 'choice') return false;
+    if (!rootChoice || !rootChoice.type || rootChoice.type !== 'choice') return false;
 
     // Use the existing function to check all branches of root choice
     return areAllBranchesComplete(rootChoice, actions);
