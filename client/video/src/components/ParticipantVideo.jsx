@@ -35,18 +35,12 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
 
       console.log('📹 מצמיד video track:', track.name);
 
-      // בדוק אם track כבר קיים
-      let existingTrack = null;
-      attachedTracksRef.current.forEach((item) => {
-        if (item.track.name === track.name) {
-          existingTrack = item;
+      attachedTracksRef.current.forEach(({ track: oldTrack, element }) => {
+        if (element.parentNode) {
+          oldTrack.detach(element);
         }
       });
-
-      if (existingTrack) {
-        console.log('ℹ️ Track כבר קיים, מדלג');
-        return;
-      }
+      attachedTracksRef.current.clear();
 
       setHasVideo(track.isEnabled);
 
@@ -69,8 +63,13 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
           });
         }
 
-        // הוסף ל-container שלא מנוהל על ידי React
-        videoContainerRef.current.appendChild(element);
+        // 🔧 תיקון קריטי: בדוק שה-container עדיין קיים לפני הוספה
+        if (videoContainerRef.current) {
+          videoContainerRef.current.appendChild(element);
+        } else {
+          console.warn('⚠️ videoContainerRef נעלם לפני הוספת element');
+          return;
+        }
 
         const handleEnabled = () => {
           console.log('✅ Video enabled');
@@ -143,13 +142,12 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
             if (handleEnabled) track.off('enabled', handleEnabled);
             if (handleDisabled) track.off('disabled', handleDisabled);
             
-            // בדיקה בטוחה לפני detach
-            if (element && element.parentNode) {
-              element.parentNode.removeChild(element);
+            if (element.parentNode) {
+              track.detach(element);
+              console.log('✅ Track detached safely');
             }
             
             attachedTracksRef.current.delete(itemToRemove);
-            console.log('✅ Track removed');
           } catch (e) {
             console.warn('⚠️ שגיאה ב-unsubscribe:', e);
           }
@@ -170,9 +168,25 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       participant.off('trackSubscribed', handleTrackSubscribed);
       participant.off('trackUnsubscribed', handleTrackUnsubscribed);
       
+      attachedTracksRef.current.forEach(({ track, element, handleEnabled, handleDisabled }) => {
+        try {
+          if (handleEnabled) track.off('enabled', handleEnabled);
+          if (handleDisabled) track.off('disabled', handleDisabled);
+          
+          if (element.parentNode) {
+            track.detach(element);
+            console.log('✅ Video track detached in cleanup');
+          }
+        } catch (e) {
+          console.warn('⚠️ שגיאה בניקוי track:', e);
+        }
+      });
+      attachedTracksRef.current.clear();
+      
+      // ניקוי audio elements
       audioElementsRef.current.forEach(el => {
         try {
-          if (el.parentNode) {
+          if (el && el.parentNode) {
             el.parentNode.removeChild(el);
           }
         } catch (e) {
@@ -187,15 +201,17 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
   useEffect(() => {
     return () => {
       console.log('🗑️ Component unmounting');
+      
       attachedTracksRef.current.forEach(({ track, element, handleEnabled, handleDisabled }) => {
         try {
           if (handleEnabled) track.off('enabled', handleEnabled);
           if (handleDisabled) track.off('disabled', handleDisabled);
-          if (element && element.parentNode) {
-            element.parentNode.removeChild(element);
+          
+          if (element.parentNode) {
+            track.detach(element);
           }
         } catch (e) {
-          console.warn('⚠️ שגיאה בניקוי סופי:', e);
+          // שקט - unmount
         }
       });
       attachedTracksRef.current.clear();
