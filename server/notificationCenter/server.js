@@ -58,7 +58,7 @@ app.use("/notification/api", notificationsRoutes);
 // app.listen(3000, () => console.log('Server running on port 3000'));
 // 🔹 מסלול חדש לצפייה בלוגים משימה 5
 app.get("/notification/api/logs", (req, res) => {
-  const logPath = "./src/utils/notification.log";
+  const logPath = "./logs/app.log";
   if (!fs.existsSync(logPath)) {
     return res.status(404).send("לא נמצא קובץ לוגים");
   }

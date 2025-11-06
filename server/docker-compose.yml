@@ -1,56 +1,3 @@
-# # version: '3.7'
-
-# services:
-#   loki:
-#     image: grafana/loki:2.9.0
-#     container_name: loki
-
-#     ports:
-#       - "3100:3100"
-#     command: -config.file=/etc/loki/local-config.yaml
-#     volumes:
-#       - ./notificationCenter/loki/config.yaml:/etc/loki/local-config.yaml:ro
-#       - ./notificationCenter/loki/data:/loki
-#       - ./notificationCenter/loki/wal:/wal
-#     restart: always
-#     networks:
-#       - app-net      
-#   grafana:
-#     image: grafana/grafana:latest
-#     container_name: grafana
-#     ports:
-#       - "3001:3000"
-#     depends_on:
-#       - loki
-#     volumes:
-#       # provisioning (datasources + dashboards)
-#       - ./notificationCenter/grafana/provisioning:/etc/grafana/provisioning:ro
-#       - ./notificationCenter/grafana/dashboards:/var/lib/grafana/dashboards:ro
-#       # optional: persist grafana db
-#       - grafana_data:/var/lib/grafana
-#     restart: always
-#     networks:
-#       - app-net
-#   promtail:
-#     image: grafana/promtail:2.9.0
-#     container_name: promtail
-#     volumes:
-#       - ./notificationCenter/promtail/config.yaml:/etc/promtail/config.yaml
-#       - ./notificationCenter/logs:/app/logs
-#     command: -config.file=/etc/promtail/config.yaml
-#     restart: always
-#     depends_on:
-#       - loki
-#     networks:
-#       - app-net
-
-# networks:
-#   app-net:
-#     driver: bridge
-
-# volumes:
-#   grafana_data:
-#   loki_data:
 version: '3.7'
 
 services:
@@ -59,9 +6,9 @@ services:
     container_name: loki
     ports:
       - "3100:3100"
-    command: -config.file=/etc/loki/local-config.yaml
+    command: -config.file=/etc/loki/config.yaml -target=all -ingester.join-after=0s
     volumes:
-      - ./notificationCenter/loki/config.yaml:/etc/loki/local-config.yaml:ro
+      - ./notificationCenter/loki/config.yaml:/etc/loki/config.yaml:ro
       - ./notificationCenter/loki/index:/loki/index
       - ./notificationCenter/loki/boltdb-cache:/loki/boltdb-cache
       - ./notificationCenter/loki/chunks:/loki/chunks
@@ -86,6 +33,9 @@ services:
     restart: unless-stopped
     networks:
       - app-net
+    environment:
+       GF_SECURITY_ADMIN_USER: admin
+       GF_SECURITY_ADMIN_PASSWORD: admin
 
   promtail:
     image: grafana/promtail:2.9.0
@@ -93,10 +43,19 @@ services:
     restart: unless-stopped
     volumes:
       - ./notificationCenter/promtail/config.yaml:/etc/promtail/config.yaml:ro
-      - ./notificationCenter/src/utils/logger.log:/var/log/notificationCenter/logger.log:ro
+      - ./notificationCenter/logs:/app/logs:ro
     command: -config.file=/etc/promtail/config.yaml
     depends_on:
       - loki
+    networks:
+      - app-net
+      
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
     networks:
       - app-net
 

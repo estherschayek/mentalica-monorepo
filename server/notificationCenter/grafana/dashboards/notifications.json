@@ -4,6 +4,10 @@
     {
       "type": "logs",
       "title": "Service Logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki" 
+      },
       "targets": [
         {
           "expr": "{job=\"notification_center\"}"
