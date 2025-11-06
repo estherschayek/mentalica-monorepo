@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export default function ParticipantVideo({ participant, isLocal, isDominant, isMain }) {
-  const videoRef = useRef();
+  const containerRef = useRef();
+  const videoContainerRef = useRef();
   const [hasVideo, setHasVideo] = useState(false);
-  const attachedTrackRef = useRef(null);
-  const audioElementsRef = useRef([]); // 🆕 הוסף את זה!
+  const attachedTracksRef = useRef(new Set());
+  const audioElementsRef = useRef([]);
 
   useEffect(() => {
     if (!participant) return;
@@ -16,9 +17,9 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       const audioElement = track.attach();
       audioElement.setAttribute('autoplay', '');
       audioElement.setAttribute('playsinline', '');
-      audioElement.muted = isLocal; // 🔇 רק משתמש מקומי מושתק
+      audioElement.muted = isLocal;
       audioElement.play().catch(err => {
-        console.log('Audio autoplay נחסם, ננסה שוב בקליק:', err.name);
+        console.log('Audio autoplay נחסם:', err.name);
       });
       document.body.appendChild(audioElement);
       audioElementsRef.current.push(audioElement);
@@ -27,21 +28,23 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
     }
 
     function attachVideoTrack(track) {
-      // ... הקוד הקיים נשאר בדיוק אותו דבר
-      if (!videoRef.current) {
-        console.warn('⚠️ videoRef לא זמין');
+      if (!videoContainerRef.current) {
+        console.warn('⚠️ videoContainerRef לא זמין');
         return;
       }
 
       console.log('📹 מצמיד video track:', track.name);
 
-      if (attachedTrackRef.current?.track && attachedTrackRef.current.track !== track) {
-        console.log('🔄 מחליף track קיים');
-        detachCurrentTrack();
-      }
+      // בדוק אם track כבר קיים
+      let existingTrack = null;
+      attachedTracksRef.current.forEach((item) => {
+        if (item.track.name === track.name) {
+          existingTrack = item;
+        }
+      });
 
-      if (attachedTrackRef.current?.track === track) {
-        console.log('ℹ️ Track כבר מצורף, מדלג');
+      if (existingTrack) {
+        console.log('ℹ️ Track כבר קיים, מדלג');
         return;
       }
 
@@ -50,16 +53,14 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       try {
         const element = track.attach();
         
-        element.style.width = '100%';
-        element.style.height = '100%';
-        element.style.objectFit = 'cover';
-        element.style.borderRadius = '18px';
-        element.style.transform = isLocal ? 'scaleX(-1)' : 'none';
+        element.classList.add('participant-video-element');
+        if (isLocal) element.classList.add('mirrored');
 
         element.setAttribute('autoplay', '');
         element.setAttribute('playsinline', '');
         element.setAttribute('webkit-playsinline', '');
         element.muted = isLocal;
+        element.style.cssText = 'width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;';
 
         const playPromise = element.play();
         if (playPromise !== undefined) {
@@ -68,34 +69,28 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
           });
         }
 
-        videoRef.current.appendChild(element);
+        // הוסף ל-container שלא מנוהל על ידי React
+        videoContainerRef.current.appendChild(element);
 
         const handleEnabled = () => {
           console.log('✅ Video enabled');
           setHasVideo(true);
-          if (element) {
-            element.style.display = 'block';
-          }
         };
 
         const handleDisabled = () => {
           console.log('❌ Video disabled');
           setHasVideo(false);
-          if (element) {
-            element.style.display = 'none';
-          }
         };
 
         track.on('enabled', handleEnabled);
         track.on('disabled', handleDisabled);
 
-        element.style.display = track.isEnabled ? 'block' : 'none';
-
-        attachedTrackRef.current = { 
+        attachedTracksRef.current.add({ 
           track, 
-          element, 
-          listeners: { handleEnabled, handleDisabled } 
-        };
+          element,
+          handleEnabled,
+          handleDisabled
+        });
 
         console.log('✅ Video track מוכן!');
       } catch (e) {
@@ -103,48 +98,7 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       }
     }
 
-    function detachCurrentTrack() {
-      // ... הקוד הקיים נשאר בדיוק אותו דבר
-      if (!attachedTrackRef.current) return;
-
-      const { track, element, listeners } = attachedTrackRef.current;
-
-      console.log('🧹 מנקה track:', track?.name);
-
-      if (track && listeners) {
-        try {
-          track.off('enabled', listeners.handleEnabled);
-          track.off('disabled', listeners.handleDisabled);
-        } catch (e) {
-          console.warn('⚠️ שגיאה בהסרת listeners:', e);
-        }
-      }
-
-      if (element) {
-        try {
-          if (typeof element.pause === 'function') {
-            element.pause();
-          }
-          
-          element.srcObject = null;
-          
-          if (track) {
-            track.detach(element);
-          }
-          
-          if (element.parentNode === videoRef.current) {
-            videoRef.current.removeChild(element);
-          }
-        } catch (e) {
-          console.warn('⚠️ שגיאה בניקוי element:', e);
-        }
-      }
-
-      attachedTrackRef.current = null;
-    }
-
     function processExistingTracks() {
-      // 🆕 הוסף את זה!
       participant.audioTracks.forEach(publication => {
         if (publication.track) {
           console.log('🔊 Audio track קיים נמצא');
@@ -152,35 +106,55 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
         }
       });
 
-      // הקוד הקיים של video
       participant.videoTracks.forEach(publication => {
         if (publication.track && publication.track.name !== 'screen') {
-          console.log('✅ Track קיים נמצא:', publication.trackName);
+          console.log('✅ Video track קיים נמצא:', publication.trackName);
           attachVideoTrack(publication.track);
         }
       });
     }
 
     function handleTrackSubscribed(track) {
-      // 🆕 הוסף את זה!
       if (track.kind === 'audio') {
         console.log('🎧 Audio track חדש הגיע');
         attachAudioTrack(track);
       }
       
-      // הקוד הקיים של video
       if (track.kind === 'video' && track.name !== 'screen') {
-        console.log('📥 Track חדש הגיע:', track.name);
+        console.log('📥 Video track חדש הגיע:', track.name);
         attachVideoTrack(track);
       }
     }
 
     function handleTrackUnsubscribed(track) {
-      if (track.kind === 'video' && track.name === 'screen') {
-        console.log('📤 Screen track הוסר');
-      } else if (track.kind === 'video') {
-        console.log('📤 Video track רגיל הוסר');
-        detachCurrentTrack();
+      console.log('📤 Track unsubscribed:', track.kind, track.name);
+      
+      if (track.kind === 'video' && track.name !== 'screen') {
+        let itemToRemove = null;
+        attachedTracksRef.current.forEach((item) => {
+          if (item.track === track) {
+            itemToRemove = item;
+          }
+        });
+
+        if (itemToRemove) {
+          const { element, handleEnabled, handleDisabled } = itemToRemove;
+          try {
+            if (handleEnabled) track.off('enabled', handleEnabled);
+            if (handleDisabled) track.off('disabled', handleDisabled);
+            
+            // בדיקה בטוחה לפני detach
+            if (element && element.parentNode) {
+              element.parentNode.removeChild(element);
+            }
+            
+            attachedTracksRef.current.delete(itemToRemove);
+            console.log('✅ Track removed');
+          } catch (e) {
+            console.warn('⚠️ שגיאה ב-unsubscribe:', e);
+          }
+        }
+        
         setHasVideo(false);
       }
     }
@@ -195,78 +169,77 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
 
       participant.off('trackSubscribed', handleTrackSubscribed);
       participant.off('trackUnsubscribed', handleTrackUnsubscribed);
-
-      detachCurrentTrack();
       
-      // 🆕 הוסף את זה!
       audioElementsRef.current.forEach(el => {
-        el.remove();
+        try {
+          if (el.parentNode) {
+            el.parentNode.removeChild(el);
+          }
+        } catch (e) {
+          console.warn('⚠️ שגיאה בהסרת audio:', e);
+        }
       });
       audioElementsRef.current = [];
     };
-  }, [participant, isLocal]);
+  }, [participant?.sid, isLocal]);
+
+  // ניקוי סופי בזמן unmount אמיתי
+  useEffect(() => {
+    return () => {
+      console.log('🗑️ Component unmounting');
+      attachedTracksRef.current.forEach(({ track, element, handleEnabled, handleDisabled }) => {
+        try {
+          if (handleEnabled) track.off('enabled', handleEnabled);
+          if (handleDisabled) track.off('disabled', handleDisabled);
+          if (element && element.parentNode) {
+            element.parentNode.removeChild(element);
+          }
+        } catch (e) {
+          console.warn('⚠️ שגיאה בניקוי סופי:', e);
+        }
+      });
+      attachedTracksRef.current.clear();
+    };
+  }, []);
 
   const displayName = isLocal ? 'את/ה' : (participant?.identity || 'משתתף');
 
   return (
-    // ... ה-JSX נשאר בדיוק אותו דבר
     <div
+      ref={containerRef}
       className={`participant-box ${isLocal ? 'local-video' : 'remote-video'} ${isDominant ? 'dominant-speaker' : ''} ${isMain ? 'main-video' : ''}`}
-      style={{
-        position: 'relative',
-        borderRadius: '20px',
-        overflow: 'hidden',
-        background: hasVideo ? 'transparent' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        border: isDominant ? '3px solid #4facfe' : '1px solid rgba(255, 255, 255, 0.1)',
-        boxShadow: isDominant ? '0 0 20px rgba(79, 172, 254, 0.5)' : 'none',
-        transition: 'all 0.3s ease'
-      }}
     >
-      <div ref={videoRef} className="video-thumb" style={{
-        width: '100%',
-        height: '100%',
-        position: 'relative'
-      }}>
-        {!hasVideo && (
-          <div style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'white',
-            fontSize: isMain ? '64px' : '32px',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            zIndex: 1
-          }}>
-            <div style={{ marginBottom: '10px' }}>📹❌</div>
-            <div style={{ fontSize: isMain ? '18px' : '12px', textAlign: 'center' }}>
-              {displayName}
-            </div>
-            <div style={{ fontSize: isMain ? '14px' : '10px', color: 'rgba(255,255,255,0.7)' }}>
-              מצלמה כבויה
-            </div>
-          </div>
-        )}
-      </div>
+      <div 
+        ref={videoContainerRef}
+        className="video-thumb"
+        style={{ position: 'relative', width: '100%', height: '100%' }}
+      />
+      
+      {!hasVideo && (
+        <div className="video-placeholder" style={{ 
+          position: 'absolute', 
+          top: 0, 
+          left: 0, 
+          width: '100%', 
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          background: 'rgba(0,0,0,0.7)',
+          zIndex: 1
+        }}>
+          <div className="placeholder-icon">📹❌</div>
+          <div className="placeholder-name">{displayName}</div>
+          <div className="placeholder-status">מצלמה כבויה</div>
+        </div>
+      )}
       
       {hasVideo && (
-        <div style={{
+        <div className="participant-name-badge" style={{
           position: 'absolute',
           bottom: '10px',
           left: '10px',
-          background: 'rgba(0, 0, 0, 0.7)',
-          color: 'white',
-          padding: '6px 12px',
-          borderRadius: '15px',
-          fontSize: '12px',
-          fontWeight: '600',
-          backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(255, 255, 255, 0.2)',
           zIndex: 2
         }}>
           {displayName}

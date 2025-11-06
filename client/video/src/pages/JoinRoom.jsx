@@ -74,19 +74,35 @@ export default function JoinRoom() {
       setControlsVisible(true);
       setUserActivity(Date.now());
       
-      // הסתר אחרי 3 שניות של חוסר פעילות
+      // הסתר אחרי 3 שניות של חוסר פעילות - אבל רק אם הצ'אט סגור
       clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => {
-        setControlsVisible(false);
-      }, 3000);
+      if (!chatOpen && !participantsOpen) {
+        hideTimer = setTimeout(() => {
+          setControlsVisible(false);
+        }, 3000);
+      }
     }
 
-    function handleActivity() {
+    function handleActivity(e) {
+      // 🆕 אל תגיב לפעילות בצ'אט או בפאנל משתתפים
+      const isInChat = e.target.closest('.chat-sidebar');
+      const isInChatInput = e.target.closest('.chat-input');
+      const isInParticipants = e.target.closest('.participants-sidebar');
+      
+      if (isInChat || isInChatInput || isInParticipants) {
+        return; // אל תעשה כלום אם בתוך הצ'אט או משתתפים
+      }
+      
       showControls();
     }
 
     // הצג בקרה בטעינה ראשונית
     showControls();
+
+    // כשהצ'אט פתוח, תמיד הצג את הבקרה
+    if (chatOpen || participantsOpen) {
+      setControlsVisible(true);
+    }
 
     // האזנה לתנועת עכבר וקליקים
     window.addEventListener('mousemove', handleActivity);
@@ -101,7 +117,7 @@ export default function JoinRoom() {
       window.removeEventListener('keydown', handleActivity);
       window.removeEventListener('touchstart', handleActivity);
     };
-  }, [room]);
+  }, [room, chatOpen, participantsOpen]);
 
   // 🆕 קביעת דובר ראשי אוטומטית
   useEffect(() => {

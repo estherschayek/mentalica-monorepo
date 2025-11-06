@@ -4,13 +4,13 @@ import EmojiPicker from 'emoji-picker-react';
 export default function ChatInput({ sendMessage, disabled = false, participants = [], myIdentity = '' }) {
   const [input, setInput] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [selectedRecipient, setSelectedRecipient] = useState('כולם'); // 🆕
+  const [selectedRecipient, setSelectedRecipient] = useState('כולם');
 
   function handleSend() {
     const text = input.trim();
     if (!text || disabled) return;
     
-    const success = sendMessage(text, selectedRecipient); // 🆕 שולח עם recipient
+    const success = sendMessage(text, selectedRecipient);
     if (success) {
       setInput('');
     }
@@ -28,7 +28,7 @@ export default function ChatInput({ sendMessage, disabled = false, participants 
     setShowEmojiPicker(false);
   }
 
-  // 🆕 רשימת נמענים (לא כולל אותי)
+  // רשימת נמענים (לא כולל אותי)
   const recipients = [
     { value: 'כולם', label: 'כולם' },
     ...participants
@@ -38,7 +38,7 @@ export default function ChatInput({ sendMessage, disabled = false, participants 
 
   return (
     <div className="chat-input" style={{ position: 'relative' }}>
-      {/* 🆕 Dropdown לבחירת נמען */}
+      {/* Dropdown לבחירת נמען */}
       <div style={{ 
         display: 'flex', 
         alignItems: 'center', 
@@ -76,7 +76,7 @@ export default function ChatInput({ sendMessage, disabled = false, participants 
           ))}
         </select>
         
-        {/* 🆕 אינדיקטור פרטי/ציבורי */}
+        {/* אינדיקטור פרטי/ציבורי */}
         {selectedRecipient !== 'כולם' && (
           <span style={{
             fontSize: '10px',

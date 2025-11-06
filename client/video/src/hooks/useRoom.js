@@ -11,19 +11,34 @@ export function useRoom() {
   const dataTrackRef = useRef(null);
   const screenTrackRef = useRef(null);
   
-  const participantSidsRef = useRef(new Set());
+  // 🔧 תיקון: השתמש ב-Map במקום Set כדי לעקוב אחרי משתתפים
+  const participantsMapRef = useRef(new Map());
 
-  // ✅ פונקציה לעדכון משתתפים - רק אם באמת השתנו
-  const updateParticipants = useCallback((newParticipants) => {
-    const newSids = new Set(newParticipants.map(p => p.sid));
-    const currentSids = participantSidsRef.current;
+  // ✅ פונקציה לעדכון משתתפים - רק כשבאמת השתנה משהו
+  const updateParticipants = useCallback((room) => {
+    if (!room) return;
 
-    // בדיקה אם המשתתפים באמת השתנו
-    if (newSids.size !== currentSids.size ||
-        ![...newSids].every(sid => currentSids.has(sid))) {
+    const newParticipants = [
+      room.localParticipant,
+      ...Array.from(room.participants.values())
+    ];
+
+    // בדוק אם יש שינוי אמיתי
+    const currentSids = new Set(newParticipants.map(p => p.sid));
+    const existingSids = new Set(participantsMapRef.current.keys());
+
+    const hasChanged = 
+      currentSids.size !== existingSids.size ||
+      ![...currentSids].every(sid => existingSids.has(sid));
+
+    if (hasChanged) {
+      console.log('🔄 עדכון משתתפים:', Array.from(currentSids));
       
-      console.log('🔄 עדכון משתתפים:', [...newSids]);
-      participantSidsRef.current = newSids;
+      // עדכן את ה-Map
+      participantsMapRef.current.clear();
+      newParticipants.forEach(p => participantsMapRef.current.set(p.sid, p));
+      
+      // עדכן state
       setParticipants(newParticipants);
     }
   }, []);
@@ -159,79 +174,68 @@ export function useRoom() {
       console.log('%c🎉 התחברת בהצלחה לחדר:', 'color: #4caf50;', connectedRoom.name);
 
       setRoom(connectedRoom);
-      
-      // ✅ עדכון משתתפים עם הפונקציה החדשה
-      const initialParticipants = [
-        connectedRoom.localParticipant,
-        ...Array.from(connectedRoom.participants.values())
-      ];
-      updateParticipants(initialParticipants);
 
       console.log('%c👥 משתתפים בחדר לאחר התחברות:', 'color: #00bfa5;', connectedRoom.participants.size);
 
-      // ✅ תיקון קריטי: מאזינים לאירועים על המשתתפים הקיימים בלי להוסיף אותם שוב
+      // 🔧 תיקון קריטי: הגדר handlers רק פעם אחת
+      function handleTrackSubscribed(track) {
+        console.log('🎧 Track subscribed:', track.kind);
+      }
+
+      function handleTrackUnsubscribed(track) {
+        console.log('📤 Track unsubscribed:', track.kind);
+      }
+
+      // ✅ עדכן משתתפים ראשוני
+      updateParticipants(connectedRoom);
+
+      // ✅ הוסף listeners למשתתפים קיימים
       connectedRoom.participants.forEach(participant => {
+        console.log('👤 מוסיף listeners למשתתף קיים:', participant.identity);
         participant.on('trackSubscribed', handleTrackSubscribed);
         participant.on('trackUnsubscribed', handleTrackUnsubscribed);
 
         // טיפול ב-tracks שכבר subscribed
         participant.tracks.forEach(publication => {
-          if (publication.isSubscribed) {
+          if (publication.isSubscribed && publication.track) {
             handleTrackSubscribed(publication.track);
           }
         });
       });
 
-      // ✅ Handler משופר למשתתף חדש
+      // ✅ Handler למשתתף חדש - ללא setParticipants ישיר!
       function handleParticipantConnected(participant) {
-        console.log('משתתף התחבר:', participant.identity);
+        console.log('🆕 משתתף חדש התחבר:', participant.identity);
 
-        setParticipants(prev => {
-          // בדיקה אם המשתתף כבר קיים במערך
-          if (prev.some(p => p.sid === participant.sid)) {
-            console.log('⚠️ משתתף כבר קיים:', participant.identity);
-            return prev;
-          }
+        // הוסף listeners
+        participant.on('trackSubscribed', handleTrackSubscribed);
+        participant.on('trackUnsubscribed', handleTrackUnsubscribed);
 
-          const newParticipants = [...prev, participant];
-          // ✅ לא קוראים ל-updateParticipants כאן כי setParticipants כבר עושה את העדכון
-          return newParticipants;
-        });
-
+        // טיפול ב-tracks קיימים
         participant.tracks.forEach(publication => {
-          if (publication.isSubscribed) {
+          if (publication.isSubscribed && publication.track) {
             handleTrackSubscribed(publication.track);
           }
         });
 
-        participant.on('trackSubscribed', handleTrackSubscribed);
-        participant.on('trackUnsubscribed', handleTrackUnsubscribed);
+        // 🔧 עדכן משתתפים דרך הפונקציה המרכזית
+        updateParticipants(connectedRoom);
       }
 
-      // ✅ Handler משופר למשתתף שיצא
+      // ✅ Handler למשתתף שיצא
       function handleParticipantDisconnected(participant) {
-        console.log('משתתף התנתק:', participant.identity);
-
-        setParticipants(prev => {
-          const newParticipants = prev.filter(p => p.sid !== participant.sid);
-          // ✅ לא קוראים ל-updateParticipants כאן כי setParticipants כבר עושה את העדכון
-          return newParticipants;
-        });
+        console.log('👋 משתתף התנתק:', participant.identity);
+        
+        // 🔧 עדכן משתתפים דרך הפונקציה המרכזית
+        updateParticipants(connectedRoom);
       }
 
-      function handleTrackSubscribed(track) {
-        console.log('Track subscribed:', track.kind);
-      }
-
-      function handleTrackUnsubscribed(track) {
-        console.log('Track unsubscribed:', track.kind);
-      }
-
-      // ✅ כבר טיפלנו במשתתפים הקיימים למעלה, רק מאזינים למשתתפים חדשים
+      // ✅ רישום event handlers על ה-room
       connectedRoom.on('participantConnected', handleParticipantConnected);
       connectedRoom.on('participantDisconnected', handleParticipantDisconnected);
+      
       connectedRoom.on('dominantSpeakerChanged', p => {
-        console.log('%c🎤 דובר מוביל השתנה:', 'color: #ffeb3b;', p ? p.sid : 'אין');
+        console.log('%c🎤 דובר מוביל השתנה:', 'color: #ffeb3b;', p ? p.identity : 'אין');
         setDominantSpeakerSid(p ? p.sid : null);
       });
 
@@ -246,7 +250,7 @@ export function useRoom() {
         setTimeout(() => setError(''), 3000);
       });
 
-      connectedRoom.on('disconnected', error => {
+      connectedRoom.on('disconnected', (room, error) => {
         console.warn('%c❌ התנתק מהחדר', 'color: red;', error);
         handleRoomDisconnected();
       });
@@ -266,7 +270,7 @@ export function useRoom() {
   function handleRoomDisconnected() {
     setRoom(null);
     setParticipants([]);
-    participantSidsRef.current = new Set();
+    participantsMapRef.current.clear();
     setDominantSpeakerSid(null);
   }
 
