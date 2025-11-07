@@ -44,18 +44,12 @@ export default function ScreenShareView({ participant }) {
     } else {
       console.log('❌ לא מצאתי screen track');
     }
-
-    return () => {
-      console.log('🧹 ניקוי');
-      if (videoElement && screenRef.current) {
-        if (videoElement.parentNode === screenRef.current) {
-          screenRef.current.removeChild(videoElement);
-        }
-        if (screenTrack) {
-          screenTrack.detach(videoElement);
-        }
-      }
-    };
+return () => {
+  console.log('🧹 ניקוי');
+  if (videoElement && screenTrack && videoElement.parentNode) {
+    screenTrack.detach(videoElement);
+  }
+};
   }, [participant]);
 
   return (

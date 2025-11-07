@@ -10,11 +10,8 @@ export function useRoom() {
   
   const dataTrackRef = useRef(null);
   const screenTrackRef = useRef(null);
-  
-  // 🔧 תיקון: השתמש ב-Map במקום Set כדי לעקוב אחרי משתתפים
   const participantsMapRef = useRef(new Map());
 
-  // ✅ פונקציה לעדכון משתתפים - רק כשבאמת השתנה משהו
   const updateParticipants = useCallback((room) => {
     if (!room) return;
 
@@ -23,7 +20,6 @@ export function useRoom() {
       ...Array.from(room.participants.values())
     ];
 
-    // בדוק אם יש שינוי אמיתי
     const currentSids = new Set(newParticipants.map(p => p.sid));
     const existingSids = new Set(participantsMapRef.current.keys());
 
@@ -33,12 +29,8 @@ export function useRoom() {
 
     if (hasChanged) {
       console.log('🔄 עדכון משתתפים:', Array.from(currentSids));
-      
-      // עדכן את ה-Map
       participantsMapRef.current.clear();
       newParticipants.forEach(p => participantsMapRef.current.set(p.sid, p));
-      
-      // עדכן state
       setParticipants(newParticipants);
     }
   }, []);
@@ -50,26 +42,12 @@ export function useRoom() {
     console.log('%c📡 מתחיל תהליך הצטרפות...', 'color: #4facfe; font-weight: bold;', { roomName, identity });
 
     if (!roomName) {
-      console.warn('%c⚠️ חסר שם חדר', 'color: orange;');
       setError('נא להזין שם חדר');
       return false;
     }
     
     if (!identity) {
-      console.warn('%c⚠️ חסר שם משתמש', 'color: orange;');
       setError('נא להזין שם משתמש');
-      return false;
-    }
-    
-    if (identity.length < 1) {
-      console.warn('%c⚠️ שם משתמש קצר מדי', 'color: orange;');
-      setError('השם חייב להכיל לפחות תו אחד');
-      return false;
-    }
-    
-    if (roomName.length < 1) {
-      console.warn('%c⚠️ שם חדר קצר מדי', 'color: orange;');
-      setError('שם החדר חייב להכיל לפחות תו אחד');
       return false;
     }
 
@@ -95,22 +73,38 @@ export function useRoom() {
       } catch (e) {
         console.warn('%c⚠️ לא ניתן ליצור אודיו ווידאו ביחד:', 'color: orange;', e.name);
         
+        // 🆕 זיהוי מדויק של "מכשיר תפוס"
+        if (e.name === 'NotReadableError') {
+          setError('⚠️ המצלמה או המיקרופון כבר בשימוש. אנא סגור אפליקציות/טאבים אחרים.');
+          console.warn('%c🔴 מכשיר תפוס - מנסה חלופות', 'color: orange; font-weight: bold;');
+        }
+        
         const tracks = [];
         
+        // ניסיון ליצור וידאו בלבד
         try {
           const videoTrack = await Video.createLocalVideoTrack({ width: 640, height: 480 });
           tracks.push(videoTrack);
           console.log('%c✅ מסלול וידאו נוצר בהצלחה', 'color: #4caf50;');
         } catch (videoError) {
           console.warn('%c⚠️ לא ניתן ליצור מסלול וידאו:', 'color: orange;', videoError.name);
+          
+          if (videoError.name === 'NotReadableError') {
+            setError('⚠️ המצלמה תפוסה. ממשיך בלי וידאו...');
+          }
         }
         
+        // ניסיון ליצור אודיו בלבד
         try {
           const audioTrack = await Video.createLocalAudioTrack();
           tracks.push(audioTrack);
           console.log('%c✅ מסלול אודיו נוצר בהצלחה', 'color: #4caf50;');
         } catch (audioError) {
           console.warn('%c⚠️ לא ניתן ליצור מסלול אודיו:', 'color: orange;', audioError.name);
+          
+          if (audioError.name === 'NotReadableError') {
+            setError('⚠️ המיקרופון תפוס. ממשיך בלי אודיו...');
+          }
         }
         
         if (tracks.length === 0) {
@@ -120,28 +114,40 @@ export function useRoom() {
             setError('🚫 ההרשאות למצלמה ומיקרופון נחסמו. אנא אפשרי גישה בהגדרות הדפדפן.');
           } else if (e.name === 'NotFoundError') {
             setError('❌ לא נמצאו מצלמה או מיקרופון. האם הם מחוברים?');
+          } else if (e.name === 'NotReadableError') {
+            setError('🔴 המצלמה והמיקרופון תפוסים על ידי אפליקציה אחרת.\n\n💡 טיפ: סגור טאבים/אפליקציות אחרות שמשתמשים במצלמה.');
+            
+            // 🆕 נסה להמשיך בלי מדיה
+            console.log('%c🔧 ממשיך בלי מדיה...', 'color: #ff9800;');
           } else {
             setError('❌ לא ניתן לגשת למצלמה או מיקרופון. בדקי את ההרשאות.');
           }
           
           setIsConnecting(false);
-          return false;
+          
+          // 🆕 אפשר להמשיך גם בלי מדיה אם זה "Device in use"
+          if (e.name === 'NotReadableError') {
+            console.log('%c⚡ ממשיך בלי מדיה - רק צ\'אט', 'color: #2196f3;');
+            localTracks = []; // המשך עם data track בלבד
+          } else {
+            return false;
+          }
+        } else {
+          localTracks = tracks;
+          
+          const hasVideo = tracks.some(t => t.kind === 'video');
+          const hasAudio = tracks.some(t => t.kind === 'audio');
+          
+          if (hasVideo && !hasAudio) {
+            setError('⚠️ לא ניתן לגשת למיקרופון. ממשיכים עם מצלמה בלבד.');
+            console.log('%c📹 ממשיכים רק עם וידאו', 'color: #ff9800;');
+          } else if (hasAudio && !hasVideo) {
+            setError('⚠️ לא ניתן לגשת למצלמה. ממשיכים עם מיקרופון בלבד.');
+            console.log('%c🎤 ממשיכים רק עם אודיו', 'color: #ff9800;');
+          }
+          
+          setTimeout(() => setError(''), 5000);
         }
-        
-        localTracks = tracks;
-        
-        const hasVideo = tracks.some(t => t.kind === 'video');
-        const hasAudio = tracks.some(t => t.kind === 'audio');
-        
-        if (hasVideo && !hasAudio) {
-          setError('⚠️ לא ניתן לגשת למיקרופון. ממשיכים עם מצלמה בלבד.');
-          console.log('%c📹 ממשיכים רק עם וידאו', 'color: #ff9800;');
-        } else if (hasAudio && !hasVideo) {
-          setError('⚠️ לא ניתן לגשת למצלמה. ממשיכים עם מיקרופון בלבד.');
-          console.log('%c🎤 ממשיכים רק עם אודיו', 'color: #ff9800;');
-        }
-        
-        setTimeout(() => setError(''), 5000);
       }
 
       const validTracks = localTracks.filter(t => t.kind === 'audio' || t.kind === 'video');
@@ -174,10 +180,8 @@ export function useRoom() {
       console.log('%c🎉 התחברת בהצלחה לחדר:', 'color: #4caf50;', connectedRoom.name);
 
       setRoom(connectedRoom);
+      updateParticipants(connectedRoom);
 
-      console.log('%c👥 משתתפים בחדר לאחר התחברות:', 'color: #00bfa5;', connectedRoom.participants.size);
-
-      // 🔧 תיקון קריטי: הגדר handlers רק פעם אחת
       function handleTrackSubscribed(track) {
         console.log('🎧 Track subscribed:', track.kind);
       }
@@ -186,16 +190,11 @@ export function useRoom() {
         console.log('📤 Track unsubscribed:', track.kind);
       }
 
-      // ✅ עדכן משתתפים ראשוני
-      updateParticipants(connectedRoom);
-
-      // ✅ הוסף listeners למשתתפים קיימים
       connectedRoom.participants.forEach(participant => {
         console.log('👤 מוסיף listeners למשתתף קיים:', participant.identity);
         participant.on('trackSubscribed', handleTrackSubscribed);
         participant.on('trackUnsubscribed', handleTrackUnsubscribed);
 
-        // טיפול ב-tracks שכבר subscribed
         participant.tracks.forEach(publication => {
           if (publication.isSubscribed && publication.track) {
             handleTrackSubscribed(publication.track);
@@ -203,34 +202,25 @@ export function useRoom() {
         });
       });
 
-      // ✅ Handler למשתתף חדש - ללא setParticipants ישיר!
       function handleParticipantConnected(participant) {
         console.log('🆕 משתתף חדש התחבר:', participant.identity);
-
-        // הוסף listeners
         participant.on('trackSubscribed', handleTrackSubscribed);
         participant.on('trackUnsubscribed', handleTrackUnsubscribed);
 
-        // טיפול ב-tracks קיימים
         participant.tracks.forEach(publication => {
           if (publication.isSubscribed && publication.track) {
             handleTrackSubscribed(publication.track);
           }
         });
 
-        // 🔧 עדכן משתתפים דרך הפונקציה המרכזית
         updateParticipants(connectedRoom);
       }
 
-      // ✅ Handler למשתתף שיצא
       function handleParticipantDisconnected(participant) {
         console.log('👋 משתתף התנתק:', participant.identity);
-        
-        // 🔧 עדכן משתתפים דרך הפונקציה המרכזית
         updateParticipants(connectedRoom);
       }
 
-      // ✅ רישום event handlers על ה-room
       connectedRoom.on('participantConnected', handleParticipantConnected);
       connectedRoom.on('participantDisconnected', handleParticipantDisconnected);
       
@@ -337,8 +327,6 @@ export function useRoom() {
 
   async function stopScreenShare() {
     console.log('🚨 stopScreenShare נקראה!');
-    console.log('📹 screenTrackRef.current:', screenTrackRef.current);
-    console.log('🏠 room:', room);
     
     if (!screenTrackRef.current || !room) {
       console.warn('⚠️ אין screen track או room לעצור');
@@ -355,79 +343,47 @@ export function useRoom() {
       console.error('❌ שגיאה בעצירת שיתוף מסך:', e);
     } finally {
       screenTrackRef.current = null;
-      console.log('🧹 screenTrackRef נוקה');
     }
   }
 
   function toggleVideo() {
-    if (!room) {
-      console.warn('⚠️ אין room פעיל');
-      return false;
-    }
-    
-    console.log('🎥 toggleVideo נקרא');
+    if (!room) return false;
     
     const videoPublications = Array.from(room.localParticipant.videoTracks.values());
-    if (videoPublications.length === 0) {
-      console.warn('⚠️ אין video tracks');
-      return false;
-    }
+    if (videoPublications.length === 0) return false;
     
     const publication = videoPublications.find(pub => 
       pub.track && pub.track.name !== 'screen'
     ) || videoPublications[0];
     
-    if (!publication || !publication.track) {
-      console.warn('⚠️ לא נמצא video track');
-      return false;
-    }
+    if (!publication || !publication.track) return false;
     
     const track = publication.track;
     
     if (track.isEnabled) {
-      console.log('📹 מכבה מצלמה...');
       track.disable();
-      console.log('✅ מצלמה כבויה');
     } else {
-      console.log('📹 מפעיל מצלמה...');
       track.enable();
-      console.log('✅ מצלמה דלוקה');
     }
     
     return track.isEnabled;
   }
 
   function toggleAudio() {
-    if (!room) {
-      console.warn('⚠️ אין room פעיל');
-      return false;
-    }
-    
-    console.log('🎤 toggleAudio נקרא');
+    if (!room) return false;
     
     const audioPublications = Array.from(room.localParticipant.audioTracks.values());
-    
-    if (audioPublications.length === 0) {
-      console.warn('⚠️ אין audio tracks');
-      return false;
-    }
+    if (audioPublications.length === 0) return false;
     
     const publication = audioPublications[0];
-    if (!publication || !publication.track) {
-      console.warn('⚠️ לא נמצא audio track');
-      return false;
-    }
+    if (!publication || !publication.track) return false;
     
     const track = publication.track;
     
     if (track.isEnabled) {
-      console.log('🔇 משתיק מיקרופון...');
       track.disable();
-      console.log('✅ מיקרופון מושתק');
     } else {
-      console.log('🔊 מפעיל מיקרופון...');
       track.enable();
-      console.log('✅ מיקרופון פעיל');
     }
     
     return track.isEnabled;

@@ -22,7 +22,7 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
         console.log('Audio autoplay נחסם:', err.name);
       });
       document.body.appendChild(audioElement);
-      audioElementsRef.current.push(audioElement);
+      audioElementsRef.current.push({ track, element: audioElement });
       
       return audioElement;
     }
@@ -74,11 +74,13 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
         const handleEnabled = () => {
           console.log('✅ Video enabled');
           setHasVideo(true);
+            element.style.display = '';
         };
 
         const handleDisabled = () => {
           console.log('❌ Video disabled');
           setHasVideo(false);
+            element.style.display = 'none';
         };
 
         track.on('enabled', handleEnabled);
@@ -184,15 +186,15 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       attachedTracksRef.current.clear();
       
       // ניקוי audio elements
-      audioElementsRef.current.forEach(el => {
-        try {
-          if (el && el.parentNode) {
-            el.parentNode.removeChild(el);
-          }
-        } catch (e) {
-          console.warn('⚠️ שגיאה בהסרת audio:', e);
-        }
-      });
+     audioElementsRef.current.forEach(({ track, element }) => {
+  try {
+    if (element.parentNode) {
+      track.detach(element);
+    }
+  } catch (e) {
+    console.warn('⚠️ שגיאה בהסרת audio:', e);
+  }
+});
       audioElementsRef.current = [];
     };
   }, [participant?.sid, isLocal]);
