@@ -116,6 +116,9 @@ class GuidanceTableController {
         });
       }
 
+      // dynamic import to support ESM-only 'uuid' package
+      const { v4: uuidv4 } = await import('uuid');
+
       const newRule = {
         ruleId: uuidv4(),
         emotionPattern,

@@ -6,7 +6,7 @@ import styles from './style.module.scss';
 
 const MessageAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null }) => {
     const { t } = useTranslation();
-    
+
     // initialize with existing data - prioritize value prop over initialData
     const [messageStep, setMessageStep] = useState(() => {
         if (value) {
@@ -31,7 +31,7 @@ const MessageAction = ({ isDisabled = false, onSave, value = null, onChange, ini
                 content: value
             };
             setMessageStep(newStep);
-            
+
             // Notify parent component of changes
             if (onChange) {
                 onChange({ type: 'UPDATE_CONTENT', payload: value });
@@ -49,6 +49,7 @@ const MessageAction = ({ isDisabled = false, onSave, value = null, onChange, ini
 
     return (
         <div className={`${styles.formContainer} ${isDisabled ? styles.disabled : ''}`}>
+
             <Input
                 label={t('message')}
                 name="content"

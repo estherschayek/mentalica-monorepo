@@ -318,15 +318,15 @@ async function fetchArticleContent(url, title) {
  * מחלק טקסט לחלקים קטנים וממירם לווקטורים
  */
 async function processAndStoreArticle(article, topic) {
-    const { title, url, source } = article;
+    const { title, url, source, manual_content } = article;
 
     console.log(`📄 מעבד מאמר: "${title}"`);
 
-    // שליפת תוכן
-    const content = await fetchArticleContent(url, title);
+    // תמיד נשתמש בתוכן ידני בלבד
+    let content = manual_content && manual_content.trim().length > 0 ? manual_content.trim() : null;
     if (!content) {
-        console.log(`  ⏭️ מדלג על מאמר בגלל כשל בשליפה`);
-        return { success: false, error: "כשל בשליפת תוכן" };
+        console.log(`  ⏭️ מדלג על מאמר בגלל תוכן ידני ריק`);
+        return { success: false, error: "תוכן ידני ריק" };
     }
 
     try {
@@ -425,7 +425,7 @@ function convertCSVToArticlesFormat(csvRecords) {
     const topicsMap = new Map();
 
     for (const record of csvRecords) {
-        const { topic, title, url, source } = record;
+        const { topic, title, url, source, manual_content } = record;
 
         if (!topicsMap.has(topic)) {
             topicsMap.set(topic, {
@@ -437,7 +437,8 @@ function convertCSVToArticlesFormat(csvRecords) {
         topicsMap.get(topic).articles.push({
             title: title.trim(),
             url: url.trim(),
-            source: source.trim()
+            source: source.trim(),
+            manual_content: manual_content ? manual_content.trim() : ""
         });
     }
 
@@ -526,40 +527,29 @@ async function main() {
 
                 const result = await processAndStoreArticle(article, topic);
 
-                if (result.success) {
+                if (result && result.success) {
                     totalSuccess++;
-                    totalChunks += result.chunksStored || 0;
+                    totalChunks += result.chunksProcessed || 0;
+                } else {
+                    console.error(`❌ שגיאה בייבוא מאמר: ${article.title || article.url}`);
                 }
-
-                // השהייה בין מאמרים
-                await new Promise(resolve => setTimeout(resolve, 1000));
             }
         }
 
-        console.log("\n🎉 תהליך היבוא הושלם!");
-        console.log("========================");
-        console.log(`📊 סטטיסטיקות:`);
-        console.log(`   • סה\"כ מאמרים: ${totalArticles}`);
-        console.log(`   • מאמרים שנשמרו בהצלחה: ${totalSuccess}`);
-        console.log(`   • סה\"כ חלקי טקסט שנשמרו: ${totalChunks}`);
-        console.log(`   • אחוז הצלחה: ${totalArticles > 0 ? Math.round((totalSuccess / totalArticles) * 100) : 0}%`);
-
-        if (totalSuccess < totalArticles) {
-            console.log("\n⚠️  חלק מהמאמרים לא נשמרו - בדוק את השגיאות למעלה");
-        }
+        console.log("✅ תהליך הייבוא הושלם!");
+        console.log(`📊 סך הכל מאמרים: ${totalArticles}`);
+        console.log(`✅ מאמרים מיובאים בהצלחה: ${totalSuccess}`);
+        console.log(`📦 סך הכל חלקים שנשמרו: ${totalChunks}`);
 
     } catch (error) {
-        console.error("❌ שגיאה כללית:", error.message);
-        process.exit(1);
+        console.error("❌ שגיאה בתהליך הייבוא:", error.message);
     }
+
+    console.log("✔️ הסקריפט הסתיים בהצלחה!");
 }
 
-main()
-    .then(() => {
-        console.log("\n✅ הסקריפט הושלם בהצלחה");
-        process.exit(0);
-    })
-    .catch((error) => {
-        console.error("\n❌ הסקריפט נכשל:", error);
-        process.exit(1);
-    });
+// הרצת הפונקציה הראשית
+main().catch(error => {
+    console.error("❌ שגיאה בלתי צפויה:", error);
+    process.exit(1);
+});

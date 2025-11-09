@@ -16,6 +16,12 @@ router.get('/protected', authMiddleware, (req, res) => {
 // 📦 יצירת Flow חדש עם מבנה היברידי
 router.post('/', authMiddleware, flowController.createFlow);
 
+// 🧠 שליפת השיחות של המשתמש הנוכחי (חייב להיות לפני /:id)
+router.get('/user', authMiddleware, flowController.getFlowsByUser);
+
+// 🧠 שליפת כל השיחות של משתמש מסוים 
+router.get('/user/:userId', flowController.getFlowsByUser);
+
 // 🔍 שליפת Flow לפי ID של שיחה
 router.get('/:id', flowController.getFlowById);
 
@@ -36,8 +42,5 @@ router.post('/search', flowController.searchFlows);
 
 // 🧪 בדיקת ולידציה של מבנה ה-Flow
 router.post('/validate', flowController.validate);
-
-// 🧠 שליפת כל השיחות של משתמש מסוים 
-router.get('/user/:userId', flowController.getFlowsByUser);
 
 module.exports = router;

@@ -2,6 +2,9 @@
 import { WeaviateStore } from "@langchain/weaviate";
 import { OpenAIEmbeddings } from "@langchain/openai";
 import weaviate from "weaviate-ts-client";
+import dotenv from 'dotenv';
+import OpenAI from 'openai';
+dotenv.config();
 
 // משתני הסביבה נטענים כבר ב-index.js
 
@@ -17,6 +20,9 @@ const vectorStore = new WeaviateStore(new OpenAIEmbeddings({
     client: vectorClient,
     indexName: "TherapyKnowledge",
 });
+
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
 
 // מיפוי רגשות לקטגוריות חיפוש
 const EMOTION_SEARCH_MAPPING = {
@@ -357,4 +363,125 @@ export async function getKnowledgeBaseStats() {
             error: error.message
         };
     }
+}
+
+// === חיפוש וקטורי על מילות מפתח מקצועיות (KeywordResponse) ===
+const keywordVectorStore = new WeaviateStore(new OpenAIEmbeddings({
+    apiKey: process.env.OPENAI_API_KEY
+}), {
+    client: vectorClient,
+    indexName: "KeywordResponse",
+});
+
+/**
+ * חיפוש מקצועי על מילות מפתח (vector search על KeywordResponse)
+ * @param {string} userMessage
+ * @param {number} limit
+ * @param {string} agentType - listener/investigator/advisor
+ * @returns {Promise<Array<{keyword: string, content: string, score: number}>>}
+ */
+export async function keywordProfessionalSearch(userMessage, limit = 3, agentType = 'listener') {
+    const classMap = {
+        listener: 'KeywordResponseListener',
+        investigator: 'KeywordResponseInvestigator',
+        advisor: 'KeywordResponseAdvisor'
+    };
+    const className = classMap[agentType] || classMap.listener;
+
+    try {
+        // יצירת embedding תואם לדגם בו השתמשתם בייבוא (text-embedding-ada-002)
+        const embeddings = new OpenAIEmbeddings({ apiKey: process.env.OPENAI_API_KEY, model: 'text-embedding-ada-002' });
+        const vector = await embeddings.embedQuery(userMessage);
+
+        const result = await vectorClient.graphql.get()
+            .withClassName(className)
+            .withFields("keyword content _additional { id certainty distance }")
+            .withNearVector({ vector })
+            .withLimit(limit)
+            .do();
+
+        const rows = (result?.data?.Get?.[className]) || [];
+
+        // הכנה לשער לקסיקלי עדין: פירוק לטוקנים והשוואת חפיפה
+        const norm = (s) => (s || '').toString().toLowerCase().normalize('NFKC');
+        const toTokens = (s) => norm(s)
+            .replace(/[.,!?;:"'()\[\]{}\\/\-]/g, ' ')
+            .split(/\s+/)
+            .filter(Boolean);
+        const userTokensSet = new Set(toTokens(userMessage));
+
+        const mapped = rows.map(r => {
+            const certainty = r?._additional?.certainty;
+            const distance = r?._additional?.distance;
+            // ציון בסיס מהווקטורים
+            let baseScore = typeof certainty === 'number' ? certainty : (typeof distance === 'number' ? Math.max(0, Math.min(1, 1 - distance)) : 0);
+
+            // שער לקסיקלי: חפיפה מילולית בין טקסט המשתמש ל-keyword
+            const kw = r?.keyword || '';
+            const kwTokens = new Set(toTokens(kw));
+            let overlap = 0;
+            for (const t of kwTokens) {
+                if (userTokensSet.has(t)) overlap++;
+            }
+            const hasOverlap = overlap > 0;
+
+            // התאמת ציון: בוסט קל אם יש חפיפה, קנס קל אם אין
+            let score = baseScore;
+            score = hasOverlap ? Math.min(1, score + 0.08) : Math.max(0, score - 0.1);
+
+            return { keyword: kw, content: r?.content || '', score };
+        })
+            // העלאת הסף כדי לצמצם שכנים רחוקים
+            .filter(d => d.score >= 0.85)
+            .sort((a, b) => b.score - a.score)
+            .slice(0, limit);
+
+        return mapped;
+    } catch (error) {
+        console.warn('שגיאה בחיפוש מילות מפתח מקצועיות (nearVector):', error?.message || error);
+        return [];
+    }
+}
+
+/**
+ * פיצול טקסט למשפטים/משמעויות עיקריות באמצעות OpenAI
+ * @param {string} text
+ * @returns {Promise<string[]>}
+ */
+export async function splitTextToSentencesAI(text) {
+    const prompt = `פצל את הטקסט הבא למשפטים או חלקים משמעותיים, כל משפט בשורה נפרדת:\n\n${text}`;
+    const response = await openai.chat.completions.create({
+        model: 'gpt-3.5-turbo',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0,
+        max_tokens: 256
+    });
+    return response.choices[0].message.content.split('\n').map(s => s.trim()).filter(Boolean);
+}
+
+/**
+ * חיפוש מקצועי על כל משפט בנפרד ואיחוד תוצאות (ללא כפילויות)
+ * @param {string} userMessage
+ * @param {number} limit
+ * @param {string} agentType
+ * @returns {Promise<Array<{keyword: string, content: string, score: number}>>}
+ */
+export async function keywordProfessionalSearchMulti(userMessage, limit = 3, agentType = 'listener') {
+    const sentences = await splitTextToSentencesAI(userMessage);
+    const allResults = [];
+    for (const sentence of sentences) {
+        const results = await keywordProfessionalSearch(sentence, limit, agentType);
+        allResults.push(...results);
+    }
+    // איחוד תוצאות לפי content
+    const seen = new Set();
+    const unique = [];
+    for (const r of allResults) {
+        const key = r.content.slice(0, 100);
+        if (!seen.has(key)) {
+            seen.add(key);
+            unique.push(r);
+        }
+    }
+    return unique;
 }
