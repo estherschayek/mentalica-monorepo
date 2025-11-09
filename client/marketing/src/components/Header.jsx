@@ -55,6 +55,7 @@ function Header() {
           <li><Link smooth to="/#mission">{t('mission')}</Link></li>
           <li><Link smooth to="/#quiz">{t('quiz')}</Link></li>
           <li><Link smooth to="/faq">{t('faq')}</Link></li>
+          <li><a href={`${window.location.origin}/chatbot2/`}>{t('chatbot')}</a></li>
           <li><a href={`${window.location.origin}/ai-agent-gen/`}>{t('ai_chat')}</a></li>
           {/* dropdown for the video */}          
           <li className="dropdown">
@@ -88,6 +89,7 @@ function Header() {
           <li><Link smooth to="/#mission" onClick={handleLinkClick}>{t('mission')}</Link></li>
           <li><Link smooth to="/#quiz" onClick={handleLinkClick}>{t('quiz')}</Link></li>
           <li><Link smooth to="/faq" onClick={handleLinkClick}>{t('faq')}</Link></li>
+          <li><a href={`${window.location.origin}/chatbot2/`}>{t('chatbot')}</a></li>
           <li><a href={`${window.location.origin}/ai-agent-gen/`}>{t('ai_chat')}</a></li>
           {/* dropdown for the video */}          
           <li className="dropdown">

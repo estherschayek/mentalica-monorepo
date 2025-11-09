@@ -3,7 +3,10 @@ const EmotionRepository = require("../repositories/EmotionRepository");
 class EmotionService {
   async getAllEmotions() {
     try {
-      return await EmotionRepository.findAll();
+      const emotions = await EmotionRepository.findAll();
+      console.log("Retrieved all emotions successfully"+  emotions);
+      return emotions;
+      
     } catch (error) {
       throw new Error(`שגיאה בקבלת רשימת רגשות: ${error.message}`);
     }

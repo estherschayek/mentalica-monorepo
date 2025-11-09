@@ -2,16 +2,26 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
+// const transporter = nodemailer.createTransport({
+//   host: 'smtpout.secureserver.net', // GoDaddy SMTP server
+//   port: 465, // or 587
+//   secure: true, // true for port 465, false for 587
+//   auth: {
+//     user: process.env.EMAIL_USER,
+//     pass: process.env.EMAIL_PASS,
+//   },
+//   logger: true,
+//   debug: true,
+// });
+
 const transporter = nodemailer.createTransport({
-  host: 'smtpout.secureserver.net', // GoDaddy SMTP server
-  port: 465, // or 587
-  secure: true, // true for port 465, false for 587
+  host: 'smtp.gmail.com', // <-- change based on your provider
+  port: 587, // or 587 if using TLS
+  secure: false, // true for 465, false for 587
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
-  logger: true,
-  debug: true,
 });
 // Send an email
 

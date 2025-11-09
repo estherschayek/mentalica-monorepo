@@ -14,7 +14,9 @@ class EmotionRepository {
 
   async findAll(filter = {}) {
     try {
-      return await Emotion.find(filter);
+      const emotionsFromRepo = await Emotion.find(filter);
+      console.log("Retrieved emotions:", emotionsFromRepo);
+      return emotionsFromRepo;
     } catch (error) {
       throw new Error(`שגיאה בחיפוש רגשות: ${error.message}`);
     }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
@@ -6,19 +6,35 @@ import logo from '@commonClient/assets/logo.svg';
 import backArrow from '@commonClient/assets/backArrow.svg';
 import ChatTopics from '../../components/ChatTopics';
 import ChatFlow from '../../components/ChatFlow';
+import ChatbotInitial from '../../components/ChatbotInitial';
 import useChatStore from '../../stores/chatStore';
 
 // Chat flow states - simplified structure
 const CHAT_STATES = {
-    INITIAL: 'initial',        // Welcome screen with "Start Chat" button
+    INITIAL: 'initial',        // Chatbot initial screen with OTP authentication
     TOPIC_SELECTION: 'topic_selection', // Topic selection (ChatTopics)
     CHAT_FLOW: 'chat_flow'     // User registration and active chat flow (ChatFlow)
 };
 
 const Chat = () => {
     const { t } = useTranslation();
-    const { setChatState, getField } = useChatStore();
+    const { setChatState, getField, setUserData } = useChatStore();
     const [currentState, setCurrentState] = useState(CHAT_STATES.INITIAL);
+
+    // Check for chatId in URL params and skip directly to chat flow
+    useEffect(() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const chatId = urlParams.get('chatId');
+        const userId = urlParams.get('userId');
+        
+        if (chatId) {
+            // Store chatId and userId in store
+            setUserData({ chatId, userId });
+            // Skip directly to chat flow
+            setCurrentState(CHAT_STATES.CHAT_FLOW);
+            setChatState('chat_flow');
+        }
+    }, [setChatState, setUserData]);
 
     const handleStartChat = () => {
         setCurrentState(CHAT_STATES.TOPIC_SELECTION);
@@ -95,19 +111,14 @@ const Chat = () => {
             {/* Main content - changes according to state */}
             <div className={styles.contentArea}>
                 {currentState === CHAT_STATES.INITIAL && (
-                    <>
-                        <div className={styles.titleContainer}>
-                            <div className={styles.title}>
-                                {t('chatTitle')}
-                            </div>
-                            <div className={styles.subtitle}>
-                                {t('subtitle')}
-                            </div>
-                        </div>
-                        <Button onClick={handleStartChat}>
-                            {t('startChat')}
-                        </Button>
-                    </>
+                    <ChatbotInitial 
+                        onComplete={(userId, chatId) => {
+                            // When user completes OTP and topic selection, move to chat flow
+                            setUserData({ userId, chatId });
+                            setCurrentState(CHAT_STATES.CHAT_FLOW);
+                            setChatState('chat_flow');
+                        }}
+                    />
                 )}
 
                 {currentState === CHAT_STATES.TOPIC_SELECTION && (

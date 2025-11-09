@@ -1,13 +1,18 @@
-const mongoose = require("mongoose");
+const {mongoose} = require("../db");
 const bcrypt = require("bcryptjs");
 
 const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  password: { type: String, required: true }, // לא צריך ולידציה כאן
-  phone: { type: String, required: true, unique: true, trim: true },
+  password: { type: String, required: false }, // Optional for chatbot patients
+  phone: { type: String, required: false, unique: true, sparse: true, trim: true }, // Optional, sparse index for unique when present
   fullName: { type: String, required: true },
   role: { type: String, enum: ["therapist", "patient"], default: "patient" },
 
+  // Chatbot-specific fields
+  gender: { type: String, enum: ["זכר", "נקבה", "אחר", null], default: null },
+  birthYear: { type: Number, default: null },
+  ipAddress: { type: String, default: null },
+  
   // שדות אופציונליים
   organisation: { type: String, default: null },
   education: { type: String, default: null },
@@ -25,9 +30,9 @@ const userSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
-// Hash password before saving
+// Hash password before saving (only if password is provided)
 userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return next();
+  if (!this.isModified("password") || !this.password) return next();
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
   next();

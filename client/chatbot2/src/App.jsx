@@ -1,5 +1,5 @@
 import Chat from './pages/Chat'
-import './App.css'
+import './styles/chatbot.css'
 
 function App() {
   return <Chat />
