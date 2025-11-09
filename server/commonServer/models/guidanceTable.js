@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const {mongoose} = require("../db");
 const emotions = require('../constants/emotions');
 const agentTypes = require('../constants/agentTypes');
 

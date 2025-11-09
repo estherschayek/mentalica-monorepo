@@ -1,5 +1,5 @@
 const { v4: uuidv4 } = require('uuid');
-const GuidanceTable = require('../../commonServer/models/flowRoutingAgentHelp');
+const GuidanceTable = require('../../commonServer/models/guidanceTable');
 const emotions = require('../../commonServer/constants/emotions');
 const agentTypes = require('../../commonServer/constants/agentTypes');
 

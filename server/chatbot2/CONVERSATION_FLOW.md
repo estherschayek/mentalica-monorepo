@@ -50,7 +50,7 @@ Located at: `server/commonServer/models/flowModel.js`
     specialty: String,
     subSpecialty: String
   },
-  routingTable: [ObjectId],      // References to FlowRoutingAgentHelp
+  routingTable: [ObjectId],      // References to GuidanceTable
   createdBy: ObjectId            // Reference to User
 }
 ```

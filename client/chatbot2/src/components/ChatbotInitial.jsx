@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Swal from 'sweetalert2';
 import AssistantBubble from './AssistantBubble';
 import TopicItem from './ChatTopics/TopicItem';
-
+import useChatStore from '../stores/chatStore';
 /**
  * ChatbotInitial Component
  * Handles user identification via OTP and topic selection
@@ -11,20 +11,21 @@ import TopicItem from './ChatTopics/TopicItem';
  */
 const ChatbotInitial = ({ onComplete }) => {
   const [currentStep, setCurrentStep] = useState('welcome'); // welcome, email, code, topic
-  const [userData, setUserData] = useState({
+  const [userData, setUserD] = useState({
     email: '',
     code: '',
-    phone: '',
     fullName: '',
     gender: '',
     birthYear: '',
   });
-  const [selectedTopic, setSelectedTopic] = useState('');
+  const [selectedTopic, setSelectedT] = useState('');
   const [userId, setUserId] = useState(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [topics, setTopics] = useState([]);
   const [loadingTopics, setLoadingTopics] = useState(false);
+  const { setUserData, setSelectedTopic } = useChatStore();
+
 
   // Fetch topics when reaching topic selection step
   useEffect(() => {
@@ -52,7 +53,7 @@ const ChatbotInitial = ({ onComplete }) => {
   // Handle form input changes
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setUserData(prev => ({
+    setUserD(prev => ({
       ...prev,
       [name]: value,
     }));
@@ -78,23 +79,12 @@ const ChatbotInitial = ({ onComplete }) => {
             />
           </div>
           <div style="margin-bottom: 15px;">
-            <label style="display: block; margin-bottom: 5px; font-weight: bold;">מספר טלפון</label>
-            <input 
-              type="tel" 
-              id="regPhone" 
-              class="swal2-input" 
-              placeholder="050-1234567"
-              required
-              style="width: 85%;"
-            />
-          </div>
-          <div style="margin-bottom: 15px;">
-            <label style="display: block; margin-bottom: 5px; font-weight: bold;">שם מלא</label>
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">שם או כינוי</label>
             <input 
               type="text" 
               id="regName" 
               class="swal2-input" 
-              placeholder="שם פרטי ושם משפחה"
+              placeholder="שם או כינוי"
               required
               style="width: 85%;"
             />
@@ -129,17 +119,17 @@ const ChatbotInitial = ({ onComplete }) => {
       confirmButtonColor: '#667eea',
       cancelButtonColor: '#d33',
       preConfirm: () => {
-        const phone = document.getElementById('regPhone').value;
         const fullName = document.getElementById('regName').value;
         const gender = document.getElementById('regGender').value;
         const birthYear = document.getElementById('regBirthYear').value;
+        const email = document.getElementById('regEmail').value;
 
-        if (!phone || !fullName || !gender || !birthYear) {
+        if (!fullName || !gender || !birthYear || !email) {
           Swal.showValidationMessage('אנא מלא/י את כל השדות');
           return false;
         }
 
-        return { phone, fullName, gender, birthYear };
+        return { fullName, gender, birthYear, email};
       }
     });
 
@@ -166,13 +156,12 @@ const ChatbotInitial = ({ onComplete }) => {
         },
         body: JSON.stringify({
           email: userData.email,
-          phone: registrationData.phone,
           fullName: registrationData.fullName,
           gender: registrationData.gender,
           birthYear: parseInt(registrationData.birthYear),
         }),
       });
-
+       setUserData(userData);
       const data = await response.json();
 
       if (data.success) {
@@ -183,7 +172,7 @@ const ChatbotInitial = ({ onComplete }) => {
           confirmButtonText: 'המשך',
           confirmButtonColor: '#667eea',
         });
-        
+
         // Return to email step to send OTP
         setCurrentStep('email');
       } else {
@@ -210,7 +199,7 @@ const ChatbotInitial = ({ onComplete }) => {
   // Step 1: Send OTP to email
   const handleSendOTP = async (e) => {
     e.preventDefault();
-    
+
     if (!userData.email) {
       setError('אנא הזן/י כתובת אימייל');
       return;
@@ -231,7 +220,7 @@ const ChatbotInitial = ({ onComplete }) => {
       });
 
       const data = await response.json();
-      
+
       if (data.success) {
         if (data.requiresRegistration) {
           // User not registered - show registration form
@@ -255,7 +244,7 @@ const ChatbotInitial = ({ onComplete }) => {
   // Step 2: Verify OTP code
   const handleVerifyOTP = async (e) => {
     e.preventDefault();
-    
+
     if (!userData.code) {
       setError('אנא הזן/י את קוד האימות');
       return;
@@ -277,7 +266,7 @@ const ChatbotInitial = ({ onComplete }) => {
       });
 
       const data = await response.json();
-      
+
       if (data.success) {
         // User verified - proceed to topic selection
         setUserId(data.user.id);
@@ -295,7 +284,7 @@ const ChatbotInitial = ({ onComplete }) => {
 
   // Step 3: Start conversation with selected topic
   const handleTopicSelection = async (topic) => {
-    setSelectedTopic(topic);
+    setSelectedT(topic);
     setIsLoading(true);
     setError('');
 
@@ -312,7 +301,7 @@ const ChatbotInitial = ({ onComplete }) => {
       });
 
       const data = await response.json();
-      
+
       if (data.success && onComplete) {
         // Call onComplete with userId and chatId
         onComplete(userId, data.chat.id);
@@ -327,19 +316,48 @@ const ChatbotInitial = ({ onComplete }) => {
     }
   };
 
+  const handleTopicClick = async (topic) => {
+    setSelectedT(topic);
+    setIsLoading(true);
+    setError('');
+    setSelectedTopic(topic);
+    try {
+      // Fetch the flow by topic
+      const response = await fetch(`${import.meta.env.VITE_CHATBOT_API_URL || 'http://localhost:3004'}/api/chat/flow/${encodeURIComponent(topic)}`);
+      const data = await response.json();
+      
+      
+      if (data.success && data.flow) {
+        console.log('Loaded flow:', data.flow);
+
+        // Optionally: store the flow globally or pass it on
+        if (onComplete) {
+          onComplete({ userId, flow: data.flow, topic: selectedTopic }); // or pass the entire flow
+        }
+      } else {
+        setError(data.message || 'לא נמצא תרחיש שיחה עבור נושא זה');
+      }
+    } catch (error) {
+      console.error('Error fetching flow:', error);
+      setError('שגיאת תקשורת עם השרת');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Render based on current step
   return (
     <div className="chatbot-initial-container">
       <div className="chatbot-initial-content">
-        
+
         {/* Welcome Step */}
         {currentStep === 'welcome' && (
           <div className="step-content">
             <div className="chatbot-avatar">💬</div>
             <h2>ברוכים הבאים לצ'אטבוט של Mentalica</h2>
             <p className="subtitle">אנחנו כאן כדי לתמוך בך</p>
-            <button 
-              className="btn-primary" 
+            <button
+              className="btn-primary"
               onClick={() => setCurrentStep('email')}
             >
               בואו נתחיל
@@ -364,15 +382,15 @@ const ChatbotInitial = ({ onComplete }) => {
                 disabled={isLoading}
               />
               {error && <div className="error-message">{error}</div>}
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className="btn-primary"
                 disabled={isLoading}
               >
                 {isLoading ? 'שולח...' : 'שלח קוד אימות'}
               </button>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="btn-secondary"
                 onClick={() => setCurrentStep('welcome')}
               >
@@ -401,19 +419,19 @@ const ChatbotInitial = ({ onComplete }) => {
                 disabled={isLoading}
               />
               {error && <div className="error-message">{error}</div>}
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className="btn-primary"
                 disabled={isLoading}
               >
                 {isLoading ? 'מאמת...' : 'אמת קוד'}
               </button>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="btn-secondary"
                 onClick={() => {
                   setCurrentStep('email');
-                  setUserData(prev => ({ ...prev, code: '' }));
+                  setUserD(prev => ({ ...prev, code: '' }));
                 }}
               >
                 שנה אימייל
@@ -425,15 +443,15 @@ const ChatbotInitial = ({ onComplete }) => {
         {/* Topic Selection Step */}
         {currentStep === 'topic' && (
           <div className="step-content topic-selection">
-            <AssistantBubble 
+            <AssistantBubble
               message="שלום! אני כאן כדי לעזור לך"
               className="assistant-bubble-topics"
             />
-            
+
             <div className="topic-title">
               <h2>בחר/י נושא לשיחה</h2>
             </div>
-            
+
             {loadingTopics ? (
               <div className="loading-container">
                 <div className="spinner"></div>
@@ -445,7 +463,7 @@ const ChatbotInitial = ({ onComplete }) => {
                   <TopicItem
                     key={topic.id}
                     topic={topic.label}
-                    onClick={() => handleTopicSelection(topic.code)}
+                    onClick={() => handleTopicClick(topic.label)} // use label instead of code if your endpoint uses the name
                     disabled={isLoading}
                   />
                 ))}
@@ -455,7 +473,7 @@ const ChatbotInitial = ({ onComplete }) => {
                 לא ניתן לטעון נושאים כרגע. אנא נסה שוב מאוחר יותר.
               </div>
             )}
-            
+
             {error && <div className="error-message">{error}</div>}
           </div>
         )}

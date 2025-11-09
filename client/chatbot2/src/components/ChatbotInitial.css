@@ -17,10 +17,11 @@
 
 .step-content {
   background: white;
-  padding: 30px;
+  padding: 10px;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   text-align: center;
+
 }
 
 .chatbot-avatar {

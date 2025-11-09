@@ -1,3 +1,4 @@
+const { mongoose } = require("../../commonServer/db");
 const User = require("../../commonServer/models/User");
 const Chat = require("../../commonServer/models/Chat");
 const Router = require("../../commonServer/models/Router");
@@ -7,7 +8,9 @@ const emailService = require("../services/emailService");
 const therapistService = require("../services/therapistService");
 const conversationService = require("../services/conversationService");
 const aiService = require("../services/aiService");
-const mongoose = require("mongoose");
+// Register the referenced model before using it
+require("../../commonServer/models/guidanceTable");
+
 /**
  * Send OTP code to user's email
  * POST /api/chat/send-otp
@@ -50,7 +53,8 @@ exports.sendOTP = async (req, res) => {
       console.log("User found, generating OTP");
 
       // Generate 6-digit OTP code
-      const code = Math.floor(500000 + Math.random() * 900000).toString();
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+
       console.log("Generated OTP code:", code);
 
       // Set expiration time (10 minutes)
@@ -111,10 +115,10 @@ exports.sendOTP = async (req, res) => {
  */
 exports.registerUser = async (req, res) => {
   try {
-    const { email, phone, fullName, gender, birthYear } = req.body;
+    const { email, fullName, gender, birthYear } = req.body;
 
     // Validate required fields
-    if (!email || !phone || !fullName || !gender || !birthYear) {
+    if (!email || !fullName || !gender || !birthYear) {
       return res.status(400).json({
         success: false,
         message: "All fields are required: email, phone, fullName, gender, birthYear",
@@ -133,19 +137,9 @@ exports.registerUser = async (req, res) => {
       });
     }
 
-    // Check if phone already exists
-    const existingPhone = await User.findOne({ phone });
-    if (existingPhone) {
-      return res.status(400).json({
-        success: false,
-        message: "User with this phone number already exists",
-      });
-    }
-
     // Create new patient
     const newUser = await User.create({
       email: email.toLowerCase(),
-      phone,
       fullName,
       role: "patient",
       gender,
@@ -158,7 +152,6 @@ exports.registerUser = async (req, res) => {
       user: {
         id: newUser._id,
         email: newUser.email,
-        phone: newUser.phone,
         fullName: newUser.fullName,
         gender: newUser.gender,
         birthYear: newUser.birthYear,

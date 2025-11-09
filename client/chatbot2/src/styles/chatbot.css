@@ -20,6 +20,11 @@ body {
   direction: rtl;
   text-align: right;
   background-color: #f8f9fa;
+  height: 100vh;                 /* make sure the entire screen is used */
+  display: flex;                 /* enable flexbox */
+  justify-content: center;       /* center horizontally */
+  align-items: center;           /* center vertically */
+  background-color: #f8f9fa;     /* keep your background */
 }
 
 code {

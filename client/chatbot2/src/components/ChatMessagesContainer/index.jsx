@@ -6,138 +6,140 @@ import ChatActionsRenderer from '../ChatActionsRenderer';
 import Input from '@commonClient/components/Input';
 import Button from '@commonClient/components/Button/Button';
 import useChatStore from '../../stores/chatStore';
+import Swal from 'sweetalert2';
 
-const ChatMessagesContainer = () => {
+const ChatMessagesContainer = (flow) => {
     const { getUserData } = useChatStore();
     const userData = getUserData();
+    console.log('User Data in ChatMessagesContainer:', userData);
 
     //This is the mock flow
-    const mockFlow = {
-        // --- Metadata ---
-        id: "mock-flow-001",
-        name: "תסריט שיחה לדוגמה",
-        description: "זהו מוק שנועד לבדיקת ממשק המטופל.",
-        audience: "כללי",
-        topic: "בריאות הנפש",
-        subTopic: "בדיקת מצב רוח יומית",
-        lastUpdated: new Date().toISOString(),
-        metadata: {
-            createdBy: "system-mock",
-            specialty: "טיפול כללי",
-            subSpecialty: "CBT",
-            createdAt: new Date().toISOString(),
-        },
+    // const mockFlow = {
+    //     // --- Metadata ---
+    //     id: "mock-flow-001",
+    //     name: "תסריט שיחה לדוגמה",
+    //     description: "זהו מוק שנועד לבדיקת ממשק המטופל.",
+    //     audience: "כללי",
+    //     topic: "בריאות הנפש",
+    //     subTopic: "בדיקת מצב רוח יומית",
+    //     lastUpdated: new Date().toISOString(),
+    //     metadata: {
+    //         createdBy: "system-mock",
+    //         specialty: "טיפול כללי",
+    //         subSpecialty: "CBT",
+    //         createdAt: new Date().toISOString(),
+    //     },
 
-        // --- Actions Array ---
-        actions: [
-            // Action 1: הודעת המשך
-            {
-                id: "action-1-continue",
-                type: "message",
-                content: {
-                    content: "בוא נמשיך בשיחה. מה מפריע לך היום?"
-                }
-            },
-            {
-                id: "action-1-link",
-                type: "link",
-                content: {
-                    url: "https://www.google.com",
-                    text: "קישור לדוגמה",
-                    caption: "בקישור הזה תוכל למצוא מידע נוסף על האתגר שלך"
-                }
-            },
-            {
-                id: "action-2-fileUpload",
-                type: "fileUpload",
-                content: {
-                    fileName: "קובץ דוגמה.pdf",
-                    fileUrl: "https://www.google.com",
-                    fileSize: "100KB"
-                }
-            },
-            // Action 2: שאלת בחירה (השלב המורכב)
-            {
-                id: "action-2-chatGPT",
-                type: "chatGPT",
-                content: {
-                    response: "דברים כאלו בהחלט יכולים להיות מורכבים, אבל אני כאן לצידך",
-                    answerType: "text"
-                }
-            },
+    //     // --- Actions Array ---
+    //     actions: [
+    //         // Action 1: הודעת המשך
+    //         {
+    //             id: "action-1-continue",
+    //             type: "message",
+    //             content: {
+    //                 content: "בוא נמשיך בשיחה. מה מפריע לך היום?"
+    //             }
+    //         },
+    //         {
+    //             id: "action-1-link",
+    //             type: "link",
+    //             content: {
+    //                 url: "https://www.google.com",
+    //                 text: "קישור לדוגמה",
+    //                 caption: "בקישור הזה תוכל למצוא מידע נוסף על האתגר שלך"
+    //             }
+    //         },
+    //         {
+    //             id: "action-2-fileUpload",
+    //             type: "fileUpload",
+    //             content: {
+    //                 fileName: "קובץ דוגמה.pdf",
+    //                 fileUrl: "https://www.google.com",
+    //                 fileSize: "100KB"
+    //             }
+    //         },
+    //         // Action 2: שאלת בחירה (השלב המורכב)
+    //         {
+    //             id: "action-2-chatGPT",
+    //             type: "chatGPT",
+    //             content: {
+    //                 response: "דברים כאלו בהחלט יכולים להיות מורכבים, אבל אני כאן לצידך",
+    //                 answerType: "text"
+    //             }
+    //         },
 
-            // Action 3: שאלת בחירה (השלב המורכב)
-            {
-                id: "action-2-choice-mood",
-                type: "choice",
-                content: {
-                    question: "איך אתה מרגיש היום?",
-                    options: [
-                        { id: "option-good-mood", label: "מצוין" },
-                        { id: "option-bad-mood", label: "לא כל כך" }
-                    ]
-                },
-                // --- Branches (הענפים המקוננים) ---
-                branches: {
-                    // --- ענף א': אם המשתמש בחר "מצוין" ---
-                    "option-good-mood": [
-                        {
-                            id: "branch-good-1-reply",
-                            type: "message",
-                            content: {
-                                content: "נהדר לשמוע! כל הכבוד על ההרגשה הטובה."
-                            }
-                        },
-                        {
-                            id: "branch-good-2-open-question",
-                            type: "openQuestion",
-                            content: {
-                                question: "מה הדבר שהכי שימח אותך היום?",
-                                answerType: "text"
-                            }
-                        },
-                        {
-                            id: "branch-good-3-end",
-                            type: "endConversation",
-                            content: {
-                                endMessage: "תודה על השיתוף, מאחל לך המשך יום נפלא!",
-                                isEndAction: true,
-                                timestamp: new Date().toISOString()
-                            }
-                        }
-                    ],
-                    // --- ענף ב': אם המשתמש בחר "לא כל כך" ---
-                    "option-bad-mood": [
-                        {
-                            id: "branch-bad-1-reply",
-                            type: "message",
-                            content: {
-                                content: "אני מצטער לשמוע. זה בסדר גמור להרגיש ככה לפעמים."
-                            }
-                        },
-                        {
-                            id: "branch-bad-2-image",
-                            type: "image",
-                            content: {
-                                url: "https://images.pexels.com/photos/167699/pexels-photo-167699.jpeg",
-                                alt: "יער רגוע עם ערפל",
-                                caption: "אולי תמונה של טבע תעזור לך להרגיש קצת יותר רגוע."
-                            }
-                        },
-                        {
-                            id: "branch-bad-3-end",
-                            type: "endConversation",
-                            content: {
-                                endMessage: "מקווה שתרגיש טוב יותר בקרוב. זכור שאנחנו כאן אם תצטרך.",
-                                isEndAction: true,
-                                timestamp: new Date().toISOString()
-                            }
-                        }
-                    ]
-                }
-            }
-        ]
-    };
+    //         // Action 3: שאלת בחירה (השלב המורכב)
+    //         {
+    //             id: "action-2-choice-mood",
+    //             type: "choice",
+    //             content: {
+    //                 question: "איך אתה מרגיש היום?",
+    //                 options: [
+    //                     { id: "option-good-mood", label: "מצוין" },
+    //                     { id: "option-bad-mood", label: "לא כל כך" }
+    //                 ]
+    //             },
+    //             // --- Branches (הענפים המקוננים) ---
+    //             branches: {
+    //                 // --- ענף א': אם המשתמש בחר "מצוין" ---
+    //                 "option-good-mood": [
+    //                     {
+    //                         id: "branch-good-1-reply",
+    //                         type: "message",
+    //                         content: {
+    //                             content: "נהדר לשמוע! כל הכבוד על ההרגשה הטובה."
+    //                         }
+    //                     },
+    //                     {
+    //                         id: "branch-good-2-open-question",
+    //                         type: "openQuestion",
+    //                         content: {
+    //                             question: "מה הדבר שהכי שימח אותך היום?",
+    //                             answerType: "text"
+    //                         }
+    //                     },
+    //                     {
+    //                         id: "branch-good-3-end",
+    //                         type: "endConversation",
+    //                         content: {
+    //                             endMessage: "תודה על השיתוף, מאחל לך המשך יום נפלא!",
+    //                             isEndAction: true,
+    //                             timestamp: new Date().toISOString()
+    //                         }
+    //                     }
+    //                 ],
+    //                 // --- ענף ב': אם המשתמש בחר "לא כל כך" ---
+    //                 "option-bad-mood": [
+    //                     {
+    //                         id: "branch-bad-1-reply",
+    //                         type: "message",
+    //                         content: {
+    //                             content: "אני מצטער לשמוע. זה בסדר גמור להרגיש ככה לפעמים."
+    //                         }
+    //                     },
+    //                     {
+    //                         id: "branch-bad-2-image",
+    //                         type: "image",
+    //                         content: {
+    //                             url: "https://images.pexels.com/photos/167699/pexels-photo-167699.jpeg",
+    //                             alt: "יער רגוע עם ערפל",
+    //                             caption: "אולי תמונה של טבע תעזור לך להרגיש קצת יותר רגוע."
+    //                         }
+    //                     },
+    //                     {
+    //                         id: "branch-bad-3-end",
+    //                         type: "endConversation",
+    //                         content: {
+    //                             endMessage: "מקווה שתרגיש טוב יותר בקרוב. זכור שאנחנו כאן אם תצטרך.",
+    //                             isEndAction: true,
+    //                             timestamp: new Date().toISOString()
+    //                         }
+    //                     }
+    //                 ]
+    //             }
+    //         }
+    //     ]
+    // };
     //This is the state of the chat
     const [message, setMessage] = useState('');
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -149,14 +151,14 @@ const ChatMessagesContainer = () => {
     const [isConversationEnded, setIsConversationEnded] = useState(false);
 
     // Function to create welcome message action
-    const createWelcomeMessage = () => {
-        return {
-            id: "welcome-message",
-            type: "message",
-            content: {
-                content: `היי ${userData.username || 'חבר/ה'}, ברוך הבא לצ'אט! אני שמחה שפנית אליי בנושא ${userData.selectedTopic || 'האתגר שלך'}. בוא נתחיל. מה מפריע לך היום?`
-            }
-        };
+    const  createWelcomeMessage = async () => {
+        await Swal.fire({
+            icon: '🧠',
+            title: `היי ${userData.fullName || 'חבר/ה'}`,
+            text: ` ברוך הבא לצ'אט! אני שמחה שפנית אליי בנושא ${userData.selectedTopic || 'האתגר שלך'}. בוא נתחיל. מה מפריע לך היום?`,
+            confirmButtonText: 'המשך',
+            confirmButtonColor: '#667eea',
+          });
     };
 
     // Function to create complete flow with welcome message
@@ -167,9 +169,13 @@ const ChatMessagesContainer = () => {
 
     // Initialize actions with welcome message
     useEffect(() => {
-        const completeFlow = createCompleteFlow();
-        setCurrentActions(completeFlow);
-    }, [userData.username, userData.selectedTopic]);
+        if(flow){
+             createWelcomeMessage();
+            //  setCurrentActions([message, ...flow.actions]);
+        }
+        // const completeFlow = createCompleteFlow();
+        
+    }, [flow, userData.username, userData.selectedTopic]);
 
     // Check if conversation has ended
     useEffect(() => {

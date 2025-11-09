@@ -8,6 +8,8 @@ import ChatTopics from '../../components/ChatTopics';
 import ChatFlow from '../../components/ChatFlow';
 import ChatbotInitial from '../../components/ChatbotInitial';
 import useChatStore from '../../stores/chatStore';
+import ChatErrorBoundary from '../../errorBoundary/chatErrorBoundary';
+import ChatStep from '../../components/ChatFlow/steps/ChatStep';
 
 // Chat flow states - simplified structure
 const CHAT_STATES = {
@@ -20,6 +22,7 @@ const Chat = () => {
     const { t } = useTranslation();
     const { setChatState, getField, setUserData } = useChatStore();
     const [currentState, setCurrentState] = useState(CHAT_STATES.INITIAL);
+    const [currentFlow, setCurrentFlow] = useState(null);
 
     // Check for chatId in URL params and skip directly to chat flow
     useEffect(() => {
@@ -111,17 +114,25 @@ const Chat = () => {
             {/* Main content - changes according to state */}
             <div className={styles.contentArea}>
                 {currentState === CHAT_STATES.INITIAL && (
+                   <ChatErrorBoundary>
                     <ChatbotInitial 
-                        onComplete={(userId, chatId) => {
-                            // When user completes OTP and topic selection, move to chat flow
-                            setUserData({ userId, chatId });
-                            setCurrentState(CHAT_STATES.CHAT_FLOW);
-                            setChatState('chat_flow');
-                        }}
+                   onComplete={({ userId, flow, selectedTopic }) => {
+                    setUserData({ userId, selectedTopic, chatId: flow.id });
+                    setCurrentFlow(flow); // כאן שמירה של ה-flow שנבחר
+                    // setCurrentState(CHAT_STATES.CHAT_FLOW);
+                    // setChatState('chat_flow');
+                  }}
                     />
+                    </ChatErrorBoundary>
                 )}
 
-                {currentState === CHAT_STATES.TOPIC_SELECTION && (
+                {currentFlow && (
+                    <ChatErrorBoundary>
+                    <ChatStep flow={currentFlow} onBack={handleBackNavigation} />
+                    </ChatErrorBoundary>
+                )}
+
+                {/* {currentState === CHAT_STATES.TOPIC_SELECTION && (
                     <>
                         <ChatTopics />
                         <Button 
@@ -138,7 +149,7 @@ const Chat = () => {
 
                 {currentState === CHAT_STATES.CHAT_FLOW && (
                     <ChatFlow onBack={handleBackNavigation} />
-                )}
+                )} */}
             </div>
 
             {/* Footer - conditional */}

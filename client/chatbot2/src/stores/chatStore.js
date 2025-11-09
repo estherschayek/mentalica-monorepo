@@ -4,7 +4,7 @@ const useChatStore = create((set, get) => ({
   // User data
   userData: {
     email: '',
-    username: '',
+    fullName: '',
     gender: '',
     birthYear: '',
     chatLanguage: '',

@@ -1,6 +1,6 @@
 // Flow model that supports the hybrid structure with nested branches
 
-const mongoose = require('mongoose');
+const {mongoose} = require("../db");
 
 const ActionTypes = [
   'choice', 'openQuestion', 'message', 'chatgpt', 
@@ -72,7 +72,7 @@ const FlowSchema = new mongoose.Schema({
   metadata: { type: MetadataSchema, required: true }, // Additional metadata
   actions: [ActionSchema], // Linear array of main flow actions
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // FK to User model
-  routingTable: [{ type: mongoose.Schema.Types.ObjectId, ref: 'FlowRoutingAgentHelp' }] // Array of references to FlowRouting
+  routingTable: [{ type: mongoose.Schema.Types.ObjectId, ref: 'GuidanceTable' }] // Array of references to FlowRouting
 }, {
   timestamps: true // Automatically adds createdAt and updatedAt
 });

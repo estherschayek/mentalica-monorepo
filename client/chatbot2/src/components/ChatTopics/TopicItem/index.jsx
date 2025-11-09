@@ -1,20 +1,12 @@
 import styles from './style.module.scss';
 import useChatStore from '../../../stores/chatStore';
 
-const TopicItem = ({ topic="חרדה", className = "" }) => {
-    const { setSelectedTopic, getField } = useChatStore();
-    const selectedTopic = getField('selectedTopic');
-    
-    const isSelected = selectedTopic === topic;
-    
-    const handleClick = () => {
-        setSelectedTopic(topic);
-    };
-
+const TopicItem = ({ topic="חרדה", onClick, disabled="false", className = "" }) => {
     return (
         <div 
-            className={`${styles.topicItem} ${className} ${isSelected ? styles.selected : ''}`}
-            onClick={handleClick}
+            className={`${styles.topicItem} ${className}`}
+            onClick={!disabled ? onClick : undefined}
+            style={{ opacity: disabled ? 0.6 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}
         >
             {topic}
         </div>
