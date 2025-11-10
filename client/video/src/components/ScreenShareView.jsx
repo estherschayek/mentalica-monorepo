@@ -15,7 +15,6 @@ export default function ScreenShareView({ participant }) {
     let screenTrack = null;
     let videoElement = null;
 
-    // חיפוש screen track
     participant.videoTracks.forEach(publication => {
       if (publication.track && publication.track.name === 'screen') {
         screenTrack = publication.track;
@@ -44,62 +43,32 @@ export default function ScreenShareView({ participant }) {
     } else {
       console.log('❌ לא מצאתי screen track');
     }
-return () => {
-  console.log('🧹 ניקוי');
-  if (videoElement && screenTrack && videoElement.parentNode) {
-    screenTrack.detach(videoElement);
-  }
-};
+
+    return () => {
+      console.log('🧹 ניקוי');
+      if (videoElement && screenTrack && videoElement.parentNode) {
+        screenTrack.detach(videoElement);
+      }
+    };
   }, [participant]);
 
   return (
-    <div style={{
-      position: 'relative',
-      width: '100%',
-      height: '100%',
-      background: hasScreen ? '#000' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      borderRadius: '20px',
-      overflow: 'hidden',
-      border: '3px solid #4facfe'
-    }}>
+    <div className={`screen-share-container ${hasScreen ? 'has-screen' : ''}`}>
       {!hasScreen && (
-        <div style={{
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'white',
-          fontSize: '24px',
-          gap: '20px'
-        }}>
-          <div style={{ fontSize: '64px' }}>🖥️</div>
+        <div className="screen-share-placeholder">
+          <div className="screen-share-placeholder-icon">🖥️</div>
           <div>ממתין לשיתוף מסך...</div>
-          <div style={{ fontSize: '14px', opacity: 0.7 }}>{participant?.identity}</div>
+          <div className="screen-share-placeholder-identity">{participant?.identity}</div>
         </div>
       )}
 
-      <div ref={screenRef} style={{
-        width: '100%',
-        height: '100%',
-        display: hasScreen ? 'flex' : 'none',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }} />
+      <div 
+        ref={screenRef} 
+        className={`screen-share-video-container ${!hasScreen ? 'hidden' : ''}`}
+      />
 
       {hasScreen && (
-        <div style={{
-          position: 'absolute',
-          top: '15px',
-          left: '15px',
-          background: 'rgba(0, 0, 0, 0.8)',
-          color: 'white',
-          padding: '10px 20px',
-          borderRadius: '25px',
-          fontSize: '14px',
-          fontWeight: '600'
-        }}>
+        <div className="screen-share-label">
           🖥️ {participant?.identity} משתף/ת מסך
         </div>
       )}
