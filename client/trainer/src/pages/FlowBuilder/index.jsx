@@ -54,7 +54,8 @@ const FlowBuilder = () => {
         navigateToNextJunction,
         handleSaveFlow,
         handleMobileSideBar,
-        handleCreateNewFlow
+        handleCreateNewFlow,
+        handleLoadExistingFlow
     } = useFlowBuilderState();
 
     // -- RENDER --
@@ -63,7 +64,10 @@ const FlowBuilder = () => {
             <h2>{t('flowBuilder')}</h2>
             {/* If there is no active conversation, show the creation form */}
             {!isFlowCreated ? (
-                <AddNewFlow onFlowCreated={handleFlowCreated} />
+                <AddNewFlow 
+                    onFlowCreated={handleFlowCreated} 
+                    onFlowSelected={handleLoadExistingFlow} 
+                />
             ) : (
                 <>
                         <SubHeader
