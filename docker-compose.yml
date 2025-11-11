@@ -114,22 +114,22 @@ services:
     networks:
       - app-net 
 
-# CHATBOT2
-  server-chatbot2:
-    build:
-     context: ./
-     dockerfile: server/chatbot2/Dockerfile
-    container_name: server-chatbot2
-    env_file:
-      - ./server/chatbot2/.env
-    environment:
-      - NODE_ENV=production
-      - PORT=3004
-    ports:
-      - "3004:3004"
-    restart: always
-    networks:
-      - app-net 
+# # CHATBOT2
+#   server-chatbot2:
+#     build:
+#      context: ./
+#      dockerfile: server/chatbot2/Dockerfile
+#     container_name: server-chatbot2
+#     env_file:
+#       - ./server/chatbot2/.env
+#     environment:
+#       - NODE_ENV=production
+#       - PORT=3004
+#     ports:
+#       - "3004:3004"
+#     restart: always
+#     networks:
+#       - app-net 
 
 networks:
     app-net:
