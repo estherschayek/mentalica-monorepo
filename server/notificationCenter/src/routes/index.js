@@ -16,7 +16,7 @@ router.get('/hello', (req, res) => {
 router.post('/send-email', async (req, res) => {
     const {to, subject, body} = req.body;//שולף את המייל מהבקשה
     try{
-await emailQueue.add('sendEmail', {to, subject, body});//מוסיף משימה לתור
+    const job = await emailQueue.add('sendEmail', {to, subject, body});//מוסיף משימה לתור
     logger.info('Email queued', { jobId: job.id, to });
 res.json({status:'queued',to});//מחזיר תשובה שהמשימה בתור 
     }catch (error){
@@ -29,7 +29,7 @@ res.json({status:'queued',to});//מחזיר תשובה שהמשימה בתור
 router.post('/send-sms', async (req, res) => {
   const { to, body } = req.body;
   try {
-  await smsQueue.add('send-sms', { to, body }, { attempts: 3, backoff: { type: 'exponential', delay: 5000 } });
+    const job = await smsQueue.add('send-sms', { to, body }, { attempts: 3, backoff: { type: 'exponential', delay: 5000 } });
      logger.info('SMS queued', { jobId: job.id, to });
   res.json({ status: 'SMS queued' });
   } catch (error) {
@@ -42,7 +42,7 @@ router.post('/send-sms', async (req, res) => {
 router.post('/send-push', async (req, res) => {
   const { deviceId, title, body } = req.body;
   try {
-  await pushQueue.add('send-push', { deviceId, title, body }, { attempts: 3, backoff: { type: 'exponential', delay: 5000 } });
+    const job = await pushQueue.add('send-push', { deviceId, title, body }, { attempts: 3, backoff: { type: 'exponential', delay: 5000 } });
       logger.info('Push notification queued', { jobId: job.id, deviceId });
   res.json({ status: 'Push queued' });
   } catch (error) {

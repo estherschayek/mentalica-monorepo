@@ -10,7 +10,7 @@ services:
       - "9090:9090"
     networks:
       - monitoring
-
+  
   loki:
     image: grafana/loki:2.8.2
     container_name: loki
@@ -27,8 +27,6 @@ services:
     networks:
       - monitoring
       
-
-
 
   grafana:
     image: grafana/grafana:latest
