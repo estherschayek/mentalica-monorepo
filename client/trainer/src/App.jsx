@@ -24,7 +24,7 @@ const App = () => {
         <Route path="/guidance-table" element={<GuidanceTable />} />
 
         {/* כל שאר הדפים - מוגנים */}
-        <Route path="/" element={
+        {/* <Route path="/" element={
           <ProtectedRoute>
             <Layout />
           </ProtectedRoute>
@@ -32,11 +32,29 @@ const App = () => {
           <Route index element={<Dashboard />} />
           <Route path="dashboard" element={<Dashboard />} />
           {/* <Route path="home" element={<Home />} /> */}
+          {/* <Route path="flow-builder" element={<FlowBuilder />} />
+          <Route path="tests/*" element={<Tests />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="update-profile" element={<UpdateProfile />} />
+        </Route> */} 
+
+
+           {/* עמודים מוגנים */}
+           <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="dashboard" element={<Dashboard />} />
           <Route path="flow-builder" element={<FlowBuilder />} />
           <Route path="tests/*" element={<Tests />} />
           <Route path="profile" element={<Profile />} />
           <Route path="update-profile" element={<UpdateProfile />} />
-        {/* </Route> */}
+        </Route>
       </Routes>
     </Router>
   );

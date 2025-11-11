@@ -31,6 +31,9 @@ const useAuthStore = create(
             user: null,
             isInitialized: true,
           });
+
+           // Clear persisted data as well
+           localStorage.removeItem('auth-storage');
           console.log('[AuthStore] User logged out');
         }
       },
