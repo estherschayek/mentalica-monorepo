@@ -1,9 +1,9 @@
-FROM node:18-alpine
+FROM node:20-alpine
 
 WORKDIR /app
 # Copy package files
 COPY package*.json ./
-
+RUN npm cache clean --force
 # Install dependencies
 RUN npm install
 
