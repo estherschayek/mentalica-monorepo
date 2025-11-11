@@ -6,6 +6,7 @@ export default defineConfig({
   base: '/video/one-on-one/', // Set base path for deployment
   plugins: [react()],
   server: {
+    host: '0.0.0.0', 
     proxy: {
       '/api': 'http://localhost:3002',
     },

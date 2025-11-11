@@ -1,19 +1,18 @@
 import React, { useState } from 'react';
 import EmojiPicker from 'emoji-picker-react';
 
-// קומפוננטה לשורת קלט בצ'אט: מאפשרת למשתמש להקליד ולשלוח הודעה
-export default function ChatInput({ sendMessage, disabled = false }) {
+export default function ChatInput({ sendMessage, disabled = false, participants = [], myIdentity = '' }) {
   const [input, setInput] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [selectedRecipient, setSelectedRecipient] = useState('כולם');
 
-  // פונקציה שמטפלת בשליחה של ההודעה
   function handleSend() {
     const text = input.trim();
     if (!text || disabled) return;
     
-    const success = sendMessage(text);
+    const success = sendMessage(text, selectedRecipient);
     if (success) {
-      setInput(''); // איפוס השדה רק אם השליחה הצליחה
+      setInput('');
     }
   }
 
@@ -29,78 +28,69 @@ export default function ChatInput({ sendMessage, disabled = false }) {
     setShowEmojiPicker(false);
   }
 
+  const recipients = [
+    { value: 'כולם', label: 'כולם' },
+    ...participants
+      .filter(p => p.identity !== myIdentity)
+      .map(p => ({ value: p.identity, label: p.identity }))
+  ];
+
+  const isPrivate = selectedRecipient !== 'כולם';
+
   return (
-    <div className="chat-input" style={{ position: 'relative' }}>
-      <div style={{ display: 'flex', gap: '8px' }}>
+    <div className="chat-input">
+      <div className="chat-input-recipient-row">
+        <label className="chat-input-label">אל:</label>
+        <select
+          value={selectedRecipient}
+          onChange={(e) => setSelectedRecipient(e.target.value)}
+          disabled={disabled}
+          className="chat-input-select"
+        >
+          {recipients.map(r => (
+            <option key={r.value} value={r.value}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+        
+        {isPrivate && (
+          <span className="chat-input-private-badge">🔒 פרטי</span>
+        )}
+      </div>
+
+      <div className="chat-input-controls">
         <input
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={disabled ? "לא ניתן לשלוח הודעות" : "הקלד הודעה..."}
+          placeholder={disabled ? "לא ניתן לשלוח הודעות" : `הודעה ל${selectedRecipient}...`}
           disabled={disabled}
-          style={{
-            flex: 1,
-            padding: '12px 16px',
-            borderRadius: '25px',
-            border: 'none',
-            background: 'rgba(255, 255, 255, 0.1)',
-            color: 'white',
-            backdropFilter: 'blur(10px)',
-            outline: 'none',
-            fontSize: '14px'
-          }}
+          className="chat-input-field"
         />
 
-        {/* כפתור אימוג'י */}
         <button
           onClick={() => setShowEmojiPicker(prev => !prev)}
           disabled={disabled}
-          style={{
-            padding: '12px 16px',
-            borderRadius: '25px',
-            border: 'none',
-            background: 'rgba(255, 255, 255, 0.15)',
-            color: 'white',
-            cursor: disabled ? 'not-allowed' : 'pointer',
-            fontSize: '16px',
-            opacity: disabled ? 0.5 : 1
-          }}
+          className="chat-input-emoji-btn"
         >
           😊
         </button>
 
-        {/* כפתור שליחה */}
         <button
           onClick={handleSend}
           disabled={disabled || !input.trim()}
-          style={{
-            backgroundColor: disabled || !input.trim() ? '#666' : '#4facfe',
-            color: 'white',
-            border: 'none',
-            borderRadius: '25px',
-            padding: '12px 20px',
-            cursor: disabled || !input.trim() ? 'not-allowed' : 'pointer',
-            fontWeight: '600',
-            fontSize: '14px',
-            transition: 'all 0.3s ease'
-          }}
+          className={`chat-input-send-btn ${
+            disabled || !input.trim() ? 'disabled' : 
+            isPrivate ? 'private' : 'public'
+          }`}
         >
-          שלח
+          {isPrivate ? '🔒 שלח' : 'שלח'}
         </button>
       </div>
 
-      {/* חלון בחירת אימוג'י */}
       {showEmojiPicker && (
-        <div style={{
-          position: 'absolute',
-          bottom: '60px',
-          right: '0',
-          zIndex: 1000,
-          backgroundColor: 'white',
-          borderRadius: '12px',
-          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
-          border: '1px solid rgba(255, 255, 255, 0.1)'
-        }}>
+        <div className="chat-input-emoji-picker">
           <EmojiPicker
             onEmojiClick={onEmojiClick}
             skinTonesDisabled={true}

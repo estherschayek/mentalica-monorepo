@@ -9,20 +9,18 @@ export function useChat(room, identity, dataTrackRef) {
       return [];
     }
   });
+
   useEffect(() => {
-  if (!room) {
-    setMessages([]);
-    sessionStorage.removeItem('chatMessages');
-  }
-}, [room]);
+    if (!room) {
+      setMessages([]);
+      sessionStorage.removeItem('chatMessages');
+    }
+  }, [room]);
 
-
-  // שמירת הודעות ב-sessionStorage בכל שינוי
   useEffect(() => {
     sessionStorage.setItem('chatMessages', JSON.stringify(messages));
   }, [messages]);
 
-  // טיפול בהודעות נכנסות דרך Data Track
   useEffect(() => {
     if (!room) return;
 
@@ -30,30 +28,52 @@ export function useChat(room, identity, dataTrackRef) {
       try {
         const msg = JSON.parse(data);
         if (msg.type === 'chat') {
-          setMessages(prev => [...prev, { 
-            from: msg.from || 'משתתף', 
-            text: msg.text,
-            timestamp: Date.now()
-          }]);
+          // 🆕 סינון הודעות: ציבוריות או פרטיות אליי
+          const isPublic = msg.recipient === 'כולם' || !msg.recipient;
+          const isPrivateToMe = msg.recipient === identity;
+          
+          if (isPublic || isPrivateToMe) {
+            console.log('📬 קיבלתי הודעה:', msg.text);
+            setMessages(prev => [...prev, { 
+              from: msg.from || 'משתתף', 
+              text: msg.text,
+              recipient: msg.recipient || 'כולם', // 🆕
+              timestamp: msg.timestamp || Date.now(),
+              isPrivate: !isPublic // 🆕
+            }]);
+          }
         }
       } catch (e) {
         console.error('הודעה לא תקינה:', e);
       }
     }
 
-    // הוספת מאזינים לכל המשתתפים הקיימים
+    function handleTrackSubscribed(track, publication, participant) {
+      const participantName = participant?.identity || 'משתתף';
+      console.log('🎧 Track subscribed:', track.kind, 'מ-', participantName);
+      if (track.kind === 'data') {
+        console.log('✅ מוסיף מאזין להודעות data');
+        track.on('message', handleDataMessage);
+      }
+    }
+
     room.participants.forEach(p => {
+      console.log('👤 מוסיף מאזינים למשתתף:', p.identity);
+      p.on('trackSubscribed', handleTrackSubscribed);
       p.dataTracks.forEach(pub => {
         if (pub.track) {
+          console.log('📡 מצאתי DataTrack קיים, מוסיף מאזין');
           pub.track.on('message', handleDataMessage);
         }
       });
     });
 
-    // מאזין למשתתפים חדשים
     function handleParticipantConnected(participant) {
+      console.log('🆕 משתתף חדש התחבר:', participant.identity);
+      participant.on('trackSubscribed', handleTrackSubscribed);
       participant.dataTracks.forEach(pub => {
         if (pub.track) {
+          console.log('📡 DataTrack של משתתף חדש, מוסיף מאזין');
           pub.track.on('message', handleDataMessage);
         }
       });
@@ -61,9 +81,9 @@ export function useChat(room, identity, dataTrackRef) {
 
     room.on('participantConnected', handleParticipantConnected);
 
-    // ניקוי מאזינים בעת סגירה
     return () => {
       room.participants.forEach(p => {
+        p.off('trackSubscribed', handleTrackSubscribed);
         p.dataTracks.forEach(pub => {
           if (pub.track) {
             pub.track.off('message', handleDataMessage);
@@ -72,9 +92,10 @@ export function useChat(room, identity, dataTrackRef) {
       });
       room.off('participantConnected', handleParticipantConnected);
     };
-  }, [room]);
+  }, [room, identity]);
 
-  function sendMessage(text) {
+  // 🆕 sendMessage עם תמיכה ב-recipient
+  function sendMessage(text, recipient = 'כולם') {
     if (!room || !dataTrackRef.current || !text.trim()) return false;
     
     try {
@@ -82,14 +103,19 @@ export function useChat(room, identity, dataTrackRef) {
         type: 'chat', 
         text: text.trim(), 
         from: identity || 'אני',
+        recipient: recipient, // 🆕
         timestamp: Date.now()
       };
       
       dataTrackRef.current.send(JSON.stringify(payload));
+      
+      // הוסף את ההודעה גם למסך שלך
       setMessages(prev => [...prev, { 
         from: payload.from, 
         text: payload.text,
-        timestamp: payload.timestamp
+        recipient: payload.recipient,
+        timestamp: payload.timestamp,
+        isPrivate: recipient !== 'כולם' // 🆕
       }]);
       
       return true;

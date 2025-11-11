@@ -38,9 +38,13 @@ export function sendEmoji(dataTrack, emojiChar) {
 // פונקציה ליצירת קישור הזמנה
 export function createInviteLink(roomName) {
   if (!roomName) return null;
-  return `${window.location.origin}?room=${encodeURIComponent(roomName)}`;
+  
+  const currentUrl = new URL(window.location.href);
+  
+  currentUrl.searchParams.set('room', roomName);
+  
+  return currentUrl.toString();
 }
-
 // פונקציה להעתקת טקסט ללוח
 export function copyToClipboard(text) {
   if (!navigator.clipboard) {

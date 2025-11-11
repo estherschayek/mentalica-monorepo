@@ -14,7 +14,8 @@ router.get('/', async (req, res) => {
       });
     }
 
-    const { identity, room } = validation.data;
+   const identity = (req.query.identity || '').trim();
+const room = (req.query.room || '').trim();
     
     // יצירת טוקן
     const tokenData = generateToken(identity, room);

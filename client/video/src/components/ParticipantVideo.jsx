@@ -1,176 +1,264 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 export default function ParticipantVideo({ participant, isLocal, isDominant, isMain }) {
-  const videoRef = useRef();
+  const containerRef = useRef();
+  const videoContainerRef = useRef();
   const [hasVideo, setHasVideo] = useState(false);
   const attachedTracksRef = useRef(new Set());
+  const audioElementsRef = useRef([]);
 
   useEffect(() => {
     if (!participant) return;
 
-    // פונקציה להצמדת מסלול וידאו ל-DOM
-    function trackSubscribed(track) {
-      if (track.kind === 'video') {
+    console.log('🎬 ParticipantVideo mount עבור:', participant.identity);
+
+    function attachAudioTrack(track) {
+      console.log('🔊 מצמיד audio track');
+      const audioElement = track.attach();
+      audioElement.setAttribute('autoplay', '');
+      audioElement.setAttribute('playsinline', '');
+      audioElement.muted = isLocal;
+      audioElement.play().catch(err => {
+        console.log('Audio autoplay נחסם:', err.name);
+      });
+      document.body.appendChild(audioElement);
+      audioElementsRef.current.push({ track, element: audioElement });
+      
+      return audioElement;
+    }
+
+    function attachVideoTrack(track) {
+      if (!videoContainerRef.current) {
+        console.warn('⚠️ videoContainerRef לא זמין');
+        return;
+      }
+
+      console.log('📹 מצמיד video track:', track.name);
+
+      attachedTracksRef.current.forEach(({ track: oldTrack, element }) => {
+        if (element.parentNode) {
+          oldTrack.detach(element);
+        }
+      });
+      attachedTracksRef.current.clear();
+
+      setHasVideo(track.isEnabled);
+
+      try {
+        const element = track.attach();
+        
+        element.classList.add('participant-video-element');
+        if (isLocal) element.classList.add('mirrored');
+
+        element.setAttribute('autoplay', '');
+        element.setAttribute('playsinline', '');
+        element.setAttribute('webkit-playsinline', '');
+        element.muted = isLocal;
+        element.style.cssText = 'width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;';
+
+        const playPromise = element.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(err => {
+            console.warn('⚠️ autoplay נכשל:', err.name);
+          });
+        }
+
+        // 🔧 תיקון קריטי: בדוק שה-container עדיין קיים לפני הוספה
+        if (videoContainerRef.current) {
+          videoContainerRef.current.appendChild(element);
+        } else {
+          console.warn('⚠️ videoContainerRef נעלם לפני הוספת element');
+          return;
+        }
+
+        const handleEnabled = () => {
+          console.log('✅ Video enabled');
+          setHasVideo(true);
+            element.style.display = '';
+        };
+
+        const handleDisabled = () => {
+          console.log('❌ Video disabled');
+          setHasVideo(false);
+            element.style.display = 'none';
+        };
+
+        track.on('enabled', handleEnabled);
+        track.on('disabled', handleDisabled);
+
+        attachedTracksRef.current.add({ 
+          track, 
+          element,
+          handleEnabled,
+          handleDisabled
+        });
+
+        console.log('✅ Video track מוכן!');
+      } catch (e) {
+        console.error('❌ שגיאה ב-attachVideoTrack:', e);
+      }
+    }
+
+    function processExistingTracks() {
+      participant.audioTracks.forEach(publication => {
+        if (publication.track) {
+          console.log('🔊 Audio track קיים נמצא');
+          attachAudioTrack(publication.track);
+        }
+      });
+
+      participant.videoTracks.forEach(publication => {
+        if (publication.track && publication.track.name !== 'screen') {
+          console.log('✅ Video track קיים נמצא:', publication.trackName);
+          attachVideoTrack(publication.track);
+        }
+      });
+    }
+
+    function handleTrackSubscribed(track) {
+      if (track.kind === 'audio') {
+        console.log('🎧 Audio track חדש הגיע');
+        attachAudioTrack(track);
+      }
+      
+      if (track.kind === 'video' && track.name !== 'screen') {
+        console.log('📥 Video track חדש הגיע:', track.name);
         attachVideoTrack(track);
       }
     }
 
-    // פונקציה להסרת מסלול וידאו מה-DOM
-    function trackUnsubscribed(track) {
-      if (track.kind === 'video') {
-        detachVideoTrack(track);
-      }
-    }
+    function handleTrackUnsubscribed(track) {
+      console.log('📤 Track unsubscribed:', track.kind, track.name);
+      
+      if (track.kind === 'video' && track.name !== 'screen') {
+        let itemToRemove = null;
+        attachedTracksRef.current.forEach((item) => {
+          if (item.track === track) {
+            itemToRemove = item;
+          }
+        });
 
-    // פונקציה לניהול הפעלה/כיבוי של מסלול
-    function trackEnabled(track) {
-      if (track.kind === 'video') {
-        setHasVideo(true);
-      }
-    }
-
-    function trackDisabled(track) {
-      if (track.kind === 'video') {
+        if (itemToRemove) {
+          const { element, handleEnabled, handleDisabled } = itemToRemove;
+          try {
+            if (handleEnabled) track.off('enabled', handleEnabled);
+            if (handleDisabled) track.off('disabled', handleDisabled);
+            
+            if (element.parentNode) {
+              track.detach(element);
+              console.log('✅ Track detached safely');
+            }
+            
+            attachedTracksRef.current.delete(itemToRemove);
+          } catch (e) {
+            console.warn('⚠️ שגיאה ב-unsubscribe:', e);
+          }
+        }
+        
         setHasVideo(false);
       }
     }
 
-    // הצמדת מסלולים קיימים
-    participant.tracks.forEach(publication => {
-      if (publication.track) {
-        trackSubscribed(publication.track);
-      }
-    });
+    processExistingTracks();
 
-    // הוספת מאזינים לאירועים
-    participant.on('trackSubscribed', trackSubscribed);
-    participant.on('trackUnsubscribed', trackUnsubscribed);
-    participant.on('trackEnabled', trackEnabled);
-    participant.on('trackDisabled', trackDisabled);
+    participant.on('trackSubscribed', handleTrackSubscribed);
+    participant.on('trackUnsubscribed', handleTrackUnsubscribed);
 
-    // ניקוי בעת סגירה או שינוי משתתף
     return () => {
-      participant.off('trackSubscribed', trackSubscribed);
-      participant.off('trackUnsubscribed', trackUnsubscribed);
-      participant.off('trackEnabled', trackEnabled);
-      participant.off('trackDisabled', trackDisabled);
+      console.log('🧹 ParticipantVideo cleanup עבור:', participant.identity);
+
+      participant.off('trackSubscribed', handleTrackSubscribed);
+      participant.off('trackUnsubscribed', handleTrackUnsubscribed);
       
-      // ניקוי כל המסלולים המצומדים
-      attachedTracksRef.current.forEach(({ track, element }) => {
+      attachedTracksRef.current.forEach(({ track, element, handleEnabled, handleDisabled }) => {
         try {
-          track.detach(element);
+          if (handleEnabled) track.off('enabled', handleEnabled);
+          if (handleDisabled) track.off('disabled', handleDisabled);
+          
+          if (element.parentNode) {
+            track.detach(element);
+            console.log('✅ Video track detached in cleanup');
+          }
         } catch (e) {
-          console.error('שגיאה בניקוי מסלול:', e);
+          console.warn('⚠️ שגיאה בניקוי track:', e);
+        }
+      });
+      attachedTracksRef.current.clear();
+      
+      // ניקוי audio elements
+     audioElementsRef.current.forEach(({ track, element }) => {
+  try {
+    if (element.parentNode) {
+      track.detach(element);
+    }
+  } catch (e) {
+    console.warn('⚠️ שגיאה בהסרת audio:', e);
+  }
+});
+      audioElementsRef.current = [];
+    };
+  }, [participant?.sid, isLocal]);
+
+  // ניקוי סופי בזמן unmount אמיתי
+  useEffect(() => {
+    return () => {
+      console.log('🗑️ Component unmounting');
+      
+      attachedTracksRef.current.forEach(({ track, element, handleEnabled, handleDisabled }) => {
+        try {
+          if (handleEnabled) track.off('enabled', handleEnabled);
+          if (handleDisabled) track.off('disabled', handleDisabled);
+          
+          if (element.parentNode) {
+            track.detach(element);
+          }
+        } catch (e) {
+          // שקט - unmount
         }
       });
       attachedTracksRef.current.clear();
     };
-  }, [participant]);
-
-  function attachVideoTrack(track) {
-    if (!videoRef.current) return;
-
-    try {
-
-       // קודם, ננקות את כל ה־tracks המצומדים הקודמים בצורה בטוחה
-    attachedTracksRef.current.forEach(({ track: oldTrack, element }) => {
-      try {
-        if (element.parentNode) {
-          oldTrack.detach(element);
-        }
-      } catch (e) {
-        console.error('שגיאה בניקוי מסלול קודם:', e);
-      }
-    });
-    attachedTracksRef.current.clear();
-
-      const element = track.attach();
-      element.style.width = '100%';
-      element.style.height = '100%';
-      element.style.objectFit = 'cover';
-      element.style.borderRadius = '18px';
-      element.style.transform = isLocal ? 'scaleX(-1)' : 'none'; // מראה מקומית
-      
-     
-      
-      videoRef.current.appendChild(element);
-      attachedTracksRef.current.add({ track, element });
-      setHasVideo(track.isEnabled);
-      
-    } catch (e) {
-      console.error('שגיאה בהצמדת מסלול וידאו:', e);
-    }
-  }
-
-  function detachVideoTrack(track) {
-    const attachedData = Array.from(attachedTracksRef.current)
-      .find(item => item.track === track);
-    
-    if (attachedData) {
-      try {
-        track.detach(attachedData.element);
-        attachedTracksRef.current.delete(attachedData);
-        setHasVideo(false);
-      } catch (e) {
-        console.error('שגיאה בהסרת מסלול וידאו:', e);
-      }
-    }
-  }
+  }, []);
 
   const displayName = isLocal ? 'את/ה' : (participant?.identity || 'משתתף');
 
   return (
     <div
+      ref={containerRef}
       className={`participant-box ${isLocal ? 'local-video' : 'remote-video'} ${isDominant ? 'dominant-speaker' : ''} ${isMain ? 'main-video' : ''}`}
-      style={{
-        position: 'relative',
-        borderRadius: '20px',
-        overflow: 'hidden',
-        background: hasVideo ? 'transparent' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        border: isDominant ? '3px solid #4facfe' : '1px solid rgba(255, 255, 255, 0.1)',
-        boxShadow: isDominant ? '0 0 20px rgba(79, 172, 254, 0.5)' : 'none',
-        transition: 'all 0.3s ease'
-      }}
     >
-      <div ref={videoRef} className="video-thumb" style={{
-        width: '100%',
-        height: '100%',
-        position: 'relative'
-      }}>
-        {/* אם אין וידאו, נציג אווטאר */}
-        {!hasVideo && (
-          <div style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'white',
-            fontSize: isMain ? '64px' : '32px',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-          }}>
-            <div style={{ marginBottom: '10px' }}>👤</div>
-            <div style={{ fontSize: isMain ? '18px' : '12px', textAlign: 'center' }}>
-              {displayName}
-            </div>
-          </div>
-        )}
-      </div>
+      <div 
+        ref={videoContainerRef}
+        className="video-thumb"
+        style={{ position: 'relative', width: '100%', height: '100%' }}
+      />
+      
+      {!hasVideo && (
+        <div className="video-placeholder" style={{ 
+          position: 'absolute', 
+          top: 0, 
+          left: 0, 
+          width: '100%', 
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          background: 'rgba(0,0,0,0.7)',
+          zIndex: 1
+        }}>
+          <div className="placeholder-icon">📹❌</div>
+          <div className="placeholder-name">{displayName}</div>
+          <div className="placeholder-status">מצלמה כבויה</div>
+        </div>
+      )}
       
       {hasVideo && (
-        <div style={{
+        <div className="participant-name-badge" style={{
           position: 'absolute',
           bottom: '10px',
           left: '10px',
-          background: 'rgba(0, 0, 0, 0.7)',
-          color: 'white',
-          padding: '6px 12px',
-          borderRadius: '15px',
-          fontSize: '12px',
-          fontWeight: '600',
-          backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(255, 255, 255, 0.2)'
+          zIndex: 2
         }}>
           {displayName}
           {isDominant && ' 🎤'}
