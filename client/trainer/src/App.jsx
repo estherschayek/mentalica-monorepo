@@ -24,11 +24,11 @@ const App = () => {
         <Route path="/guidance-table" element={<GuidanceTable />} />
 
         {/* כל שאר הדפים - מוגנים */}
-        {/* <Route path="/" element={
+        <Route path="/" element={
           <ProtectedRoute>
             <Layout />
           </ProtectedRoute>
-        }> */}
+        }/>
           <Route index element={<Dashboard />} />
           <Route path="dashboard" element={<Dashboard />} />
           {/* <Route path="home" element={<Home />} /> */}
