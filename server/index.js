@@ -20,6 +20,7 @@ app.use(morgan("dev"));
 // health
 // app.get("/health", notificationsRoutes);
 
+
 /*The routes of the modul */
 app.use("/notification", notificationsRoutes);
 

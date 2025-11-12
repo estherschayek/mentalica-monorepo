@@ -50,10 +50,10 @@ RUN cd ai-agent-gen && npm run build
 
 
 # --- Build Video ---
-COPY client/video/package*.json ./video/
-RUN cd video && npm install
-COPY client/video ./video
-RUN cd video && npm run build
+COPY client/video/videoOneOne/package*.json ./videoOneOne/
+RUN cd videoOneOne && npm install
+COPY client/video/videoOneOne ./videoOneOne
+RUN cd videoOneOne && npm run build
 
 # --- Build Video ---
 COPY client/admin/package*.json ./admin/
@@ -68,7 +68,7 @@ WORKDIR /app/marketing
 # העתקת build של Trainer ו-Agent Video לתוך Marketing dist
 RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
 RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
-RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
+RUN mkdir -p dist/videoOneOne && cp -r ../videoOneOne/dist/* dist/videoOneOne
 RUN mkdir -p dist/admin && cp -r ../admin/dist/* dist/admin
 
 # ---------------------------
