@@ -95,7 +95,7 @@ function Header() {
           <li className="dropdown">
             <span>{t('video_chat')}</span>
               <ul className="dropdown-menu">
-                <li><a href={`${window.location.origin}/video/one-on-one/`}>{t('video_one_on_one')}</a></li>
+                <li><a href={`${window.location.origin}/video/videoOneOne/`}>{t('video_one_on_one')}</a></li>
                 <li><a href={`${window.location.origin}/video/group/`}>{t('video_group')}</a></li>
               </ul>
           </li>
