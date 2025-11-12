@@ -1,6 +1,6 @@
 // Authentication controller: handles user registration, login, and user existence check
 const User = require("../../commonServer/models/User");
-const mongoose = require("mongoose"); 
+const {mongoose} = require("../../commonServer/db");
 const jwt = require("jsonwebtoken");
 const sendMail = require("../../commonServer/utils/mailer");
 

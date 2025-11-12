@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const { connectToDB } = require('../commonServer/db');
 
 require('dotenv').config();
 
@@ -22,17 +23,13 @@ const corsOptions = {
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 };
+const PORT = process.env.PORT || 3001;
 
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 
-try {
-  require('../commonServer/db');
-} catch (error) {
-  console.warn('⚠️ MongoDB initialization failed:', error.message);
-  console.warn('⚠️ Server will continue without database');
-}
+
 
 const guidanceTableRoutes = require('./routes/guidanceTableRoutes');
 const taskRoutes = require('./routes/taskRoutes');
@@ -63,10 +60,19 @@ app.get('/api/trainer/health', (req, res) => {
   });
 });
 
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+
+(async () => {
+  try {
+    await connectToDB();
+    app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+  } catch (error) {
+    console.warn('⚠️ MongoDB initialization failed:', error.message);
+    console.warn('⚠️ Server will continue without database');
+  }
+  
+})();
 
 process.on('uncaughtException', (err) => {
   console.error('Uncaught Exception:', err.message);

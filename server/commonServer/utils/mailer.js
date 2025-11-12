@@ -2,6 +2,8 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
+// Configure email transporter for GoDaddy SMTP
+// You may need to hide this transporter when running locally
 const transporter = nodemailer.createTransport({
   host: 'smtpout.secureserver.net', // GoDaddy SMTP server
   port: 465, // or 587
@@ -14,8 +16,9 @@ const transporter = nodemailer.createTransport({
   debug: true,
 });
 
-// for dev puposes, using Gmail SMTP
-
+// Alternative transporter configuration example:
+// For Gmail SMTP- You may need to show that transporter when running locally
+//when using Gmail, you might need to enable "Less secure app access" or use an App Password if 2FA is enabled
 // const transporter = nodemailer.createTransport({
 //   host: 'smtp.gmail.com', // <-- change based on your provider
 //   port: 587, // or 587 if using TLS
