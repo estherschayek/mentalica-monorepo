@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
 
-     // 👇 חשוב מאוד – אומר ל־Vite שכל הנתיבים צריכים להיות תחת /ai-agent-ge
+     // 👇 חשוב מאוד – אומר ל־Vite שכל הנתיבים צריכים להיות תחת /ai-agent-gen
   base: '/ai-agent-gen/',    
 
   server: {

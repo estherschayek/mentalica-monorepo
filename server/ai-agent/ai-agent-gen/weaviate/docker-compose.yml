@@ -3,42 +3,57 @@ version: '3.8'
 services:
   weaviate:
     image: semitechnologies/weaviate:1.21.2
+    container_name: weaviate                  #  שם ברור לשירות
     ports:
-      - 8080:8080
+      - "8080:8080"                          
+    env_file:
+      - ../.env
     environment:
       QUERY_DEFAULTS_LIMIT: 25
       AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: 'true'
-      PERSISTENCE_DATA_PATH: '/var/lib/weaviate'
-      DEFAULT_VECTORIZER_MODULE: 'text2vec-openai'
-      ENABLE_MODULES: 'text2vec-openai'
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      DEFAULT_VECTORIZER_MODULE: text2vec-openai
+      ENABLE_MODULES: text2vec-openai
       OPENAI_APIKEY: ${OPENAI_API_KEY}
     volumes:
       - weaviate_data:/var/lib/weaviate
+    restart: unless-stopped                     #  הרצה מחדש במקרה של כשל
 
   backend:
-    build: ../agent server
+    build:
+      context: ../
+    container_name: backend                  
     ports:
-      - 3001:3001
+      - "3001:3001"                           
     depends_on:
       - weaviate
+    env_file:
+      - ../.env
     environment:
-      - WEAVIATE_HOST=weaviate:8080
-      - WEAVIATE_SCHEME=http
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      WEAVIATE_HOST: weaviate:8080
+      WEAVIATE_SCHEME: http
+      OPENAI_APIKEY: ${OPENAI_API_KEY}
     volumes:
-      - ../agent server:/app
+      - ../:/app
       - /app/node_modules
+    restart: unless-stopped                     # הרצה מחדש במקרה של כשל
 
   frontend:
-    build: ../ai agent
+    build:
+      context: ../../../../client/ai-agent/ai-agent-gen/
+    container_name: frontend                   
     ports:
-      - 3000:80
+      - "3000:80"                              
     depends_on:
       - backend
+    environment:
+      - CHOKIDAR_USEPOLLING=true  # לעקוב אחרי שינויים ב-host
+    command: npm run dev -- --host 0.0.0.0  # להריץ את dev server בתוך ה-container
     volumes:
-      - ../ai agent:/app
+      - ../../../../client/ai-agent/ai-agent-gen/src:/app/src
       - /app/node_modules
+    restart: unless-stopped                     # הרצה מחדש במקרה של כשל
 
 volumes:
   weaviate_data:
-
+    name: weaviate_data                         #  שמירה על volume אחיד
