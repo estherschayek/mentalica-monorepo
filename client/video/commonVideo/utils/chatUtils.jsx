@@ -1,4 +1,5 @@
 // פונקציות עזר לטיפול בצ'אט ואמוג'י
+//  @author chedvielbaz
 
 export function sendMessage(dataTrack, text, from) {
   if (!dataTrack || !text?.trim()) return false;

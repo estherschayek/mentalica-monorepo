@@ -1,3 +1,5 @@
+//  @author chedvielbaz
+
 import { useState, useEffect } from 'react';
 
 export function useEmoji(room, dataTrackRef) {

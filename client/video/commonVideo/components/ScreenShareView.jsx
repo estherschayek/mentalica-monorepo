@@ -1,3 +1,5 @@
+//  @author chedvielbaz
+
 import React, { useRef, useEffect, useState } from 'react';
 
 export default function ScreenShareView({ participant }) {

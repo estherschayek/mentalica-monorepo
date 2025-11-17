@@ -1,3 +1,5 @@
+//  @author chedvielbaz
+
 import React from 'react';
 
 export default function EmojiFloatContainer({ flyingEmojis }) {

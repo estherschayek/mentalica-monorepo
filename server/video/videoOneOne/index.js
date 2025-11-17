@@ -1,8 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const tokenRoute = require('./routes/token');
-const { validateTwilioConfig } = require('./utils/twilioUtils');
+const { validateTwilioConfig } = require('../commonVideo/utils/twilioUtils');
 
 const app = express();
 
@@ -32,24 +31,37 @@ if (!twilioConfig.isValid) {
 
 console.log('✅ Twilio configuration validated successfully');
 
-// חיבור נתבים
+// =============================
+// נתבים משותפים (commonVideo)
+// =============================
+const tokenRoute = require('../commonVideo/routes/token');
 app.use('/api/video/token', tokenRoute);
 
-// // נתב בסיסי לבדיקת תקינות השרת
-// app.get('/video/health', (req, res) => {
-//   res.json({ 
-//     status: 'healthy',
-//     timestamp: new Date().toISOString(),
-//     environment: process.env.NODE_ENV || 'development'
-//   });
-// });
+// =============================
+// נתבים של videoGroup
+// =============================
+const groupRoomsRoute = require('../videoGroup/routes/groupRooms');
+app.use('/api/video/group/rooms', groupRoomsRoute);
 
-// נתב ברירת מחדל
+// =============================
+// נתבים בסיסיים
+// =============================
 app.get('/api/video', (req, res) => {
   res.json({
-    message: 'Twilio Video Token Server',
+    message: 'Twilio Video Server',
     version: '1.0.0',
-    endpoints: ['/video/token', '/video/health']
+    endpoints: {
+      common: [
+        '/api/video/token - Get access token',
+        '/api/video/token/health - Health check'
+      ],
+      group: [
+        'POST /api/video/group/rooms/create - Create group room',
+        'GET /api/video/group/rooms/:roomName - Get room info',
+        'GET /api/video/group/rooms/:roomName/participants - Get participants',
+        'POST /api/video/group/rooms/:roomName/close - Close room'
+      ]
+    }
   });
 });
 
@@ -72,9 +84,9 @@ app.use((err, req, res, next) => {
 
 // הפעלת השרת
 const PORT = process.env.PORT || 3002;
-const server = app.listen(PORT,'0.0.0.0', () => {
-  console.log(`🚀 Token server running on port ${PORT}`);
-  console.log(`📍 Health check available at: http://localhost:${PORT}/health`);
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Video server running on port ${PORT}`);
+  console.log(`📍 API available at: http://localhost:${PORT}/api/video`);
 });
 
 // טיפול בסגירה נקייה של השרת

@@ -1,5 +1,5 @@
 import React from 'react';
-import { copyToClipboard, createInviteLink } from '../utils/chatUtils';
+import { copyToClipboard, createInviteLink } from '../../../commonVideo/utils/chatUtils';
 
 export default function Controls({
   toggleVideo,
