@@ -37,26 +37,22 @@
 
 .contentContainer {
   display: flex;
-  flex-direction: row;
-  gap: $spacing-xl;
   width: 100%;
   min-height: 100%;
   padding: $spacing-xl;
+  gap: 10px;
+}
+
+.sidebar {
   flex: 1;
-  overflow: auto;
-  justify-content: center;
-  align-items: center; // או center אם רוצה גם אנכית
-  gap: 20px; // מרווח בין הקולומנות
 }
 
 .activeColumn {
   flex: 1;
- 
 }
 
 .historyColumn {
   flex: 1;
-
 }
 
 
@@ -204,7 +200,7 @@
   // Desktop - show normally
   @media (min-width: calc($breakpoint-md + 1px)) {
     position: relative;
-    width: 300px;
+
     height: 100%;
   }
 

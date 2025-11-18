@@ -112,6 +112,16 @@ const FlowBuilder = () => {
                             {showSideBar && <div className={styles.overlay} onClick={handleMobileSideBar} />}
 
                             {/* Navigation Sidebar - display only */}
+                            {/* <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
+                                
+                                <NavigationSidebar
+                                    conversationFlow={conversationFlow}
+                                    onNavigate={handleSidebarNavigate}
+                                    currentContextStack={contextStack}
+                                />
+                            </div> */}
+
+                            <div className={styles.contentContainer}>
                             <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
                                 
                                 <NavigationSidebar
@@ -120,8 +130,6 @@ const FlowBuilder = () => {
                                     currentContextStack={contextStack}
                                 />
                             </div>
-
-                            <div className={styles.contentContainer}>
                                 <div className={styles.activeColumn}>
                                     <BranchNavigator
                                         value={isCreatingMode ? choiceFormData : junctionToDisplay?.content}
