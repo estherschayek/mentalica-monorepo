@@ -4,6 +4,8 @@ import './App.css';
 import { LuHeartHandshake } from "react-icons/lu";
 import { FaUserCircle } from "react-icons/fa";
 import { IconContext } from "react-icons";
+import PromptForm from '../../promptGenerator/components/PromptForm';
+
 
 
 const App = () => {
@@ -335,6 +337,11 @@ const App = () => {
     };
 
     const summaryObj = getCurrentSummary();
+    const [showForm, setShowForm] = useState(false); // מצב כדי לעקוב אם להציג את הטופס
+
+    const toggleForm = () => {
+        setShowForm(prevShowForm => !prevShowForm); // הפוך את מצב הצגת הטופס
+    };
 
     console.log('history:', history);
     console.log('agentDecisions:', agentDecisions);
@@ -345,6 +352,13 @@ const App = () => {
                 <header className="chat-header">
                     <div className="header-content">
                         <h1>AIME <LuHeartHandshake /></h1>
+                        <div>
+                            <button onClick={toggleForm}>
+                                {showForm ? 'הסתר טופס נתונים' : 'למילוי טופס נתונים'} {/* טקסט הכפתור משתנה בהתאם למצב */}
+                            </button>
+
+                            {showForm && <PromptForm />} {/* הצג את PromptForm אם showForm הוא true */}
+                        </div>
                         <p>לתמיכה נפשית AI סוכנת</p>
                         {/* שדה לשינוי מזהה משתמש */}
                         <div className="user-input-section">

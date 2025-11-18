@@ -1,0 +1,94 @@
+/* Container */
+.popup {
+  background-color: #f5f5f5; /* Light gray */
+  border-radius: 12px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25);
+  padding: 30px 40px;
+  width: 600px; 
+  margin: 50px auto;
+  font-family: Arial, sans-serif;
+}
+
+/* Form layout */
+.form {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hint text above fields */
+.hint {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 2px;
+  display: block;
+}
+
+/* Labels and spacing */
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  margin-bottom: 15px;
+  color: #333;
+}
+
+/* Inputs & textareas */
+input, textarea {
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+}
+
+/* Submit button */
+button {
+  background-color: #6a0dad;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 12px 20px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+}
+
+button:hover {
+  background-color: #4b0082;
+}
+
+/* Generated prompt popup */
+.generated-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background-color: #fff;
+  border-radius: 10px;
+  padding: 20px 30px;
+  width: 500px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  z-index: 1000;
+  opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+/* Show popup with animation */
+.generated-popup.show {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+.generated-popup pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 14px;
+  color: #333;
+}
+
+.generated-popup button {
+  margin-top: 15px;
+  background-color: #6a0dad;
+}
