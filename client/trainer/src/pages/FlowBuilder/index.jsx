@@ -113,6 +113,7 @@ const FlowBuilder = () => {
 
                             {/* Navigation Sidebar - display only */}
                             <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
+                                
                                 <NavigationSidebar
                                     conversationFlow={conversationFlow}
                                     onNavigate={handleSidebarNavigate}
@@ -157,3 +158,84 @@ const FlowBuilder = () => {
 };
 
 export default FlowBuilder;
+
+// import React from 'react';
+// import { Box, Typography, IconButton, Paper } from '@mui/material';
+// import AccountTreeIcon from '@mui/icons-material/AccountTree';
+// import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer';
+// import EditIcon from '@mui/icons-material/Edit';
+// import { useFlowBuilderState } from './hooks/useFlowBuilderState';
+
+// import { useTranslation } from 'react-i18next';
+// import styles from './style.module.scss';
+// import SubHeader from '../../components/SubHeader';
+// import AddNewFlow from '../../components/AddNewFlow';
+// import BranchNavigator from '../../components/BranchNavigator';
+// import BranchEditor from '../../components/BranchEditor';
+// import NavigationSidebar from '../../components/NavigationSidebar';
+
+// const FlowBuilder = () => {
+//   const { 
+//     isFlowCreated, showSideBar, 
+//     conversationFlow, contextStack, 
+//     choiceFormData, branchToDisplay, selectedActionOption,
+//     handleSidebarNavigate, handleChoiceFormChange, handleSaveChoice,
+//     handleSelectActionOption, handleAddNewAction
+//   } = useFlowBuilderState();
+
+//   if (!isFlowCreated) return <div>Loading or create new flow...</div>;
+
+//   return (
+//     <Box sx={{ display: 'flex', height: '100vh', backgroundColor: '#ffffff', p: 2 }}>
+//       {/* --- סקירת הנתב --- */}
+//       <Paper 
+//         elevation={3} 
+//         sx={{ flex: 1, mr: 1, p: 2, display: 'flex', flexDirection: 'column' }}
+//       >
+//         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+//           <AccountTreeIcon color="primary" sx={{ mr: 1 }} />
+//           <Typography variant="h6">סקירת הנתב</Typography>
+//         </Box>
+//         <NavigationSidebar
+//           conversationFlow={conversationFlow}
+//           onNavigate={handleSidebarNavigate}
+//           currentContextStack={contextStack}
+//         />
+//       </Paper>
+
+//       {/* --- צמתים / שאלות --- */}
+//       <Paper 
+//         elevation={3} 
+//         sx={{ flex: 1, mx: 1, p: 2, display: 'flex', flexDirection: 'column' }}
+//       >
+//         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+//           <QuestionAnswerIcon color="secondary" sx={{ mr: 1 }} />
+//           <Typography variant="h6">צמתים ושאלות</Typography>
+//         </Box>
+//         <BranchNavigator
+//           value={choiceFormData}
+//           onChange={handleChoiceFormChange}
+//           onSave={handleSaveChoice}
+//         />
+//       </Paper>
+
+//       {/* --- עריכת פעולות --- */}
+//       <Paper 
+//         elevation={3} 
+//         sx={{ flex: 1, ml: 1, p: 2, display: 'flex', flexDirection: 'column' }}
+//       >
+//         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+//           <EditIcon color="action" sx={{ mr: 1 }} />
+//           <Typography variant="h6">עריכת פעולות</Typography>
+//         </Box>
+//         <BranchEditor
+//           actions={branchToDisplay}
+//           selectedOption={selectedActionOption}
+//           onAddNewAction={handleAddNewAction}
+//         />
+//       </Paper>
+//     </Box>
+//   );
+// };
+
+// export default FlowBuilder;

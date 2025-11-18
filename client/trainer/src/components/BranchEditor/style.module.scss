@@ -1,12 +1,25 @@
 /* BranchEditor.module.scss */
+.sidebarTitle {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 20px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #3498db;
+}
 
 .branchEditorContainer {
     display: flex;
     /* This is the key trick: it reverses the visual order of the children. */
     /* The second child in the JSX (newActionWrapper) will appear at the bottom. */
-    flex-direction: column-reverse; 
-    height: 100%;
+    flex-direction: column-reverse;  
     overflow: hidden;
+    height: 89vh;
+    /* לוודא שהכל מתחיל מהחלק העליון */
+    justify-content: flex-start;
+    background-color: #f8f9fa;
+    border-right: 1px solid #e0e4e7;
+    padding: 24px 12px;
 }
 
 /* Wrapper for the NewActionCreator component */

@@ -7,7 +7,8 @@ import taliImage from '@commonClient/assets/tali.png';
 
 const Profile = () => {
   const { t } = useTranslation();
-  const { user } = useAuthStore();
+  const  user  = useAuthStore((state) => state.user);
+  const isInitialized = useAuthStore((state) => state.isInitialized);
   const navigate = useNavigate();
 
   const displayName = user?.fullName || user?.name || user?.email || '';
@@ -59,7 +60,10 @@ const Profile = () => {
   };
 
   return (
-    <div className={styles.profilePage}>
+    !isInitialized ? (
+      <div>Loading...</div>
+    ) : (
+      <div className={styles.profilePage}>
       <div className={styles.card}>
         <div className={styles.headerSection}>
           <div className={styles.avatarWrapper}>
@@ -98,6 +102,7 @@ const Profile = () => {
         </div>
       </div>
     </div>
+    ) 
   );
 };
 

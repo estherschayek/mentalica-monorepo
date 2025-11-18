@@ -44,6 +44,7 @@ const BranchNavigator = ({
 
     return (
         <div className={`${styles.formContainer} ${isDisabled ? styles.disabled : ''}`}>
+            <h3 className={styles.sidebarTitle}>{t('flowJoinction')}</h3>
             <Input
                 label={t('question')}
                 name="question"
@@ -65,6 +66,8 @@ const BranchNavigator = ({
                         : '';
 
                     return (
+                    
+                        
                         <div
                             key={option.id || index}
                             className={`${styles.answerRow} ${isActive ? styles.activeOption : ''}`}
@@ -76,6 +79,7 @@ const BranchNavigator = ({
                             }}
                             style={{ cursor: isDisabled ? 'pointer' : 'default' }}
                         >
+                            
                             <Input
                                 placeholder={t('answerPlaceholder', { number: index + 1 })}
                                 name={`answer-${index}`}

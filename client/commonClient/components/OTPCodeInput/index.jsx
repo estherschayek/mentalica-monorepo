@@ -61,7 +61,7 @@ const OTPCodeInput = ({ onSubmit, email, isLoading, error }) => {
             {/* TODO: Implement resend code functionality with rate limiting */}
             <p className={styles.phoneDisplay}>{t('resendCode')}</p>
       <Button onClick={handleSubmit} disabled={!isCodeComplete || isLoading}>
-        {isLoading ? t('loading') : t('confirm')}
+        {isLoading ? t('loading') : t('confirmSignIn')}
       </Button>
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'; // Import useRef
 import NewActionCreator from './NewActionCreator';
 import ActionList from './ActionList';
 import styles from './style.module.scss';
+import { useTranslation } from 'react-i18next';
 
 const BranchEditor = ({
     actions,
@@ -16,6 +17,7 @@ const BranchEditor = ({
 }) => {
     // Create a ref for the scrolling container
     const scrollContainerRef = useRef(null);
+    const { t } = useTranslation();
 
     // This effect runs every time the 'actions' array changes
     useEffect(() => {
@@ -27,7 +29,7 @@ const BranchEditor = ({
 
     return (
         <div className={styles.branchEditorContainer}>
-
+           
             {/* The list of actions comes FIRST in the code */}
             <div ref={scrollContainerRef} className={styles.actionListWrapper}>
                 <ActionList
@@ -38,7 +40,7 @@ const BranchEditor = ({
             {/* The creator/input area comes SECOND in the code */}
             {!isComplete && (
                 <div className={styles.newActionWrapper}>
-                    {contextTitle && <h3 className={styles.contextTitle}>{contextTitle}</h3>}
+                    {contextTitle && <h3 className={styles.sidebarTitle}>{t('flowBranch')}</h3>}
                                 {/* Display the context title at the top */}
                     <NewActionCreator
                         options={actionOptions}
