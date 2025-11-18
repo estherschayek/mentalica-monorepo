@@ -24,16 +24,25 @@ export const buildNavigationTree = (actions, parentPath = []) => {
                     choiceActionId: action.id, 
                     activeOptionId: option.id 
                 }];
-                
+                console.log("BRANCHES FOR ACTION", action.id, action.branches);
                 return {
                     id: option.id,
                     label: `תשובה: ${option.label || 'תשובה ללא שם'}`,
                     type: 'option',
                     path: optionPath,
                     children: buildNavigationTree(
-                        (action.branches && action.branches[option.id]) ? action.branches[option.id] : [], 
+                        action.branches &&
+                        action.branches[option.id] &&
+                        Array.isArray(action.branches[option.id])
+                            ? action.branches[option.id]
+                            : [],
                         optionPath
                     )
+                    
+                    // children: buildNavigationTree(
+                    //     (action.branches && action.branches[option.id]) ? action.branches[option.id] : [], 
+                    //     optionPath
+                    // )
                 };
             });
         }

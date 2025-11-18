@@ -68,6 +68,7 @@ export const useFlowBuilderState = () => {
 
     useEffect(() => {
         if (success) {
+            console.log("🟢 Flow success changed:", success);
             const timer = setTimeout(() => clearMessages(), 3000);
             return () => clearTimeout(timer);
         }
@@ -110,6 +111,7 @@ export const useFlowBuilderState = () => {
 
     // Handler for creating a new flow
     const handleFlowCreated = async (formData) => {
+        console.log("⚡ Creating flow with formData:", formData);
         setChoiceFormData(initialChoiceState);
         setSelectedActionOption(null);
         setContextStack([]);
@@ -135,7 +137,9 @@ export const useFlowBuilderState = () => {
 
         try {
             // Create on server (POST) – server extracts user from JWT cookie
+            
             const result = await saveFlowAction(newConversationFlow);
+            console.log("🟢 Flow created result:", result);
             const persisted = result?.data || null;
             if (persisted) {
                 setConversationFlow(persisted);
@@ -145,12 +149,13 @@ export const useFlowBuilderState = () => {
                 setIsFlowCreated(true);
             }
         } catch (err) {
-            console.error('Failed to create flow on server:', err);
+            console.error('🔴Failed to create flow on server:', err);
         }
     };
 
     // Handler for choice form changes
     const handleChoiceFormChange = (action) => {
+        console.log("📝 Choice form change action:", action);
         const { type, payload } = action;
         switch (type) {
             case 'UPDATE_QUESTION': setChoiceFormData(prev => ({ ...prev, question: payload })); break;
@@ -210,9 +215,11 @@ export const useFlowBuilderState = () => {
 
     // Handler for adding a new action
     const handleAddNewAction = async (actionData) => {
+        console.log("⚡ Adding new action:", actionData, "Selected option:", selectedActionOption);
         if (!selectedActionOption || contextStack.length === 0) return;
 
         const activeContext = contextStack[contextStack.length - 1];
+        console.log("📝 Active context for new action:", activeContext);
         const currentChoiceForAdd = findChoiceActionById(conversationFlow.actions, activeContext.choiceActionId);
         const currentBranchForAdd = currentChoiceForAdd ? (currentChoiceForAdd.branches[activeContext.activeOptionId] || []) : [];
 
@@ -247,8 +254,9 @@ export const useFlowBuilderState = () => {
 
         try {
             await saveFlowAction(updatedFlow);
+            console.log("🟢 Flow auto-saved successfully");
         } catch (error) {
-            console.error('Failed to auto-save flow:', error);
+            console.error("🔴 Failed to auto-save flow:", error);
         }
 
         // Handle post-action logic based on action type
@@ -319,6 +327,7 @@ export const useFlowBuilderState = () => {
 
     // -- DERIVED STATE & SELECTORS --
     const derivedState = useMemo(() => {
+        console.log("🔄 Computing derived state, conversationFlow:", conversationFlow, "contextStack:", contextStack);
         // 1. Does a root choice action already exist in our data?
         const hasRootChoice = conversationFlow?.actions?.length > 0 && conversationFlow.actions[0].type === 'choice';
 
@@ -337,18 +346,38 @@ export const useFlowBuilderState = () => {
             // If we are deep in the stack, use the existing logic
             const activeContext = contextStack[contextStack.length - 1];
             const foundJunction = findChoiceActionById(conversationFlow.actions, activeContext.choiceActionId);
+            // if (foundJunction) {
+            //     junctionToDisplay = foundJunction;
+            //     branchToDisplay = foundJunction.branches[activeContext.activeOptionId] || [];
+            //     activeOptionIdInJunction = activeContext.activeOptionId;
+            // }
             if (foundJunction) {
                 junctionToDisplay = foundJunction;
-                branchToDisplay = foundJunction.branches[activeContext.activeOptionId] || [];
+                const branchesMap = foundJunction.branches && typeof foundJunction.branches === 'object'
+                    ? foundJunction.branches
+                    : {};
+                branchToDisplay = Array.isArray(branchesMap[activeContext.activeOptionId])
+                    ? branchesMap[activeContext.activeOptionId]
+                    : [];
                 activeOptionIdInJunction = activeContext.activeOptionId;
             }
+            
         } else if (hasRootChoice) {
-            // If we are not deep in the stack BUT a root choice exists, display the root choice.
+            // // If we are not deep in the stack BUT a root choice exists, display the root choice.
+            // junctionToDisplay = conversationFlow.actions[0];
+            // // By default, let's show the first branch when viewing the root.
+            // const firstOptionId = junctionToDisplay.content.options[0]?.id;
+            // branchToDisplay = junctionToDisplay.branches[firstOptionId] || [];
+            // activeOptionIdInJunction = firstOptionId;
             junctionToDisplay = conversationFlow.actions[0];
-            // By default, let's show the first branch when viewing the root.
-            const firstOptionId = junctionToDisplay.content.options[0]?.id;
-            branchToDisplay = junctionToDisplay.branches[firstOptionId] || [];
+            const optionsArray = junctionToDisplay?.content?.options || [];
+            const firstOptionId = optionsArray[0]?.id;
+            const rootBranchesMap = junctionToDisplay && junctionToDisplay.branches && typeof junctionToDisplay.branches === 'object'
+            ? junctionToDisplay.branches
+            : {};
+            branchToDisplay = Array.isArray(rootBranchesMap[firstOptionId]) ? rootBranchesMap[firstOptionId] : [];
             activeOptionIdInJunction = firstOptionId;
+
         }
 
         // Navigation logic - calculate if we can go prev/next
@@ -360,9 +389,17 @@ export const useFlowBuilderState = () => {
             const parentJunction = findChoiceActionById(conversationFlow.actions, activeContext.choiceActionId);
 
             if (parentJunction) {
-                const currentBranch = parentJunction.branches[activeContext.activeOptionId] || [];
-                // Check for Priority 1: Is there a choice node in the current branch?
-                const hasNextJunctionInBranch = currentBranch.some(action => action.type === 'choice');
+                const parentBranches = parentJunction && parentJunction.branches && typeof parentJunction.branches === 'object'
+                ? parentJunction.branches
+                : {};
+            const currentBranch = Array.isArray(parentBranches[activeContext.activeOptionId])
+                ? parentBranches[activeContext.activeOptionId]
+                : [];
+            const hasNextJunctionInBranch = currentBranch.some(action => action.type === 'choice');
+            
+                // const currentBranch = parentJunction.branches[activeContext.activeOptionId] || [];
+                // // Check for Priority 1: Is there a choice node in the current branch?
+                // const hasNextJunctionInBranch = currentBranch.some(action => action.type === 'choice');
 
                 // Check for Priority 2: Is there a next sibling option?
                 const currentOptionIndex = parentJunction.content.options.findIndex(opt => opt.id === activeContext.activeOptionId);
@@ -405,8 +442,9 @@ export const useFlowBuilderState = () => {
                 const { flowComplete } = computeNextContextAfterEnd(conversationFlow.actions, contextStack);
                 return flowComplete;
             })() : false;
-
-        return {
+            
+            console.log("📝 Derived state -> junction:", junctionToDisplay, "branchToDisplay:", branchToDisplay);
+            return {
             hasRootChoice,
             isCreatingMode,
             isEditingBranch,
