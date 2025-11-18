@@ -84,10 +84,10 @@ services:
 
 # VIDEO
   server-video:
-    build: ./server/video
+    build: ./server/video/videoOneOne
     container_name: server-video
     env_file:
-      - ./server/video/.env
+      - ./server/video/videoOneOne/.env
     environment:
       - NODE_ENV=production
       - PORT=3002
