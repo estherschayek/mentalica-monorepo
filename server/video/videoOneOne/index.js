@@ -37,11 +37,7 @@ console.log('✅ Twilio configuration validated successfully');
 const tokenRoute = require('../commonVideo/routes/token');
 app.use('/api/video/token', tokenRoute);
 
-// =============================
-// נתבים של videoGroup
-// =============================
-const groupRoomsRoute = require('../videoGroup/routes/groupRooms');
-app.use('/api/video/group/rooms', groupRoomsRoute);
+
 
 // =============================
 // נתבים בסיסיים

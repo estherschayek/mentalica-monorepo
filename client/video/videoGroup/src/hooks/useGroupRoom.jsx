@@ -1,6 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
 import Video, { LocalDataTrack } from 'twilio-video';
-import { createGroupRoom } from '../utils/roomApi';
 
 export function useGroupRoom() {
   const [room, setRoom] = useState(null);
@@ -51,11 +50,6 @@ export function useGroupRoom() {
     setMyRole(role);
 
     try {
-      // 🆕 שלב 1: יצירת/אימות קיום חדר בשרת
-      console.log('🏗️ יוצר חדר קבוצתי...');
-      const roomInfo = await createGroupRoom(roomName, 12);
-      console.log('✅ חדר מוכן:', roomInfo);
-
       // שלב 2: יצירת DataTrack
       if (!dataTrackRef.current) {
         dataTrackRef.current = new LocalDataTrack();
