@@ -37,7 +37,9 @@ console.log('✅ Twilio configuration validated successfully');
 const tokenRoute = require('../commonVideo/routes/token');
 app.use('/api/video/token', tokenRoute);
 
-
+// ✅ הוסף את זה!
+const groupRoute = require('../commonVideo/routes/group');
+app.use('/api/video/group', groupRoute);
 
 // =============================
 // נתבים בסיסיים
@@ -48,14 +50,15 @@ app.get('/api/video', (req, res) => {
     version: '1.0.0',
     endpoints: {
       common: [
-        '/api/video/token - Get access token',
-        '/api/video/token/health - Health check'
+        'GET /api/video/token - Get access token',
+        'GET /api/video/token/health - Health check'
       ],
       group: [
         'POST /api/video/group/rooms/create - Create group room',
         'GET /api/video/group/rooms/:roomName - Get room info',
         'GET /api/video/group/rooms/:roomName/participants - Get participants',
-        'POST /api/video/group/rooms/:roomName/close - Close room'
+        'POST /api/video/group/rooms/:roomName/close - Close room',
+        'POST /api/video/group/check-moderator - Check if user is authorized moderator'
       ]
     }
   });
@@ -83,6 +86,7 @@ const PORT = process.env.PORT || 3002;
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Video server running on port ${PORT}`);
   console.log(`📍 API available at: http://localhost:${PORT}/api/video`);
+  console.log(`📍 Group Video API: http://localhost:${PORT}/api/video/group`);
 });
 
 // טיפול בסגירה נקייה של השרת
