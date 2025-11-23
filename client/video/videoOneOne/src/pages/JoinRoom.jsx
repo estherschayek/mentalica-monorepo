@@ -342,7 +342,7 @@ export default function JoinRoom() {
           <input 
             value={identity} 
             onChange={e => setIdentity(e.target.value)}
-            placeholder="מייל"
+            placeholder="שם מלא"
             disabled={isConnecting}
             onKeyDown={e => e.key === 'Enter' && !isConnecting && handleJoin()}
           />
