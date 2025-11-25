@@ -163,34 +163,34 @@ export default function GroupRoom() {
     };
   }, [room]);
 
-  async function handleModeratorLogin() {
-    if (!username || !password) {
-      setError('נא למלא שם משתמש וסיסמא');
+ async function handleModeratorLogin() {
+  if (!username || !password) {
+    setError('נא למלא שם משתמש וסיסמא');
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/moderator/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, roomName })
+    });
+    
+    const data = await res.json();
+    
+    if (!data.authorized) {
+      setError('❌ מנחה לא מורשה');
       return;
     }
-
-    try {
-      const res = await fetch('/api/moderator/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, roomName })
-      });
-      
-      const data = await res.json();
-      
-      if (!data.authorized) {
-        setError('❌ מנחה לא מורשה');
-        return;
-      }
-      
-      const success = await joinRoom(roomName, username, 'moderator');
-      if (!success) {
-        setError('לא ניתן להצטרף לחדר');
-      }
-    } catch (e) {
-      setError('❌ שגיאת חיבור לשרת');
+    
+    const success = await joinRoom(roomName, username, 'moderator');
+    if (!success) {
+      setError('לא ניתן להצטרף לחדר');
     }
+  } catch (e) {
+    setError('❌ שגיאת חיבור לשרת');
   }
+}
 
   async function handleParticipantJoin() {
     if (!fullName.trim()) {
