@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import EmojiPicker from 'emoji-picker-react';
-import Controls from '../components/Controls';
-import EmojiFloatContainer from '../components/EmojiFloatContainer';
-import ParticipantsList from '../components/ParticipantsList';
-import ParticipantVideo from '../components/ParticipantVideo';
-import ChatInput from '../components/ChatInput';
-import ErrorMessage from '../components/ErrorMessage';
-import LoadingSpinner from '../components/LoadingSpinner';
+import Controls from '../../../commonVideo/components/Controls';
+import EmojiFloatContainer from '../../../commonVideo/components/EmojiFloatContainer';
+import ParticipantsList from '../components/ParticipantsList'; 
+import ParticipantVideo from '../../../commonVideo/components/ParticipantVideo';
+import ChatInput from '../../../commonVideo/components/ChatInput';
+import ErrorMessage from '../../../commonVideo/components/ErrorMessage';
+import LoadingSpinner from '../../../commonVideo/components/LoadingSpinner';
 import { useRoom } from '../hooks/useRoom';
-import { useChat } from '../hooks/useChat';
-import { useEmoji } from '../hooks/useEmoji';
-import ScreenShareView from '../components/ScreenShareView';
-import { useGalleryRecording } from '../hooks/useGalleryRecording';
-import RecordingIndicator from '../components/RecordingIndicator';
+import { useChat } from '../../../commonVideo/Hook/useChat';
+import { useEmoji } from '../../../commonVideo/Hook/useEmoji';
+import ScreenShareView from '../../../commonVideo/components/ScreenShareView';
+import { useGalleryRecording } from '../../../commonVideo/Hook/useGalleryRecording';
+import RecordingIndicator from '../../../commonVideo/components/RecordingIndicator';
 
 export default function JoinRoom() {
   const [roomName, setRoomName] = useState(() => {
