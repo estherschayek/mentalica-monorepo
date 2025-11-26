@@ -1,29 +1,28 @@
-require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const { connectDB } = require('./config/database');
-const tokenRoute = require('./routes/token');
-const moderatorRoute = require('./routes/moderator');
+require('dotenv').config();
 
 const app = express();
 
-app.use(cors({
-  origin: process.env.CLIENT_ORIGIN || 'http://localhost:5174',
-  credentials: true
-}));
-
+// Middleware
+app.use(cors());
 app.use(express.json());
 
 // Routes
-app.use('/api/video/token', tokenRoute);
-app.use('/api/moderator', moderatorRoute);
+const tokenRouter = require('./routes/token');
+const moderatorRouter = require('./routes/moderator');
 
-// חיבור ל-DB (לא חובה)
-connectDB();
+app.use('/api/token', tokenRouter);
+app.use('/api/moderator', moderatorRouter);
 
-const PORT = process.env.PORT || 3003;
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Group Video Server: http://localhost:${PORT}`);
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', service: 'videoGroup' });
 });
 
-module.exports = app;
+const PORT = process.env.PORT || 3003;
+
+app.listen(PORT, () => {
+  console.log(`✅ Video Group Server running on port ${PORT}`);
+  console.log(`📍 Moderator auth: http://localhost:${PORT}/api/moderator/verify`);
+});

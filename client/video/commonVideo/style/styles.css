@@ -2098,3 +2098,262 @@ body {
     font-size: 14px;
   }
 }
+/* =============================
+   טופס כניסה - מנחה ומשתתף
+   ============================= */
+.login-form-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 100%;
+  margin-top: 20px;
+  animation: slideInUp 0.3s ease-out;
+}
+
+.room-name-input {
+  margin-bottom: 20px !important;
+}
+
+.join-screen input {
+  width: 100%;
+  padding: 16px 20px;
+  margin-bottom: 0;
+  border: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  color: white !important;
+  font-size: 16px;
+  font-weight: 500;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+.join-screen input::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.join-screen input:focus {
+  outline: none;
+  background: rgba(255, 255, 255, 0.25);
+  border-color: #4facfe;
+  box-shadow: 0 0 20px rgba(79, 172, 254, 0.4);
+}
+
+.join-screen input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.join-screen input[type="password"] {
+  letter-spacing: 2px;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 10px 30px rgba(79, 172, 254, 0.3);
+}
+
+.submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 40px rgba(79, 172, 254, 0.4);
+}
+
+.submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.back-btn {
+  width: 100%;
+  padding: 12px;
+  background: rgba(239, 68, 68, 0.8) !important;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 5px;
+}
+
+.back-btn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 1) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.4);
+}
+
+.user-type-buttons {
+  display: flex;
+  gap: 15px;
+  margin-top: 20px;
+  width: 100%;
+}
+
+.user-type-btn {
+  flex: 1;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.user-type-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #4facfe;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(79, 172, 254, 0.3);
+}
+
+.user-type-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* רספונסיביות */
+@media (max-width: 480px) {
+  .user-type-buttons {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .join-screen input {
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+  
+  .submit-btn {
+    padding: 14px;
+    font-size: 16px;
+  }
+}
+
+
+/* דריסה חזקה לשדות קלט */
+.join-screen input[type="text"],
+.join-screen input[type="password"] {
+  width: 100% !important;
+  padding: 16px 20px !important;
+  margin-bottom: 15px !important;
+  border: 2px solid rgba(255, 255, 255, 0.4) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: white !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  backdrop-filter: blur(10px) !important;
+  transition: all 0.3s ease !important;
+  box-sizing: border-box !important;
+}
+
+.join-screen input[type="text"]::placeholder,
+.join-screen input[type="password"]::placeholder {
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-size: 15px !important;
+  font-weight: 400 !important;
+}
+
+.join-screen input[type="text"]:focus,
+.join-screen input[type="password"]:focus {
+  outline: none !important;
+  background: rgba(255, 255, 255, 0.3) !important;
+  border-color: #4facfe !important;
+  box-shadow: 0 0 20px rgba(79, 172, 254, 0.5) !important;
+}
+
+.join-screen input[type="text"]:disabled,
+.join-screen input[type="password"]:disabled {
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+}
+
+/* כפתורים */
+.join-screen button {
+  width: 100% !important;
+  padding: 16px !important;
+  margin-bottom: 10px !important;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 12px !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.3s ease !important;
+  box-shadow: 0 10px 30px rgba(79, 172, 254, 0.3) !important;
+}
+
+.join-screen button:hover:not(:disabled) {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 15px 40px rgba(79, 172, 254, 0.4) !important;
+}
+
+.join-screen button:disabled {
+  opacity: 0.5 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* כפתור חזור */
+.join-screen button.back-btn {
+  background: rgba(239, 68, 68, 0.9) !important;
+  box-shadow: 0 10px 30px rgba(239, 68, 68, 0.3) !important;
+}
+
+.join-screen button.back-btn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 1) !important;
+  box-shadow: 0 15px 40px rgba(220, 38, 38, 0.4) !important;
+}
+
+/* כפתורי בחירה */
+.user-type-buttons {
+  display: flex !important;
+  gap: 15px !important;
+  margin-top: 10px !important;
+  margin-bottom: 0 !important;
+  width: 100% !important;
+}
+
+.user-type-buttons button {
+  flex: 1 !important;
+  background: rgba(255, 255, 255, 0.15) !important;
+  border: 2px solid rgba(255, 255, 255, 0.3) !important;
+}
+
+.user-type-buttons button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.25) !important;
+  border-color: #4facfe !important;
+}

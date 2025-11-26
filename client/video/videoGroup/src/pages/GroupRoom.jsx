@@ -12,7 +12,6 @@ import EmojiFloatContainer from '../../../commonVideo/components/EmojiFloatConta
 import EmojiPicker from 'emoji-picker-react';
 
 export default function GroupRoom() {
-  // States
   const [roomName, setRoomName] = useState('');
   const [userType, setUserType] = useState(null);
   const [username, setUsername] = useState('');
@@ -25,7 +24,6 @@ export default function GroupRoom() {
   const [moderatorPanelOpen, setModeratorPanelOpen] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
-  // Hooks
   const {
     room,
     participants,
@@ -53,7 +51,6 @@ export default function GroupRoom() {
   const { messages, sendMessage } = useChat(room, username || fullName, dataTrackRef);
   const { flyingEmojis, sendEmoji } = useEmoji(room, dataTrackRef);
 
-  // סנכרון הודעות speaker ו-time transfer
   useEffect(() => {
     if (!room || !dataTrackRef.current) return;
 
@@ -112,7 +109,6 @@ export default function GroupRoom() {
     };
   }, [room, userRole, setCurrentSpeaker, setTimeAllocations]);
 
-  // עדכון מצב tracks מקומי
   useEffect(() => {
     if (!room) return;
 
@@ -163,34 +159,34 @@ export default function GroupRoom() {
     };
   }, [room]);
 
- async function handleModeratorLogin() {
-  if (!username || !password) {
-    setError('נא למלא שם משתמש וסיסמא');
-    return;
-  }
-
-  try {
-    const res = await fetch('/api/moderator/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password, roomName })
-    });
-    
-    const data = await res.json();
-    
-    if (!data.authorized) {
-      setError('❌ מנחה לא מורשה');
+  async function handleModeratorLogin() {
+    if (!username || !password) {
+      setError('נא למלא שם משתמש וסיסמא');
       return;
     }
-    
-    const success = await joinRoom(roomName, username, 'moderator');
-    if (!success) {
-      setError('לא ניתן להצטרף לחדר');
+
+    try {
+      const res = await fetch('/api/moderator/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, roomName })
+      });
+      
+      const data = await res.json();
+      
+      if (!data.authorized) {
+        setError('❌ מנחה לא מורשה');
+        return;
+      }
+      
+      const success = await joinRoom(roomName, username, 'moderator');
+      if (!success) {
+        setError('לא ניתן להצטרף לחדר');
+      }
+    } catch (e) {
+      setError('❌ שגיאת חיבור לשרת');
     }
-  } catch (e) {
-    setError('❌ שגיאת חיבור לשרת');
   }
-}
 
   async function handleParticipantJoin() {
     if (!fullName.trim()) {
@@ -237,7 +233,13 @@ export default function GroupRoom() {
     setShowEmojiPicker(false);
   }
 
-  // מסך כניסה
+  function handleBackToSelection() {
+    setUserType(null);
+    setUsername('');
+    setPassword('');
+    setFullName('');
+  }
+
   if (!room) {
     return (
       <>
@@ -247,39 +249,43 @@ export default function GroupRoom() {
         <div className="join-screen">
           <h2>🎥 הצטרפות לחדר קבוצתי</h2>
           
+          {/* שדה שם חדר - תמיד נראה */}
           <input 
+            type="text"
             value={roomName} 
             onChange={e => setRoomName(e.target.value)}
             placeholder="שם החדר"
             disabled={isConnecting}
           />
 
+          {/* בחירת סוג משתמש */}
           {!userType && (
             <div className="user-type-buttons">
               <button 
                 onClick={() => setUserType('moderator')}
-                className="user-type-btn"
-                disabled={isConnecting}
+                disabled={isConnecting || !roomName.trim()}
               >
                 מנחה
               </button>
               <button 
                 onClick={() => setUserType('participant')}
-                className="user-type-btn"
-                disabled={isConnecting}
+                disabled={isConnecting || !roomName.trim()}
               >
                 משתתף
               </button>
             </div>
           )}
 
+          {/* טופס מנחה */}
           {userType === 'moderator' && (
             <>
               <input 
+                type="text"
                 value={username} 
                 onChange={e => setUsername(e.target.value)}
                 placeholder="שם משתמש"
                 disabled={isConnecting}
+                autoComplete="username"
               />
               <input 
                 type="password"
@@ -287,16 +293,17 @@ export default function GroupRoom() {
                 onChange={e => setPassword(e.target.value)}
                 placeholder="סיסמא"
                 disabled={isConnecting}
+                autoComplete="current-password"
                 onKeyDown={e => e.key === 'Enter' && !isConnecting && handleModeratorLogin()}
               />
               <button 
                 onClick={handleModeratorLogin}
-                disabled={isConnecting}
+                disabled={isConnecting || !username.trim() || !password}
               >
                 {isConnecting ? 'מתחבר...' : 'התחבר כמנחה'}
               </button>
               <button 
-                onClick={() => setUserType(null)}
+                onClick={handleBackToSelection}
                 className="back-btn"
               >
                 חזור
@@ -304,23 +311,26 @@ export default function GroupRoom() {
             </>
           )}
 
+          {/* טופס משתתף */}
           {userType === 'participant' && (
             <>
               <input 
+                type="text"
                 value={fullName} 
                 onChange={e => setFullName(e.target.value)}
                 placeholder="שם מלא"
                 disabled={isConnecting}
+                autoComplete="name"
                 onKeyDown={e => e.key === 'Enter' && !isConnecting && handleParticipantJoin()}
               />
               <button 
                 onClick={handleParticipantJoin}
-                disabled={isConnecting}
+                disabled={isConnecting || !fullName.trim()}
               >
                 {isConnecting ? 'מתחבר...' : 'הצטרף כמשתתף'}
               </button>
               <button 
-                onClick={() => setUserType(null)}
+                onClick={handleBackToSelection}
                 className="back-btn"
               >
                 חזור
@@ -332,12 +342,10 @@ export default function GroupRoom() {
     );
   }
 
-  // מסך החדר
   return (
     <div className="room-container">
       <ErrorMessage text={error} onClose={() => setError('')} />
 
-      {/* פאנל מנחה */}
       {userRole === 'moderator' && (
         <>
           <button 
@@ -361,9 +369,7 @@ export default function GroupRoom() {
         </>
       )}
 
-      {/* תצוגת משתתפים */}
       <div className={`video-area ${userRole === 'moderator' ? 'with-moderator-panel' : ''}`}>
-        {/* אימוג'י מרחף */}
         <EmojiFloatContainer flyingEmojis={flyingEmojis} />
         
         <div 
@@ -389,7 +395,6 @@ export default function GroupRoom() {
         </div>
       </div>
 
-      {/* בקרות */}
       <Controls
         toggleVideo={handleToggleVideo}
         toggleAudio={handleToggleAudio}
@@ -413,7 +418,6 @@ export default function GroupRoom() {
         setShowEmojiPicker={setShowEmojiPicker}
       />
 
-      {/* צ'אט */}
       {chatOpen && (
         <div className="chat-sidebar">
           <div className="chat-header">
@@ -467,7 +471,6 @@ export default function GroupRoom() {
         </div>
       )}
 
-      {/* בורר אימוג'י */}
       {showEmojiPicker && (
         <div className="emoji-picker-overlay">
           <EmojiPicker

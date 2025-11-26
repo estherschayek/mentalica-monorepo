@@ -6,7 +6,7 @@ export default function RecordingIndicator({ recordingTime, formatTime }) {
       <div className="recording-indicator-dot" />
       
       <span className="recording-indicator-label">
-        🎥 מקליט
+      מקליט
       </span>
       
       <span className="recording-indicator-time">

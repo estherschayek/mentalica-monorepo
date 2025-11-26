@@ -1,82 +1,88 @@
 const express = require('express');
 const router = express.Router();
 const Moderator = require('../models/Moderator');
+const connectDB = require('../config/database');
 
-// 🔑 Fallback לפיתוח (כשאין DB)
-const FALLBACK_MODERATOR = {
-  username: 'admin',
-  password: 'admin123'
-};
-
+// אימות מנחה
 router.post('/verify', async (req, res) => {
   try {
-    const { username, password } = req.body;
-    
+    const { username, password, roomName } = req.body;
+
+    console.log('🔐 ניסיון אימות מנחה:', { username, roomName });
+
+    // אם אין username או password
     if (!username || !password) {
-      return res.status(400).json({ 
-        authorized: false, 
-        error: 'Missing credentials' 
-      });
+      console.log('❌ חסרים פרטים');
+      return res.json({ authorized: false, message: 'חסרים פרטים' });
     }
 
-    // ניסיון 1: בדיקה ב-DB
+    // ניסיון 1: בדיקה מול DB (אם מחובר)
     try {
-      if (require('mongoose').connection.readyState === 1) {
-        console.log('🔍 בודק ב-DB:', username);
+      await connectDB();
+      
+      const moderator = await Moderator.findOne({ username });
+      
+      if (moderator) {
+        const isValid = await moderator.comparePassword(password);
         
-        const moderator = await Moderator.findOne({ 
-          username: username.toLowerCase(),
-          isActive: true 
-        });
-        
-        if (moderator) {
-          const isMatch = await moderator.comparePassword(password);
-          
-          if (isMatch) {
-            console.log('✅ מנחה אומת:', username);
-            return res.json({ 
-              authorized: true,
-              username: moderator.username,
-              fullName: moderator.fullName
-            });
-          } else {
-            console.log('❌ סיסמא שגויה');
-            return res.json({ 
-              authorized: false,
-              error: 'Invalid credentials' 
-            });
-          }
+        if (isValid) {
+          console.log('✅ אימות הצליח דרך DB:', username);
+          return res.json({ 
+            authorized: true, 
+            moderatorId: moderator._id,
+            source: 'database'
+          });
+        } else {
+          console.log('❌ סיסמא שגויה ב-DB');
         }
-        
-        console.log('⚠️ מנחה לא נמצא, בודק fallback');
+      } else {
+        console.log('⚠️ מנחה לא נמצא ב-DB, מנסה fallback');
       }
     } catch (dbError) {
-      console.log('⚠️ שגיאת DB, עובר ל-fallback');
+      console.log('⚠️ שגיאת DB, עובר ל-fallback:', dbError.message);
     }
 
-    // ניסיון 2: Fallback
-    if (username.toLowerCase() === FALLBACK_MODERATOR.username && 
-        password === FALLBACK_MODERATOR.password) {
-      console.log('✅ נכנס דרך fallback');
+    // ניסיון 2: Fallback למשתמש ברירת מחדל
+    const DEFAULT_USERNAME = 'admin';
+    const DEFAULT_PASSWORD = 'admin123';
+
+    if (username === DEFAULT_USERNAME && password === DEFAULT_PASSWORD) {
+      console.log('✅ אימות הצליח דרך fallback:', username);
       return res.json({ 
         authorized: true,
-        username: FALLBACK_MODERATOR.username,
-        fullName: 'Administrator'
+        moderatorId: 'default-admin',
+        source: 'fallback'
       });
     }
 
-    // נכשל
-    console.log('❌ אימות נכשל');
+    // אם הגענו לכאן - האימות נכשל
+    console.log('❌ אימות נכשל עבור:', username);
     return res.json({ 
-      authorized: false,
-      error: 'Invalid credentials' 
+      authorized: false, 
+      message: 'שם משתמש או סיסמא שגויים' 
     });
 
   } catch (error) {
-    console.error('❌ Server error:', error);
-    res.status(500).json({ 
+    console.error('❌ שגיאה באימות מנחה:', error);
+    
+    // גם במקרה של שגיאה, ננסה את ה-fallback
+    const DEFAULT_USERNAME = 'admin';
+    const DEFAULT_PASSWORD = 'admin123';
+    
+    const { username, password } = req.body;
+    
+    if (username === DEFAULT_USERNAME && password === DEFAULT_PASSWORD) {
+      console.log('✅ אימות הצליח דרך fallback (אחרי שגיאה)');
+      return res.json({ 
+        authorized: true,
+        moderatorId: 'default-admin',
+        source: 'fallback-after-error'
+      });
+    }
+    
+    return res.json({ 
       authorized: false, 
-      error: 'Server error' 
+      message: 'שגיאת שרת' 
     });
   }
 });
