@@ -14,7 +14,6 @@ body {
   overflow: hidden;
 }
 
-/* קונטיינר כללי */
 .room-container {
   display: flex;
   flex-direction: row;
@@ -117,7 +116,112 @@ body {
 }
 
 /* =============================
-   אזור הווידאו - תצוגת Zoom
+   תוספות לחדר קבוצתי
+   ============================= */
+.user-type-buttons {
+  display: flex;
+  gap: 15px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  width: 100%;
+}
+
+.user-type-btn {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.15);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  padding: 16px;
+  border-radius: 12px;
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.user-type-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: #4facfe;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(79, 172, 254, 0.3);
+}
+
+.user-type-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.login-form-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  width: 100%;
+  margin-top: 15px;
+  animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.room-name-input {
+  margin-bottom: 5px;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 10px 30px rgba(79, 172, 254, 0.3);
+  margin-bottom: 5px;
+}
+
+.submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 40px rgba(79, 172, 254, 0.4);
+}
+
+.submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.back-btn {
+  width: 100%;
+  padding: 12px;
+  background: rgba(239, 68, 68, 0.9);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 5px;
+}
+
+.back-btn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 1);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.4);
+}
+
+/* =============================
+   אזור הווידאו
    ============================= */
 .video-area {
   flex: 1;
@@ -129,7 +233,10 @@ body {
   z-index: 2;
 }
 
-/* משתתף ראשי - גדול */
+.video-area.with-moderator-panel {
+  /* הפאנל עכשיו overlay - לא צריך margin */
+}
+
 .main-participant-container {
   flex: 1;
   position: relative;
@@ -141,7 +248,6 @@ body {
   background: transparent;
 }
 
-/* פס משתתפים קטנים למעלה */
 .thumbnails-strip {
   position: absolute;
   top: 16px;
@@ -176,7 +282,9 @@ body {
   box-shadow: 0 4px 12px rgba(11, 92, 255, 0.4);
 }
 
-/* סגנון משתתף */
+/* =============================
+   משתתפים
+   ============================= */
 .participant-box {
   position: relative;
   width: 100%;
@@ -219,7 +327,6 @@ body {
   object-fit: cover;
 }
 
-/* וידאו אלמנט של משתתף */
 .participant-video-element {
   width: 100%;
   height: 100%;
@@ -235,7 +342,6 @@ body {
   display: none;
 }
 
-/* Placeholder כשאין וידאו */
 .video-placeholder {
   width: 100%;
   height: 100%;
@@ -280,7 +386,6 @@ body {
   font-size: 16px;
 }
 
-/* תג שם משתתף */
 .participant-name-badge {
   position: absolute;
   bottom: 12px;
@@ -297,7 +402,324 @@ body {
 }
 
 /* =============================
-   פס בקרה - סגנון Zoom משודרג
+   Grid משתתפים (חדר קבוצתי)
+   ============================= */
+.participants-grid {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  height: calc(100vh - 100px);
+  overflow: auto;
+}
+
+.participants-grid::-webkit-scrollbar {
+  width: 8px;
+}
+
+.participants-grid::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.participants-grid::-webkit-scrollbar-thumb {
+  background: rgba(79, 172, 254, 0.5);
+  border-radius: 10px;
+}
+
+.participants-grid[data-participants="1"],
+.participants-grid[data-participants="2"] {
+  grid-template-columns: 1fr;
+}
+
+.participants-grid[data-participants="3"],
+.participants-grid[data-participants="4"] {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.participants-grid[data-participants="5"],
+.participants-grid[data-participants="6"],
+.participants-grid[data-participants="7"],
+.participants-grid[data-participants="8"],
+.participants-grid[data-participants="9"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.participants-grid[data-participants="10"],
+.participants-grid[data-participants="11"],
+.participants-grid[data-participants="12"] {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* מסגרות דובר */
+.speaker-frame-green {
+  border: 4px solid #4ade80;
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.6);
+  animation: speakerGlow 2s infinite;
+}
+
+@keyframes speakerGlow {
+  0%, 100% { 
+    box-shadow: 0 0 20px rgba(74, 222, 128, 0.6);
+  }
+  50% { 
+    box-shadow: 0 0 30px rgba(74, 222, 128, 0.9);
+  }
+}
+
+.speaker-frame-red {
+  border: 4px solid #ef4444;
+}
+
+.speaker-frame-gold {
+  border: 4px solid #fbbf24;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+}
+
+/* מידע משתתף */
+.participant-info {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  padding: 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  z-index: 10;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.participant-name-display {
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: white;
+  font-size: 13px;
+}
+
+.participant-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #ccc;
+}
+
+/* =============================
+   פאנל מנחה
+   ============================= */
+.moderator-panel {
+  position: absolute;
+  left:35px;
+  top: 35px;
+  width: 300px;
+  max-height: 80vh;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(15px);
+  border-radius: 12px;
+  padding:20px;
+  max-height: calc(100vh - 180px);
+  border: 2px solid rgba(251, 191, 36, 0.6);
+  z-index: 110;
+  overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+  transition: all 0.3s ease;
+}
+
+.moderator-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.moderator-panel::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+
+.moderator-panel::-webkit-scrollbar-thumb {
+  background: rgba(251, 191, 36, 0.5);
+  border-radius: 10px;
+}
+
+.moderator-panel h3 {
+  color: #fbbf24;
+  font-size: 15px;
+  margin-bottom: 10px;
+  font-weight: 700;
+  text-align: center;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.3);
+  padding-bottom: 8px;
+}
+
+.speakers-list {
+  list-style: none;
+  margin-bottom: 20px;
+  padding: 0;
+}
+
+.speaker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px;
+  margin-bottom: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.speaker-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.speaker-item.speaking {
+  background: rgba(74, 222, 128, 0.2);
+  border: 1px solid #4ade80;
+}
+
+.speaker-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.speaker-name {
+  font-weight: 600;
+  color: white;
+  font-size: 13px;
+}
+
+.speaker-time-remaining {
+  font-size: 10px;
+  color: #ccc;
+}
+
+.speaker-control-btn {
+  padding: 5px 10px;
+  border-radius: 5px;
+  border: none;
+  color: white;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.speaker-control-btn.start {
+  background: #4ade80;
+}
+
+.speaker-control-btn.start:hover {
+  background: #22c55e;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(74, 222, 128, 0.3);
+}
+
+.speaker-control-btn.stop {
+  background: #ef4444;
+}
+
+.speaker-control-btn.stop:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+.time-transfer {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+.time-transfer h4 {
+  color: #4facfe;
+  font-size: 13px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.time-transfer-select {
+  width: 100%;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.time-transfer-select:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.time-transfer-select option {
+  background: #2a2a3e;
+  color: white;
+  padding: 8px;
+}
+
+.time-transfer-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  color: white;
+  font-weight: 600;
+  font-size: 13px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  background: #4facfe;
+}
+
+.time-transfer-btn:hover:not(:disabled) {
+  background: #3b9ae9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(79, 172, 254, 0.4);
+}
+
+.time-transfer-btn:disabled {
+  background: #666;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.moderator-toggle-mobile {
+  position: absolute;
+  left: 15px;
+  top: 15px;
+  background: rgba(251, 191, 36, 0.9);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: black;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  z-index: 105;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.moderator-toggle-mobile:hover {
+  background: rgba(251, 191, 36, 1);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.moderator-toggle-mobile:active {
+  transform: translateY(0);
+}
+
+/* =============================
+   פס בקרה
    ============================= */
 .controls-bar {
   position: fixed;
@@ -327,7 +749,6 @@ body {
   padding: 0 20px;
 }
 
-/* כפתור בקרה - משודרג */
 .control-btn {
   display: flex;
   flex-direction: column;
@@ -378,7 +799,6 @@ body {
   cursor: not-allowed;
 }
 
-/* אייקון כפתור - משודרג */
 .control-icon {
   display: flex;
   align-items: center;
@@ -392,7 +812,6 @@ body {
   transform: scale(1.1);
 }
 
-/* SVG icons styling */
 .control-icon svg {
   width: 100%;
   height: 100%;
@@ -408,7 +827,6 @@ body {
   letter-spacing: 0.3px;
 }
 
-/* כפתור כבוי - אדום */
 .control-btn.off {
   background: rgba(239, 68, 68, 0.9);
   box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
@@ -429,7 +847,6 @@ body {
   transform: translateY(-2px);
 }
 
-/* כפתור פעיל - כחול */
 .control-btn.active {
   background: rgba(11, 92, 255, 0.9);
   box-shadow: 0 4px 12px rgba(11, 92, 255, 0.4);
@@ -440,7 +857,6 @@ body {
   box-shadow: 0 6px 16px rgba(11, 92, 255, 0.5);
 }
 
-/* כפתור הקלטה */
 .control-btn.recording {
   background: rgba(239, 68, 68, 0.9);
   box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
@@ -465,7 +881,6 @@ body {
   50% { opacity: 0.5; }
 }
 
-/* כפתור הורדה */
 .control-btn.download {
   background: rgba(34, 197, 94, 0.9);
   box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
@@ -476,7 +891,6 @@ body {
   box-shadow: 0 6px 16px rgba(34, 197, 94, 0.5);
 }
 
-/* כפתור עזיבה */
 .control-btn.leave {
   background: rgba(239, 68, 68, 0.9);
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
@@ -528,7 +942,7 @@ body {
 }
 
 /* =============================
-   תצוגת שיתוף מסך
+   שיתוף מסך
    ============================= */
 .screen-share-overlay {
   position: fixed;
@@ -571,12 +985,70 @@ body {
   box-shadow: 0 6px 16px rgba(220, 38, 38, 0.5);
 }
 
+.screen-share-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid #4facfe;
+}
+
+.screen-share-container.has-screen {
+  background: #000;
+}
+
+.screen-share-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 24px;
+  gap: 20px;
+}
+
+.screen-share-placeholder-icon {
+  font-size: 64px;
+}
+
+.screen-share-placeholder-identity {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+.screen-share-video-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.screen-share-video-container.hidden {
+  display: none;
+}
+
+.screen-share-label {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 25px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* =============================
    צ'אט צדדי
    ============================= */
 .chat-sidebar {
-  position: fixed;
-  right: 0;
+  position: relative;
   width: 25%;
   min-width: 300px;
   height: 100%;
@@ -612,7 +1084,6 @@ body {
   color: #ccc;
 }
 
-/* רשימת ההודעות */
 .messages-list {
   flex-grow: 1;
   overflow-y: auto;
@@ -640,7 +1111,6 @@ body {
   background: rgba(79, 172, 254, 0.7);
 }
 
-/* הודעה בצ'אט */
 .message {
   background: rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(10px);
@@ -656,7 +1126,6 @@ body {
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* הודעה פרטית */
 .message.private {
   background: rgba(255, 193, 7, 0.15);
   border-color: rgba(255, 193, 7, 0.3);
@@ -729,327 +1198,12 @@ body {
   padding: 40px 20px;
 }
 
-/* שדה קלט צ'אט */
 .chat-input {
   padding: 16px;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(0, 0, 0, 0.3);
 }
 
-/* =============================
-   רשימת משתתפים
-   ============================= */
-.participants-sidebar {
-  position: absolute;
-  top: 80px;
-  right: 20px;
-  width: 280px;
-  max-height: calc(100vh - 180px);
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(20px);
-  border-radius: 15px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 16px;
-  z-index: 110;
-  overflow-y: auto;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-}
-
-.participants-list {
-  list-style: none;
-}
-
-.participants-list h3 {
-  font-size: 16px;
-  margin-bottom: 12px;
-  color: #0b5cff;
-}
-
-.participant-list-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 12px;
-  margin-bottom: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  transition: all 0.2s ease;
-  border: 1px solid transparent;
-}
-
-.participant-list-item:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-
-.participant-list-item.dominant {
-  background: linear-gradient(135deg, rgba(11, 92, 255, 0.3) 0%, rgba(11, 92, 255, 0.1) 100%);
-  border-color: rgba(11, 92, 255, 0.4);
-}
-
-/* =============================
-   בורר אמוג'י
-   ============================= */
-.emoji-picker-overlay {
-  position: fixed;
-  bottom: 100px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 300;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-/* =============================
-   אינדיקטור הקלטה
-   ============================= */
-.recording-indicator {
-  position: fixed;
-  top: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(239, 68, 68, 0.95);
-  color: white;
-  padding: 12px 24px;
-  border-radius: 25px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  z-index: 250;
-  font-size: 14px;
-  font-weight: 600;
-  box-shadow: 0 4px 20px rgba(239, 68, 68, 0.5);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-}
-
-/* =============================
-   רספונסיביות
-   ============================= */
-
-/* טאבלטים */
-@media (max-width: 1024px) {
-  .thumbnails-strip {
-    top: 12px;
-    right: 12px;
-    gap: 6px;
-  }
-
-  .thumbnail-wrapper {
-    width: 140px;
-    height: 78px;
-  }
-
-  .chat-sidebar {
-    width: 280px;
-    min-width: 280px;
-  }
-
-  .control-btn {
-    min-width: 65px;
-    padding: 12px 14px;
-    gap: 4px;
-  }
-
-  .control-icon {
-    width: 24px;
-    height: 24px;
-  }
-
-  .control-label {
-    font-size: 10px;
-  }
-}
-
-/* מובייל */
-@media (max-width: 768px) {
-  .room-container {
-    flex-direction: column;
-  }
-
-  .chat-sidebar {
-    width: 100%;
-    min-width: 100%;
-    height: 50%;
-    border-left: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .thumbnails-strip {
-    top: 8px;
-    right: 8px;
-    left: 8px;
-    gap: 4px;
-    justify-content: center;
-  }
-
-  .thumbnail-wrapper {
-    width: 100px;
-    height: 56px;
-  }
-
-  .controls-container {
-    gap: 6px;
-    padding: 0 10px;
-    flex-wrap: wrap;
-  }
-
-  .control-btn {
-    min-width: 55px;
-    padding: 10px 12px;
-    gap: 3px;
-  }
-
-  .control-icon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .control-label {
-    font-size: 9px;
-  }
-
-  .participants-sidebar {
-    top: 70px;
-    right: 10px;
-    width: calc(100% - 20px);
-    max-height: 200px;
-  }
-
-  .join-screen {
-    min-width: calc(100% - 40px);
-    padding: 30px 20px;
-  }
-}
-
-/* מכשירים קטנים */
-@media (max-width: 480px) {
-  .thumbnail-wrapper {
-    width: 80px;
-    height: 45px;
-  }
-
-  .control-btn .control-label {
-    display: none;
-  }
-
-  .control-btn {
-    min-width: 48px;
-    padding: 10px;
-  }
-
-  .control-icon {
-    width: 22px;
-    height: 22px;
-  }
-
-  .emoji-float {
-    font-size: 32px;
-  }
-
-  .controls-container {
-    gap: 4px;
-  }
-}
-
-/* =============================
-   קלאסים נוספים
-   ============================= */
-.participants-list-container {
-  width: 100%;
-}
-
-.no-participants {
-  text-align: center;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 14px;
-  padding: 20px;
-}
-
-.participants-list-title {
-  font-size: 16px;
-  margin-bottom: 12px;
-  color: #4facfe;
-  font-weight: 600;
-}
-
-.participant-name {
-  font-weight: 500;
-  font-size: 14px;
-  color: white;
-}
-
-.participant-status {
-  display: flex;
-  gap: 8px;
-  font-size: 12px;
-  align-items: center;
-}
-
-.status-indicator {
-  font-size: 10px;
-}
-
-.status-indicator.connected {
-  color: #4ade80;
-}
-
-.status-indicator.disconnected {
-  color: #ef4444;
-}
-
-/* =============================
-   אנימציות נוספות
-   ============================= */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    transform: translateX(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideInBottom {
-  from {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-/* הוספת אנימציות לכניסה */
-.chat-sidebar {
-  animation: slideInRight 0.3s ease-out;
-}
-
-.controls-bar.visible {
-  animation: slideInBottom 0.3s ease-out;
-}
-
-.participants-sidebar {
-  animation: fadeIn 0.3s ease-out;
-}
-
-/* =============================
-   ChatInput Component
-   ============================= */
 .chat-input-recipient-row {
   display: flex;
   align-items: center;
@@ -1166,7 +1320,162 @@ body {
 }
 
 /* =============================
-   LoadingSpinner Component
+   רשימת משתתפים
+   ============================= */
+.participants-sidebar {
+  position: absolute;
+  top: 80px;
+  right: 20px;
+  width: 280px;
+  max-height: calc(100vh - 180px);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(20px);
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 16px;
+  z-index: 110;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.participants-list {
+  list-style: none;
+}
+
+.participants-list h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+  color: #0b5cff;
+}
+
+.participants-list-container {
+  width: 100%;
+}
+
+.no-participants {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
+  padding: 20px;
+}
+
+.participants-list-title {
+  font-size: 16px;
+  margin-bottom: 12px;
+  color: #4facfe;
+  font-weight: 600;
+}
+
+.participant-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.participant-list-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.participant-list-item.dominant {
+  background: linear-gradient(135deg, rgba(11, 92, 255, 0.3) 0%, rgba(11, 92, 255, 0.1) 100%);
+  border-color: rgba(11, 92, 255, 0.4);
+}
+
+.participant-name {
+  font-weight: 500;
+  font-size: 14px;
+  color: white;
+}
+
+.participant-status {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  align-items: center;
+}
+
+.status-indicator {
+  font-size: 10px;
+}
+
+.status-indicator.connected {
+  color: #4ade80;
+}
+
+.status-indicator.disconnected {
+  color: #ef4444;
+}
+
+/* =============================
+   בורר אמוג'י
+   ============================= */
+.emoji-picker-overlay {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* =============================
+   אינדיקטור הקלטה
+   ============================= */
+.recording-indicator {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(239, 68, 68, 0.95);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 25px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 250;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 20px rgba(239, 68, 68, 0.5);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.recording-indicator-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  animation: blink 1s infinite;
+}
+
+.recording-indicator-label {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.recording-indicator-time {
+  font-family: monospace;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* =============================
+   LoadingSpinner
    ============================= */
 .loading-spinner-overlay {
   position: fixed;
@@ -1265,358 +1574,111 @@ body {
   40% { transform: translateY(-10px); }
 }
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideInBottom {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.chat-sidebar {
+  animation: slideInRight 0.3s ease-out;
+}
+
+.controls-bar.visible {
+  animation: slideInBottom 0.3s ease-out;
+}
+
+.participants-sidebar {
+  animation: fadeIn 0.3s ease-out;
+}
+
 /* =============================
-   RecordingIndicator Component
+   רספונסיביות
    ============================= */
-.recording-indicator-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: white;
-  animation: blink 1s infinite;
-}
-
-.recording-indicator-label {
-  font-weight: 700;
-  font-size: 16px;
-}
-
-.recording-indicator-time {
-  font-family: monospace;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-
-/* =============================
-   ScreenShareView Component
-   ============================= */
-.screen-share-container {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 20px;
-  overflow: hidden;
-  border: 3px solid #4facfe;
-}
-
-.screen-share-container.has-screen {
-  background: #000;
-}
-
-.screen-share-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 24px;
-  gap: 20px;
-}
-
-.screen-share-placeholder-icon {
-  font-size: 64px;
-}
-
-.screen-share-placeholder-identity {
-  font-size: 14px;
-  opacity: 0.7;
-}
-
-.screen-share-video-container {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.screen-share-video-container.hidden {
-  display: none;
-}
-
-.screen-share-label {
-  position: absolute;
-  top: 15px;
-  left: 15px;
-  background: rgba(0, 0, 0, 0.8);
-  color: white;
-  padding: 10px 20px;
-  border-radius: 25px;
-  font-size: 14px;
-  font-weight: 600;
-}
-/* =============================
-   חדר קבוצתי - תוספות
-   ============================= */
-
-.moderator-panel {
-  position: fixed;
-  left: 20px;
-  top: 80px;
-  width: 320px;
-  max-height: calc(100vh - 180px);
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(20px);
-  border-radius: 15px;
-  padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  z-index: 110;
-  overflow-y: auto;
-}
-
-.moderator-panel h3 {
-  color: #fbbf24;
-  font-size: 18px;
-  margin-bottom: 15px;
-}
-
-.speakers-list {
-  list-style: none;
-  margin-bottom: 20px;
-}
-
-.speaker-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px;
-  margin-bottom: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  transition: all 0.2s ease;
-}
-
-.speaker-item.speaking {
-  background: rgba(74, 222, 128, 0.2);
-  border: 1px solid #4ade80;
-}
-
-.speaker-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.speaker-name {
-  font-weight: 600;
-  color: white;
-  font-size: 14px;
-}
-
-.speaker-time-remaining {
-  font-size: 11px;
-  color: #ccc;
-}
-
-.speaker-control-btn {
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: none;
-  color: white;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.speaker-control-btn.start {
-  background: #4ade80;
-}
-
-.speaker-control-btn.start:hover {
-  background: #22c55e;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(74, 222, 128, 0.3);
-}
-
-.speaker-control-btn.stop {
-  background: #ef4444;
-}
-
-.speaker-control-btn.stop:hover {
-  background: #dc2626;
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
-}
-
-.speaker-control-btn:active {
-  transform: translateY(0);
-}
-
-.time-transfer {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 15px;
-}
-
-.time-transfer h4 {
-  color: #4facfe;
-  font-size: 14px;
-  margin-bottom: 10px;
-  font-weight: 600;
-}
-
-.time-transfer-select {
-  width: 100%;
-  padding: 8px 12px;
-  margin-bottom: 10px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: white;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  outline: none;
-}
-
-.time-transfer-select:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-.time-transfer-select:focus {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: #4facfe;
-  box-shadow: 0 0 0 2px rgba(79, 172, 254, 0.2);
-}
-
-.time-transfer-select option {
-  background: #2a2a3e;
-  color: white;
-  padding: 8px;
-}
-
-.time-transfer-btn {
-  width: 100%;
-  padding: 10px;
-  border-radius: 8px;
-  border: none;
-  color: white;
-  font-weight: 600;
-  font-size: 13px;
-  transition: all 0.2s ease;
-  cursor: pointer;
-  background: #4facfe;
-}
-
-.time-transfer-btn:hover:not(:disabled) {
-  background: #3b9ae9;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(79, 172, 254, 0.4);
-}
-
-.time-transfer-btn:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.time-transfer-btn:disabled {
-  background: #666;
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.speaker-frame-green {
-  border: 4px solid #4ade80 !important;
-  box-shadow: 0 0 20px rgba(74, 222, 128, 0.6);
-}
-
-.speaker-frame-red {
-  border: 4px solid #ef4444 !important;
-}
-
-.speaker-frame-gold {
-  border: 4px solid #fbbf24 !important;
-  box-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
-}
-
-.participant-info {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  right: 10px;
-  background: rgba(0, 0, 0, 0.8);
-  padding: 8px;
-  border-radius: 8px;
-  font-size: 12px;
-  z-index: 10;
-}
-
-.participant-name-display {
-  font-weight: 600;
-  margin-bottom: 4px;
-  color: white;
-}
-
-.participant-times {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: #ccc;
-}
-/* =============================
-   רספונסיביות - חדר קבוצתי
-   ============================= */
-
-/* טאבלטים (1024px ומטה) */
 @media (max-width: 1024px) {
+  .video-area.with-moderator-panel {
+    margin-left: 300px;
+  }
+
   .moderator-panel {
     width: 280px;
-    top: 70px;
     left: 10px;
-    max-height: calc(100vh - 160px);
-    padding: 16px;
   }
 
-  .moderator-panel h3 {
-    font-size: 16px;
-    margin-bottom: 12px;
+  .thumbnails-strip {
+    top: 12px;
+    right: 12px;
+    gap: 6px;
   }
 
-  .speaker-item {
-    padding: 8px;
-    font-size: 13px;
+  .thumbnail-wrapper {
+    width: 140px;
+    height: 78px;
   }
 
-  .time-transfer h4 {
-    font-size: 13px;
+  .chat-sidebar {
+    width: 280px;
+    min-width: 280px;
   }
 
-  .time-transfer select {
-    padding: 6px;
-    font-size: 13px;
+  .control-btn {
+    min-width: 65px;
+    padding: 12px 14px;
+    gap: 4px;
   }
 
-  .participant-info {
-    bottom: 8px;
-    left: 8px;
-    right: 8px;
-    padding: 6px;
-    font-size: 11px;
+  .control-icon {
+    width: 24px;
+    height: 24px;
   }
 
-  .participant-times {
+  .control-label {
     font-size: 10px;
   }
 }
 
-/* מובייל (768px ומטה) */
 @media (max-width: 768px) {
+  .room-container {
+    flex-direction: column;
+  }
+
+  .video-area.with-moderator-panel {
+    margin-left: 0;
+  }
+
   .moderator-panel {
     position: fixed;
-    bottom: 80px; /* מעל פס הבקרה */
+    bottom: 80px;
     top: auto;
     left: 0;
     right: 0;
     width: 100%;
-    max-height: 40vh;
+    max-height: 50vh;
     border-radius: 15px 15px 0 0;
     z-index: 150;
     transform: translateY(100%);
@@ -1627,124 +1689,65 @@ body {
     transform: translateY(0);
   }
 
-  .moderator-panel h3 {
-    font-size: 15px;
-    text-align: center;
-    margin-bottom: 10px;
-    position: relative;
-  }
-
-  /* כפתור סגירה/פתיחה למנחה במובייל */
-  .moderator-panel::before {
-    content: '⭐ ניהול דוברים';
-    position: absolute;
-    top: -40px;
+  .moderator-toggle-mobile {
+    display: block;
+    position: fixed;
+    bottom: 90px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(251, 191, 36, 0.9);
+    background: rgba(251, 191, 36, 0.95);
     color: white;
-    padding: 8px 20px;
-    border-radius: 20px 20px 0 0;
-    font-size: 12px;
+    border: none;
+    border-radius: 25px;
+    padding: 10px 20px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    z-index: 151;
+    z-index: 200;
+    box-shadow: 0 4px 12px rgba(251, 191, 36, 0.4);
   }
 
-  .speakers-list {
-    max-height: 25vh;
-    overflow-y: auto;
-    margin-bottom: 15px;
-  }
-
-  .speaker-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+  .participants-grid {
+    grid-template-columns: 1fr;
     padding: 10px;
+    padding-bottom: 90px;
+    height: calc(100vh - 80px);
   }
 
-  .speaker-item > div:first-child {
+  .user-type-buttons {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chat-sidebar {
     width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    min-width: 100%;
+    height: 50%;
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
   }
 
-  .speaker-item button {
-    width: 100%;
-    padding: 8px !important;
-    font-size: 13px !important;
+  .thumbnails-strip {
+    top: 8px;
+    right: 8px;
+    left: 8px;
+    gap: 4px;
+    justify-content: center;
   }
 
-  .time-transfer {
-    padding-top: 10px;
-  }
-
-  .time-transfer select {
-    font-size: 12px;
-    padding: 8px;
-  }
-
-  .time-transfer button {
-    padding: 10px !important;
-    font-size: 13px !important;
-  }
-
-  /* התאמת Grid למובייל */
-  .video-area > div {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-    padding: 10px !important;
-    padding-bottom: 90px !important; /* מקום לבקרות */
-  }
-
-  /* כשיש 2 משתתפים - 1 שורה */
-  .video-area > div[data-participants="2"] {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-
-  /* כשיש 3-4 משתתפים - 2 שורות */
-  .video-area > div[data-participants="3"],
-  .video-area > div[data-participants="4"] {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-
-  .participant-info {
-    bottom: 6px;
-    left: 6px;
-    right: 6px;
-    padding: 5px;
-    font-size: 10px;
-  }
-
-  .participant-name-display {
-    font-size: 11px;
-    margin-bottom: 3px;
-  }
-
-  .participant-times {
-    font-size: 9px;
-  }
-
-  .speaker-frame-green,
-  .speaker-frame-red,
-  .speaker-frame-gold {
-    border-width: 3px !important;
-  }
-
-  /* התאמת בקרות */
-  .controls-bar {
-    padding: 12px 0;
+  .thumbnail-wrapper {
+    width: 100px;
+    height: 56px;
   }
 
   .controls-container {
-    gap: 8px;
+    gap: 6px;
     padding: 0 10px;
+    flex-wrap: wrap;
   }
 
   .control-btn {
-    min-width: 60px;
+    min-width: 55px;
     padding: 10px 12px;
     gap: 3px;
   }
@@ -1755,26 +1758,30 @@ body {
   }
 
   .control-label {
-    font-size: 10px;
+    font-size: 9px;
+  }
+
+  .participants-sidebar {
+    top: 70px;
+    right: 10px;
+    width: calc(100% - 20px);
+    max-height: 200px;
+  }
+
+  .join-screen {
+    min-width: calc(100% - 40px);
+    padding: 30px 20px;
   }
 }
 
-/* מכשירים קטנים מאוד (480px ומטה) */
 @media (max-width: 480px) {
   .moderator-panel {
-    max-height: 50vh;
+    max-height: 60vh;
     padding: 12px;
   }
 
   .moderator-panel h3 {
     font-size: 14px;
-    margin-bottom: 8px;
-  }
-
-  .moderator-panel::before {
-    font-size: 11px;
-    padding: 6px 16px;
-    top: -35px;
   }
 
   .speakers-list {
@@ -1784,37 +1791,13 @@ body {
   .speaker-item {
     padding: 8px;
     font-size: 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
 
   .speaker-item button {
-    padding: 6px !important;
-    font-size: 12px !important;
-  }
-
-  .time-transfer h4 {
-    font-size: 12px;
-    margin-bottom: 8px;
-  }
-
-  .time-transfer select {
-    font-size: 11px;
-    padding: 6px;
-  }
-
-  .time-transfer button {
-    padding: 8px !important;
-    font-size: 12px !important;
-  }
-
-  /* Grid - תמיד עמודה אחת */
-  .video-area > div {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
-    padding: 8px !important;
-  }
-
-  .participant-box {
-    min-height: 200px !important;
+    width: 100%;
   }
 
   .participant-info {
@@ -1827,7 +1810,6 @@ body {
 
   .participant-name-display {
     font-size: 10px;
-    margin-bottom: 2px;
   }
 
   .participant-times {
@@ -1836,524 +1818,30 @@ body {
     gap: 2px;
   }
 
-  .speaker-frame-green,
-  .speaker-frame-red,
-  .speaker-frame-gold {
-    border-width: 2px !important;
+  .thumbnail-wrapper {
+    width: 80px;
+    height: 45px;
   }
 
-  /* התאמת בקרות למכשירים קטנים */
+  .control-btn .control-label {
+    display: none;
+  }
+
   .control-btn {
-    min-width: 50px;
-    padding: 8px 10px;
+    min-width: 48px;
+    padding: 10px;
   }
 
   .control-icon {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
   }
 
-  .control-label {
-    display: none; /* הסתר טקסט, רק אייקונים */
+  .emoji-float {
+    font-size: 32px;
   }
 
   .controls-container {
-    gap: 6px;
-    padding: 0 8px;
+    gap: 4px;
   }
-}
-
-/* אורינטציה אופקית במובייל */
-@media (max-width: 768px) and (orientation: landscape) {
-  .moderator-panel {
-    max-height: 60vh;
-  }
-
-  .video-area > div {
-    grid-template-columns: repeat(2, 1fr) !important;
-    padding-bottom: 70px !important;
-  }
-
-  .participant-box {
-    min-height: 150px !important;
-  }
-}
-
-/* =============================
-   עזרים למנחה במובייל
-   ============================= */
-
-/* כפתור toggle למנחה במובייל */
-.moderator-toggle-mobile {
-  display: none;
-  position: fixed;
-  bottom: 90px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(251, 191, 36, 0.95);
-  color: white;
-  border: none;
-  border-radius: 25px;
-  padding: 10px 20px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  z-index: 200;
-  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.4);
-}
-
-@media (max-width: 768px) {
-  .moderator-toggle-mobile {
-    display: block;
-  }
-}
-
-/* =============================
-   התאמות לצ'אט במובייל (חדר קבוצתי)
-   ============================= */
-
-@media (max-width: 768px) {
-  .chat-sidebar {
-    position: fixed;
-    bottom: 80px;
-    top: auto;
-    left: 0;
-    right: 0;
-    width: 100%;
-    height: 50vh;
-    border-left: none;
-    border-top: 2px solid rgba(79, 172, 254, 0.3);
-    border-radius: 15px 15px 0 0;
-  }
-
-  .messages-list {
-    max-height: calc(50vh - 140px);
-  }
-
-  .chat-input {
-    padding-bottom: calc(16px + env(safe-area-inset-bottom));
-  }
-}
-
-@media (max-width: 480px) {
-  .chat-sidebar {
-    height: 60vh;
-  }
-
-  .messages-list {
-    max-height: calc(60vh - 140px);
-  }
-
-  .message {
-    padding: 10px 12px;
-    font-size: 13px;
-  }
-
-  .message-header {
-    font-size: 12px;
-  }
-
-  .message-time {
-    font-size: 10px;
-  }
-}
-/* =============================
-   GroupRoom - קלאסים ספציפיים
-   ============================= */
-
-/* כפתורי בחירה מנחה/משתתף */
-.user-type-buttons {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.user-type-btn {
-  flex: 1;
-}
-
-/* כפתור חזור */
-.back-btn {
-  background: #666 !important;
-  margin-top: 10px;
-}
-
-.back-btn:hover {
-  background: #555 !important;
-}
-
-/* אזור וידאו עם מרווח למנחה */
-.video-area.with-moderator-panel {
-  margin-left: 350px;
-  transition: margin-left 0.3s ease;
-}
-
-/* Grid דינמי למשתתפים */
-.participants-grid {
-  display: grid;
-  gap: 16px;
-  padding: 20px;
-  height: calc(100vh - 100px);
-  overflow: auto;
-}
-
-/* Grid - 1-2 משתתפים */
-.participants-grid[data-participants="1"],
-.participants-grid[data-participants="2"] {
-  grid-template-columns: 1fr;
-}
-
-/* Grid - 3-4 משתתפים */
-.participants-grid[data-participants="3"],
-.participants-grid[data-participants="4"] {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-/* Grid - 5-9 משתתפים */
-.participants-grid[data-participants="5"],
-.participants-grid[data-participants="6"],
-.participants-grid[data-participants="7"],
-.participants-grid[data-participants="8"],
-.participants-grid[data-participants="9"] {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-/* Grid - 10-12 משתתפים */
-.participants-grid[data-participants="10"],
-.participants-grid[data-participants="11"],
-.participants-grid[data-participants="12"] {
-  grid-template-columns: repeat(4, 1fr);
-}
-
-/* כפתור עזיבה צף */
-.floating-leave-btn {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  padding: 12px 24px;
-  background: #ef4444;
-  color: white;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  font-weight: 600;
-  z-index: 200;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
-  transition: all 0.2s ease;
-}
-
-.floating-leave-btn:hover {
-  background: #dc2626;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.5);
-}
-
-.floating-leave-btn:active {
-  transform: translateY(0);
-}
-
-/* רספונסיביות - GroupRoom */
-@media (max-width: 1024px) {
-  .video-area.with-moderator-panel {
-    margin-left: 300px;
-  }
-}
-
-@media (max-width: 768px) {
-  .video-area.with-moderator-panel {
-    margin-left: 0;
-  }
-
-  .participants-grid {
-    padding: 10px;
-    padding-bottom: 90px;
-    height: calc(100vh - 80px);
-  }
-
-  .floating-leave-btn {
-    bottom: 90px;
-    right: 10px;
-    left: 10px;
-    width: calc(100% - 20px);
-  }
-
-  .user-type-buttons {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .user-type-btn {
-    width: 100%;
-  }
-}
-
-@media (max-width: 480px) {
-  .participants-grid {
-    padding: 8px;
-    gap: 10px;
-  }
-
-  .floating-leave-btn {
-    padding: 10px 20px;
-    font-size: 14px;
-  }
-}
-/* =============================
-   טופס כניסה - מנחה ומשתתף
-   ============================= */
-.login-form-container {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  width: 100%;
-  margin-top: 20px;
-  animation: slideInUp 0.3s ease-out;
-}
-
-.room-name-input {
-  margin-bottom: 20px !important;
-}
-
-.join-screen input {
-  width: 100%;
-  padding: 16px 20px;
-  margin-bottom: 0;
-  border: none;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.15);
-  color: white !important;
-  font-size: 16px;
-  font-weight: 500;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  transition: all 0.3s ease;
-}
-
-.join-screen input::placeholder {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 15px;
-  font-weight: 400;
-}
-
-.join-screen input:focus {
-  outline: none;
-  background: rgba(255, 255, 255, 0.25);
-  border-color: #4facfe;
-  box-shadow: 0 0 20px rgba(79, 172, 254, 0.4);
-}
-
-.join-screen input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.join-screen input[type="password"] {
-  letter-spacing: 2px;
-}
-
-.submit-btn {
-  width: 100%;
-  padding: 16px;
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 18px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 10px 30px rgba(79, 172, 254, 0.3);
-}
-
-.submit-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 15px 40px rgba(79, 172, 254, 0.4);
-}
-
-.submit-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.back-btn {
-  width: 100%;
-  padding: 12px;
-  background: rgba(239, 68, 68, 0.8) !important;
-  color: white;
-  border: none;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  margin-top: 5px;
-}
-
-.back-btn:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 1) !important;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.4);
-}
-
-.user-type-buttons {
-  display: flex;
-  gap: 15px;
-  margin-top: 20px;
-  width: 100%;
-}
-
-.user-type-btn {
-  flex: 1;
-  padding: 16px;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 12px;
-  color: white;
-  font-size: 18px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.user-type-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: #4facfe;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(79, 172, 254, 0.3);
-}
-
-.user-type-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  transform: none;
-}
-
-@keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* רספונסיביות */
-@media (max-width: 480px) {
-  .user-type-buttons {
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .join-screen input {
-    padding: 14px 16px;
-    font-size: 15px;
-  }
-  
-  .submit-btn {
-    padding: 14px;
-    font-size: 16px;
-  }
-}
-
-
-/* דריסה חזקה לשדות קלט */
-.join-screen input[type="text"],
-.join-screen input[type="password"] {
-  width: 100% !important;
-  padding: 16px 20px !important;
-  margin-bottom: 15px !important;
-  border: 2px solid rgba(255, 255, 255, 0.4) !important;
-  border-radius: 12px !important;
-  background: rgba(255, 255, 255, 0.2) !important;
-  color: white !important;
-  font-size: 16px !important;
-  font-weight: 500 !important;
-  backdrop-filter: blur(10px) !important;
-  transition: all 0.3s ease !important;
-  box-sizing: border-box !important;
-}
-
-.join-screen input[type="text"]::placeholder,
-.join-screen input[type="password"]::placeholder {
-  color: rgba(255, 255, 255, 0.8) !important;
-  font-size: 15px !important;
-  font-weight: 400 !important;
-}
-
-.join-screen input[type="text"]:focus,
-.join-screen input[type="password"]:focus {
-  outline: none !important;
-  background: rgba(255, 255, 255, 0.3) !important;
-  border-color: #4facfe !important;
-  box-shadow: 0 0 20px rgba(79, 172, 254, 0.5) !important;
-}
-
-.join-screen input[type="text"]:disabled,
-.join-screen input[type="password"]:disabled {
-  opacity: 0.5 !important;
-  cursor: not-allowed !important;
-}
-
-/* כפתורים */
-.join-screen button {
-  width: 100% !important;
-  padding: 16px !important;
-  margin-bottom: 10px !important;
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%) !important;
-  color: white !important;
-  border: none !important;
-  border-radius: 12px !important;
-  font-size: 18px !important;
-  font-weight: 600 !important;
-  cursor: pointer !important;
-  transition: all 0.3s ease !important;
-  box-shadow: 0 10px 30px rgba(79, 172, 254, 0.3) !important;
-}
-
-.join-screen button:hover:not(:disabled) {
-  transform: translateY(-2px) !important;
-  box-shadow: 0 15px 40px rgba(79, 172, 254, 0.4) !important;
-}
-
-.join-screen button:disabled {
-  opacity: 0.5 !important;
-  cursor: not-allowed !important;
-  transform: none !important;
-  box-shadow: none !important;
-}
-
-/* כפתור חזור */
-.join-screen button.back-btn {
-  background: rgba(239, 68, 68, 0.9) !important;
-  box-shadow: 0 10px 30px rgba(239, 68, 68, 0.3) !important;
-}
-
-.join-screen button.back-btn:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 1) !important;
-  box-shadow: 0 15px 40px rgba(220, 38, 38, 0.4) !important;
-}
-
-/* כפתורי בחירה */
-.user-type-buttons {
-  display: flex !important;
-  gap: 15px !important;
-  margin-top: 10px !important;
-  margin-bottom: 0 !important;
-  width: 100% !important;
-}
-
-.user-type-buttons button {
-  flex: 1 !important;
-  background: rgba(255, 255, 255, 0.15) !important;
-  border: 2px solid rgba(255, 255, 255, 0.3) !important;
-}
-
-.user-type-buttons button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.25) !important;
-  border-color: #4facfe !important;
 }

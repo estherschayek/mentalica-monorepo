@@ -14,6 +14,7 @@ import ScreenShareView from '../../../commonVideo/components/ScreenShareView';
 import { useGalleryRecording } from '../../../commonVideo/Hook/useGalleryRecording';
 import RecordingIndicator from '../../../commonVideo/components/RecordingIndicator';
 
+
 export default function JoinRoom() {
   const [roomName, setRoomName] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -434,6 +435,8 @@ export default function JoinRoom() {
               recordedBlob={recordedBlob}
               downloadRecording={downloadRecording}
               isVisible={controlsVisible}
+              showEmojiPicker={showEmojiPicker}       
+              setShowEmojiPicker={setShowEmojiPicker}
             />
 
             {/* רשימת משתתפים */}
