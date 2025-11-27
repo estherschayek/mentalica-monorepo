@@ -22,8 +22,11 @@ export default function Controls({
   recordedBlob,
   downloadRecording,
   isVisible,
-   showEmojiPicker,
-  setShowEmojiPicker
+  showEmojiPicker,
+  setShowEmojiPicker,
+  userRole,
+  moderatorPanelOpen,
+  setModeratorPanelOpen
 }) {
 
   function handleCopyInvite() {
@@ -140,6 +143,13 @@ export default function Controls({
     </svg>
   );
 
+  const ModeratorIcon = () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+      <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+    </svg>
+  );
+
   return (
     <div className={`controls-bar ${isVisible ? 'visible' : 'hidden'}`}>
       <div className="controls-container">
@@ -246,22 +256,37 @@ export default function Controls({
           </span>
           <span className="control-label">צ'אט</span>
         </button>
+
         {/* כפתור אימוג'י */}
-<button 
-  className={`control-btn ${showEmojiPicker ? 'active' : ''}`}
-  onClick={() => setShowEmojiPicker(prev => !prev)}
-  title="אימוג'י"
->
-  <span className="control-icon">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="10"/>
-      <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
-      <line x1="9" y1="9" x2="9.01" y2="9"/>
-      <line x1="15" y1="9" x2="15.01" y2="9"/>
-    </svg>
-  </span>
-  <span className="control-label">אימוג'י</span>
-</button>
+        <button 
+          className={`control-btn ${showEmojiPicker ? 'active' : ''}`}
+          onClick={() => setShowEmojiPicker(prev => !prev)}
+          title="אימוג'י"
+        >
+          <span className="control-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+              <line x1="9" y1="9" x2="9.01" y2="9"/>
+              <line x1="15" y1="9" x2="15.01" y2="9"/>
+            </svg>
+          </span>
+          <span className="control-label">אימוג'י</span>
+        </button>
+
+        {/* כפתור פאנל מנחה - רק למנחה! */}
+        {userRole === 'moderator' && setModeratorPanelOpen && (
+          <button 
+            className={`control-btn ${moderatorPanelOpen ? 'active' : ''}`}
+            onClick={() => setModeratorPanelOpen(prev => !prev)}
+            title={moderatorPanelOpen ? 'הסתר פאנל ניהול' : 'הצג פאנל ניהול'}
+          >
+            <span className="control-icon">
+              <ModeratorIcon />
+            </span>
+            <span className="control-label">ניהול</span>
+          </button>
+        )}
 
         {/* כפתור העתקת קישור */}
         <button 

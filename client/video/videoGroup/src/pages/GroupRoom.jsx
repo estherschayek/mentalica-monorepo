@@ -21,10 +21,13 @@ export default function GroupRoom() {
   const [videoEnabled, setVideoEnabled] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [screenSharing, setScreenSharing] = useState(false);
-  const [moderatorPanelOpen, setModeratorPanelOpen] = useState(false);
+  const [moderatorPanelOpen, setModeratorPanelOpen] = useState(true);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [userActivity, setUserActivity] = useState(Date.now());
+  const [panelPosition, setPanelPosition] = useState({ x: 25, y: 25 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 
   const {
     room,
@@ -290,6 +293,44 @@ export default function GroupRoom() {
     setShowEmojiPicker(false);
   }
 
+  // Drag and drop handlers for moderator panel
+  function handlePanelMouseDown(e) {
+    if (e.target.closest('.speaker-control-btn') || 
+        e.target.closest('.time-transfer-select') || 
+        e.target.closest('.time-transfer-btn')) {
+      return; // Don't drag if clicking on interactive elements
+    }
+    
+    setIsDragging(true);
+    setDragOffset({
+      x: e.clientX - panelPosition.x,
+      y: e.clientY - panelPosition.y
+    });
+  }
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    function handleMouseMove(e) {
+      setPanelPosition({
+        x: e.clientX - dragOffset.x,
+        y: e.clientY - dragOffset.y
+      });
+    }
+
+    function handleMouseUp() {
+      setIsDragging(false);
+    }
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging, dragOffset]);
+
   function handleBackToSelection() {
     setUserType(null);
     setUsername('');
@@ -423,14 +464,14 @@ export default function GroupRoom() {
 
       {userRole === 'moderator' && (
         <>
-          <button 
-            className="moderator-toggle-mobile"
-            onClick={() => setModeratorPanelOpen(!moderatorPanelOpen)}
+          <div 
+            className={`moderator-panel ${!moderatorPanelOpen ? 'hidden' : ''}`}
+            style={{
+              left: `${panelPosition.x}px`,
+              top: `${panelPosition.y}px`
+            }}
+            onMouseDown={handlePanelMouseDown}
           >
-            {moderatorPanelOpen ? '🔽 סגור ניהול' : '⭐ פתח ניהול'}
-          </button>
-          
-          <div className={`moderator-panel ${moderatorPanelOpen ? 'open' : ''}`}>
             <ModeratorPanel
               participants={participants}
               currentSpeaker={currentSpeaker}
@@ -493,6 +534,9 @@ export default function GroupRoom() {
         isVisible={controlsVisible}
         showEmojiPicker={showEmojiPicker}
         setShowEmojiPicker={setShowEmojiPicker}
+        userRole={userRole}
+        moderatorPanelOpen={moderatorPanelOpen}
+        setModeratorPanelOpen={setModeratorPanelOpen}
       />
 
       {chatOpen && (

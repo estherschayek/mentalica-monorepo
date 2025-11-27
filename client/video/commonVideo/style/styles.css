@@ -509,20 +509,26 @@ body {
    ============================= */
 .moderator-panel {
   position: absolute;
-  left:35px;
-  top: 35px;
-  width: 300px;
+  left: 25px;
+  top: 25px;
+  width: 360px;
   max-height: 80vh;
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(15px);
   border-radius: 12px;
-  padding:20px;
-  max-height: calc(100vh - 180px);
+  padding: 10px;
   border: 2px solid rgba(251, 191, 36, 0.6);
   z-index: 110;
   overflow-y: auto;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
   transition: all 0.3s ease;
+  cursor: move;
+}
+
+.moderator-panel.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.95);
 }
 
 .moderator-panel::-webkit-scrollbar {
@@ -541,17 +547,17 @@ body {
 
 .moderator-panel h3 {
   color: #fbbf24;
-  font-size: 15px;
-  margin-bottom: 10px;
+  font-size: 16px;
+  margin-bottom: 8px;
   font-weight: 700;
   text-align: center;
   border-bottom: 1px solid rgba(251, 191, 36, 0.3);
-  padding-bottom: 8px;
+  padding-bottom: 6px;
 }
 
 .speakers-list {
   list-style: none;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
   padding: 0;
 }
 
@@ -559,8 +565,8 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px;
-  margin-bottom: 6px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
   background: rgba(255, 255, 255, 0.05);
   border-radius: 6px;
   transition: all 0.2s ease;
@@ -580,7 +586,7 @@ body {
 .speaker-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .speaker-name {
@@ -627,21 +633,21 @@ body {
 
 .time-transfer {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 10px;
-  margin-top: 10px;
+  padding-top: 8px;
+  margin-top: 8px;
 }
 
 .time-transfer h4 {
   color: #4facfe;
   font-size: 13px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   font-weight: 600;
 }
 
 .time-transfer-select {
   width: 100%;
-  padding: 8px 12px;
-  margin-bottom: 10px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -665,7 +671,7 @@ body {
 
 .time-transfer-btn {
   width: 100%;
-  padding: 10px;
+  padding: 7px;
   border-radius: 8px;
   border: none;
   color: white;
