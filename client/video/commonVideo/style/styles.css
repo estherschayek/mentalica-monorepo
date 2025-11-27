@@ -512,6 +512,7 @@ body {
   left: 25px;
   top: 25px;
   width: 360px;
+  min-height: 200px;
   max-height: 80vh;
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(15px);
@@ -520,9 +521,12 @@ body {
   border: 2px solid rgba(251, 191, 36, 0.6);
   z-index: 110;
   overflow-y: auto;
+  overflow-x: hidden;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
   transition: all 0.3s ease;
   cursor: move;
+  display: flex;
+  flex-direction: column;
 }
 
 .moderator-panel.hidden {
@@ -559,6 +563,8 @@ body {
   list-style: none;
   margin-bottom: 12px;
   padding: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
 .speaker-item {
@@ -593,11 +599,16 @@ body {
   font-weight: 600;
   color: white;
   font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
 }
 
 .speaker-time-remaining {
   font-size: 10px;
   color: #ccc;
+  white-space: nowrap;
 }
 
 .speaker-control-btn {
@@ -635,6 +646,8 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   padding-top: 8px;
   margin-top: 8px;
+  width: 100%;
+  overflow: hidden;
 }
 
 .time-transfer h4 {
