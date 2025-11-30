@@ -2,41 +2,102 @@
 import { v4 as uuid } from 'uuid';
 
 // Recursive function to find a choice action by ID
-export const findChoiceActionById = (actions, actionId) => {
-    for (const action of actions) {
-        if (action.id === actionId) return action;
-        if (action.type === 'choice' && action.branches) {
-            for (const branchKey in action.branches) {
-                const found = findChoiceActionById(action.branches[branchKey], actionId);
-                if (found) return found;
-            }
+// export const findChoiceActionById = (actions, actionId) => {
+//     for (const action of actions) {
+//         if (action.id === actionId) return action;
+//         if (action.type === 'choice' && action.branches) {
+//             for (const branchKey in action.branches) {
+//                 const found = findChoiceActionById(action.branches[branchKey], actionId);
+//                 if (found) return found;
+//             }
+//         }
+//     }
+//     return null;
+// };
+
+  // פונקציה עזר למציאת choice action
+  export const findChoiceActionById=(actions, id) =>{
+    for (let action of actions) {
+      if (action.id === id) return action;
+  
+      if (action.branches) {
+        for (let branchId in action.branches) {
+          const found = findChoiceActionById(action.branches[branchId], id);
+          if (found) return found;
         }
+      }
     }
     return null;
-};
+  }
+
 
 // Recursive function to add an action to a specific branch
+// export const addActionToBranch = (actions, stack, newAction) => {
+//     if (stack.length === 0) return actions;
+//     const [currentLevel, ...restOfStack] = stack;
+//     return actions.map(action => {
+//         if (action.id === currentLevel.choiceActionId) {
+//             if (restOfStack.length === 0) {
+//                 const activeBranch = action.branches[currentLevel.activeOptionId] || [];
+//                 // Prevent duplicate endConversation consecutively
+//                 const lastAction = activeBranch[activeBranch.length - 1];
+//                 if (newAction.type === 'endConversation' && lastAction?.type === 'endConversation') {
+//                     return action;
+//                 }
+//                 return { ...action, branches: { ...action.branches, [currentLevel.activeOptionId]: [...activeBranch, newAction] } };
+//             } else {
+//                 const newBranches = { ...action.branches };
+//                 for (const branchKey in newBranches) {
+//                     newBranches[branchKey] = addActionToBranch(newBranches[branchKey], restOfStack, newAction);
+//                 }
+//                 return { ...action, branches: newBranches };
+//             }
+//         }
+//         return action;
+//     });
+// };
 export const addActionToBranch = (actions, stack, newAction) => {
     if (stack.length === 0) return actions;
+
     const [currentLevel, ...restOfStack] = stack;
+
     return actions.map(action => {
         if (action.id === currentLevel.choiceActionId) {
+
+            const branches = action.branches || {};
+
             if (restOfStack.length === 0) {
-                const activeBranch = action.branches[currentLevel.activeOptionId] || [];
-                // Prevent duplicate endConversation consecutively
+                const activeBranch = branches[currentLevel.activeOptionId] || [];
+
                 const lastAction = activeBranch[activeBranch.length - 1];
                 if (newAction.type === 'endConversation' && lastAction?.type === 'endConversation') {
-                    return action;
+                    return action; 
                 }
-                return { ...action, branches: { ...action.branches, [currentLevel.activeOptionId]: [...activeBranch, newAction] } };
-            } else {
-                const newBranches = { ...action.branches };
-                for (const branchKey in newBranches) {
-                    newBranches[branchKey] = addActionToBranch(newBranches[branchKey], restOfStack, newAction);
-                }
-                return { ...action, branches: newBranches };
+
+                return {
+                    ...action,
+                    branches: {
+                        ...branches,
+                        [currentLevel.activeOptionId]: [...activeBranch, newAction]
+                    }
+                };
             }
+
+            // FIX: descend ONLY into the matching branch, not all of them
+            const activeBranch = branches[currentLevel.activeOptionId] || [];
+            return {
+                ...action,
+                branches: {
+                    ...branches,
+                    [currentLevel.activeOptionId]: addActionToBranch(
+                        activeBranch,
+                        restOfStack,
+                        newAction
+                    )
+                }
+            };
         }
+
         return action;
     });
 };

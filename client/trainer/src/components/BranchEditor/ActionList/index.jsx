@@ -6,6 +6,8 @@ import { getActionTypeLabel } from '../../../i18n/actionTypeLabel';
 
 const ActionList = ({ actions }) => {
     const { t } = useTranslation();
+    
+    console.log("👉 ActionList received actions:", actions);
 
     // Get the display name for action types (centralized)
     const getActionDisplayName = (actionType) => getActionTypeLabel(t, actionType);

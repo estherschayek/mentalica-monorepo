@@ -144,11 +144,19 @@ const FlowBuilder = () => {
                                 <div className={styles.historyColumn}>
                                     {isEditingBranch && (
                                         <BranchEditor
-                                            actions={branchToDisplay || []}
-                                            selectedOption={selectedActionOption || null}
+                                            actions={branchToDisplay || {}}
+                                            selectedOption={selectedActionOption || []}
                                             actionOptions={actionOptions || []}
                                             initialStateMap={initialStateMap || {}}
-                                            onAddNewAction={handleAddNewAction}
+                                            onAddNewAction={() => handleAddNewAction(
+                                                conversationFlow,       // flow הנוכחי
+                                                contextStack[contextStack.length - 1], // activeContext
+                                                selectedActionOption,   // סוג הפעולה שנבחרה
+                                                choiceFormData,         // תוכן ה-action החדש
+                                                contextStack.length > 0
+                                                ? [contextStack[contextStack.length - 1].choiceActionId, activeOptionIdInJunction]
+                                                : []  // path בתוך ה-flow
+                                            )}
                                             onSelectOption={handleSelectActionOption}
                                             isComplete={isCurrentBranchComplete}
                                             contextTitle={branchContextTitle}

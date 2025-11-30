@@ -2,53 +2,142 @@
 
 import { useState, useTransition } from 'react';
 import { flowService } from '@commonClient/api/flowApi';
+import { useMerge } from './useMerge';
 
 export const useFlowActions = () => {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const mergeActions = useMerge()
+  const [flow, setFlow] = useState(null);
 
-  // Action לשמירת Flow
+  // פונקציה רקורסיבית להמרת אובייקט Branches למפה
+  function convertBranchesObjectToMap(actions) {
+    return actions.map(action => {
+      if (action.branches) {
+        const branchesMap = new Map();
+        Object.entries(action.branches).forEach(([key, branchArray]) => {
+          branchesMap.set(key, convertBranchesObjectToMap(branchArray));
+        });
+        return { ...action, branches: branchesMap };
+      }
+      return action;
+    });
+  }
+  function convertBranchesMapToObject(actions) {
+    return actions.map(action => {
+      if (action.branches instanceof Map) {
+        const branchesObj = {};
+        action.branches.forEach((branchArray, key) => {
+          branchesObj[key] = convertBranchesMapToObject(branchArray);
+        });
+        return { ...action, branches: branchesObj };
+      }
+      return action;
+    });
+  }
   const saveFlowAction = async (flowData) => {
     return new Promise((resolve, reject) => {
       startTransition(async () => {
         try {
           setError(null);
           setSuccess(null);
-          
-          // Validation before saving if actions exist
-          if (flowData.actions && flowData.actions.length > 0) {
-            console.log('🔍 מוודא מבנה Flow לפני שמירה...');
-            await flowService.validateFlow(flowData);
-            console.log('✅ מבנה Flow תקין');
-          }
-          
-          // בדיקה אם זהו Flow חדש או עדכון (נחשב חדש אם אין _id שהוחזר מהשרת)
-          const isNewFlow = !(flowData && (flowData._id || flowData.id));
-          
+  
+          console.log('🔍 מוודא מבנה Flow לפני שמירה...');
+          await flowService.validateFlow(flowData);
+          console.log('✅ מבנה Flow תקין');
+  
+          // הפיכת maps לאובייקט לפני שליחה
+          const normalizedFlow = {
+            ...flowData,
+            actions: convertBranchesMapToObject(flowData.actions || [])
+          };
+  
+          const isNewFlow = !(normalizedFlow._id || normalizedFlow.id);
           let result;
+  
           if (isNewFlow) {
-            // Flow חדש - יצירה
-            result = await flowService.saveFlow(flowData);
+            console.log("🆕 יצירת Flow חדש...");
+            result = await flowService.saveFlow(normalizedFlow);
           } else {
-            // Flow קיים - עדכון
-            const flowIdForUpdate = flowData.id || flowData._id;
-            result = await flowService.updateFlow(flowIdForUpdate, flowData);
+            console.log("♻️ עדכון Flow קיים...");
+            const flowId = normalizedFlow.id || normalizedFlow._id;
+            result = await flowService.updateFlow(flowId, normalizedFlow);
           }
-          
-          setSuccess(result.message || 'Flow נשמר בהצלחה');
-          console.log('✅ Flow Action completed:', result);
+  
+          setSuccess(result.message || "Flow נשמר בהצלחה");
+          console.log("✅ Flow Action completed:", result);
           resolve(result);
-          
+  
         } catch (err) {
-          const errorMessage = err.message || 'שגיאה בשמירת Flow';
-          setError(errorMessage);
-          console.error('❌ Flow Action failed:', err);
+          setError(err.message || "שגיאה בשמירת Flow");
+          console.error("❌ Flow Action failed:", err);
           reject(err);
         }
       });
     });
   };
+  
+  // // Action לשמירת Flow
+  // const saveFlowAction = async (flowData, newAction) => {
+  //   return new Promise((resolve, reject) => {
+  //     startTransition(async () => {
+  //       try {
+  //         setError(null);
+  //         setSuccess(null);
+
+  //         // Validation לפני שמירה
+  //         if (flowData.actions && flowData.actions.length > 0) {
+  //           console.log('🔍 מוודא מבנה Flow לפני שמירה...');
+  //           await flowService.validateFlow(flowData);
+  //           console.log('✅ מבנה Flow תקין');
+  //         }
+
+  //         // אם יש Action חדש - מיזוג עם הקיים
+  //         let mergedActions = flowData.actions || [];
+  //         if (newAction) {
+  //           console.log("🔄 ממזג Action חדש עם הקיים...");
+  //           mergedActions = mergeActions(mergedActions, [newAction]);
+  //           // // אם קיים Action עם אותו id, עדכן אותו
+  //           // const index = mergedActions.findIndex(a => a.id === newAction.id);
+  //           // if (index !== -1) {
+  //           //   mergedActions[index] = newAction;
+  //           // } else {
+  //           //   // אם Action חדש לגמרי, הוסף
+  //           //   mergedActions.push(newAction);
+  //           // }
+  //         }
+
+  //         const updatedFlowData = { ...flowData, actions: mergedActions };
+  //         debugger;
+  //         console.log("📤 outgoing payload to server:", updatedFlowData);
+
+  //         // בדיקה אם זהו Flow חדש או עדכון
+  //         const isNewFlow = !(updatedFlowData && (updatedFlowData._id || updatedFlowData.id));
+  //         let result;
+  //         if (isNewFlow) {
+  //           console.log(`🆕 יצירת Flow חדש...`);
+  //           let flowToSave = { ...updatedFlowData, actions: convertBranchesMapToObject(updatedFlowData.actions) };
+  //           result= await flowService.saveFlow(flowToSave);
+
+  //         } else {
+  //           const flowIdForUpdate = updatedFlowData.id || updatedFlowData._id;
+  //           result = await flowService.updateFlow(flowIdForUpdate, flowToSave);
+  //         }
+
+  //         setSuccess(result.message || 'Flow נשמר בהצלחה');
+  //         console.log('✅ Flow Action completed:', result);
+  //         resolve(result);
+
+  //       } catch (err) {
+  //         const errorMessage = err.message || 'שגיאה בשמירת Flow';
+  //         setError(errorMessage);
+  //         console.error('❌ Flow Action failed:', err);
+  //         reject(err);
+  //       }
+  //     });
+  //   });
+  // };
 
   // Action לטעינת Flow
   const loadFlowAction = async (flowId) => {
@@ -59,12 +148,14 @@ export const useFlowActions = () => {
           setSuccess(null);
           
           const result = await flowService.getFlow(flowId);
+          const actionsAsMap = convertBranchesObjectToMap(result.actions);
+          setFlow({ ...result, actions: actionsAsMap });
           
           // Validation of loaded data
-          if (result?.data?.actions && result.data.actions.length > 0) {
+          if (result?.actions && result.actions.length > 0) {
             console.log('🔍 מוודא מבנה Flow שנטען...');
             try {
-              await flowService.validateFlow(result.data);
+              await flowService.validateFlow(result);
               console.log('✅ מבנה Flow הנטען תקין');
             } catch (validationError) {
               console.warn('⚠️ Flow נטען אבל יש בעיות במבנה:', validationError.message);
@@ -73,7 +164,7 @@ export const useFlowActions = () => {
           }
           
           console.log('✅ Flow loaded:', result);
-          resolve(result);
+          resolve(flow);
           
         } catch (err) {
           const errorMessage = err.message || 'שגיאה בטעינת Flow';

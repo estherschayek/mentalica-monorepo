@@ -8,68 +8,79 @@ const ActionTypes = [
   'linkToExistingConversation', 'linkToNewConversation', 
   'endConversation'
 ];
+const ActionEnum = { type: String, enum: ActionTypes, required: true };
+
 
 // Schema for action content (flexible structure based on action type)
 const ActionContentSchema = new mongoose.Schema({}, { strict: false });
 
 // Schema for nested branch actions within choice options
+
+
 const BranchActionSchema = new mongoose.Schema({
-  id: { 
-    type: String,
-    match: /^[a-zA-Z0-9_-]+$/, // רק תווים מסוימים מותרים
-    minlength: 3,
-    maxlength: 50 , 
-    required: true }, // Unique identifier for the branch action
-  type: { 
-    type: String, 
-    required: true,
-    enum: ActionTypes
-  },
-  content: { type: ActionContentSchema, required: true } // Action-specific data
+  id: { type: String, required: true },
+  type:ActionEnum,
+  content: { type: ActionContentSchema, required: true },
+  parentId: { type: String, default: null }, // Optional reference to parent action
 }, { _id: false });
 
-// Schema for individual action within a flow (main flow level)
-const ActionSchema = new mongoose.Schema({
-  id: { type: String, required: true }, // Unique identifier from client
-  type: { 
-    type: String, 
-    required: true,
-    enum: ActionTypes
-  },
-  content: { type: ActionContentSchema, required: true }, // Action-specific data
-  
-  // Hybrid structure: branches for choice actions
+// ✅ הוספת branches כהפניה עצמית רק אחרי שהסכמה כבר קיימת
+BranchActionSchema.add({
   branches: {
     type: Map,
     of: [BranchActionSchema],
-    default: undefined // Only exists for choice actions
-  },
-  
-  // Legacy support for old structure (for backward compatibility)
-  parentId: { type: String, default: null },
-  nextActionId: { type: String, default: null },
-  position: { type: Number, default: 0 }
+    default: undefined,
+  }
+});
+
+// Middleware to set parentId for branch actions before saving
+
+BranchActionSchema.pre("save", function (next) {
+  const setParent = (node, parentId) => {
+    if (!node.parentId) {
+      node.parentId = parentId;
+    }
+    if (node.branches) {
+      for (const actions of node.branches.values()) {
+        actions.forEach(child => setParent(child, node.id));
+      }
+    }
+  };
+
+  if (this.branches) {
+    for (const actions of this.branches.values()) {
+      actions.forEach(child => setParent(child, this.id));
+    }
+  }
+
+  next();
+});
+
+
+// Schema for individual action within a flow (main flow level)
+const ActionSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  type: ActionEnum,
+  content: { type: ActionContentSchema, required: true },
 }, { _id: false });
 
-// Schema for flow metadata
-const MetadataSchema = new mongoose.Schema({
-  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // User who created this flow
-  specialty: { type: String, default: null }, // Medical specialty or domain
-  subSpecialty: { type: String, default: null }, // Sub-specialty classification
-  createdAt: { type: Date, default: () => new Date() } // Creation timestamp
-}, { _id: false });
+ActionSchema.add({
+  branches: {
+    type: Map,
+    of: [BranchActionSchema], // כאן זה תקין כי BranchActionSchema כבר בנוי
+    default: undefined,
+  }
+});
+
 
 // Main Flow Schema matching the hybrid client structure
 const FlowSchema = new mongoose.Schema({
   id: { type: String, required: true }, // Unique flow identifier from client
   name: { type: String, required: true }, // Human-readable flow name
   description: { type: String, required: true }, // Flow description
-  currentStep: { type: String, default: "" }, // Current step identifier (legacy)
   audience: { type: String, required: true }, // Target audience
   topic: { type: String, required: true }, // Main topic
   subTopic: { type: String, required: true }, // Sub-topic classification
-  lastUpdated: { type: Date, default: Date.now }, // Last modification timestamp
-  metadata: { type: MetadataSchema, required: true }, // Additional metadata
   actions: [ActionSchema], // Linear array of main flow actions
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // FK to User model
   routingTable: [{ type: mongoose.Schema.Types.ObjectId, ref: 'GuidanceTable' }] // Array of references to FlowRouting
@@ -79,9 +90,10 @@ const FlowSchema = new mongoose.Schema({
 
 // Indexes for better query performance
 FlowSchema.index({ id: 1 }, { unique: true }); // Unique flow identifier
-FlowSchema.index({ 'metadata.createdBy': 1 }); // Find flows by creator
 FlowSchema.index({ topic: 1, subTopic: 1 }); // Find flows by topic
-FlowSchema.index({ lastUpdated: -1 }); // Sort by last updated
+BranchActionSchema.index({ parentId: 1 });
+
+
 
 // Virtual property to get the total number of actions in the flow
 FlowSchema.virtual('actionCount').get(function() {
