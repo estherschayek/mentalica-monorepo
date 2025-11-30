@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useGroupRoom } from '../hooks/useGroupRoom';
 import { useChat } from '../../../commonVideo/Hook/useChat';
 import { useEmoji } from '../../../commonVideo/Hook/useEmoji';
+import { useGalleryRecording } from '../../../commonVideo/Hook/useGalleryRecording';
 import ModeratorPanel from '../components/ModeratorPanel';
 import GroupParticipantVideo from '../components/GroupParticipantVideo';
 import Controls from '../../../commonVideo/components/Controls';
@@ -10,6 +11,8 @@ import ErrorMessage from '../../../commonVideo/components/ErrorMessage';
 import ChatInput from '../../../commonVideo/components/ChatInput';
 import EmojiFloatContainer from '../../../commonVideo/components/EmojiFloatContainer';
 import EmojiPicker from 'emoji-picker-react';
+import RecordingIndicator from '../../../commonVideo/components/RecordingIndicator';
+
 
 export default function GroupRoom() {
   const [roomName, setRoomName] = useState(() => {
@@ -26,6 +29,7 @@ export default function GroupRoom() {
   const [screenSharing, setScreenSharing] = useState(false);
   const [moderatorPanelOpen, setModeratorPanelOpen] = useState(true);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [participantsOpen, setParticipantsOpen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [userActivity, setUserActivity] = useState(Date.now());
   const [panelPosition, setPanelPosition] = useState({ x: 25, y: 25 });
@@ -58,6 +62,15 @@ export default function GroupRoom() {
 
   const { messages, sendMessage } = useChat(room, username || fullName, dataTrackRef);
   const { flyingEmojis, sendEmoji } = useEmoji(room, dataTrackRef);
+  const {
+    isRecording,
+    recordingTime,
+    recordedBlob,
+    startRecording,
+    stopRecording,
+    downloadRecording,
+    formatTime
+  } = useGalleryRecording();
 
   useEffect(() => {
     if (!room || !dataTrackRef.current) return;
@@ -178,7 +191,7 @@ export default function GroupRoom() {
       setUserActivity(Date.now());
       
       clearTimeout(hideTimer);
-      if (!chatOpen && !moderatorPanelOpen) {
+      if (!chatOpen && !moderatorPanelOpen && !participantsOpen) {
         hideTimer = setTimeout(() => {
           setControlsVisible(false);
         }, 3000);
@@ -189,8 +202,9 @@ export default function GroupRoom() {
       const isInChat = e.target.closest('.chat-sidebar');
       const isInChatInput = e.target.closest('.chat-input');
       const isInModeratorPanel = e.target.closest('.moderator-panel');
+      const isInParticipants = e.target.closest('.participants-sidebar');
       
-      if (isInChat || isInChatInput || isInModeratorPanel) {
+      if (isInChat || isInChatInput || isInModeratorPanel || isInParticipants) {
         return;
       }
       
@@ -199,7 +213,7 @@ export default function GroupRoom() {
 
     showControls();
 
-    if (chatOpen || moderatorPanelOpen) {
+    if (chatOpen || moderatorPanelOpen || participantsOpen) {
       setControlsVisible(true);
     }
 
@@ -215,7 +229,7 @@ export default function GroupRoom() {
       window.removeEventListener('keydown', handleActivity);
       window.removeEventListener('touchstart', handleActivity);
     };
-  }, [room, chatOpen, moderatorPanelOpen]);
+  }, [room, chatOpen, moderatorPanelOpen, participantsOpen]);
 
   async function handleModeratorLogin() {
     if (!username || !password) {
@@ -289,6 +303,17 @@ export default function GroupRoom() {
     setUsername('');
     setPassword('');
     setFullName('');
+  }
+
+  async function handleStartRecording() {
+    const success = await startRecording(room, participants);
+    if (!success) {
+      setError('❌ לא ניתן להתחיל הקלטה');
+    }
+  }
+
+  function handleStopRecording() {
+    stopRecording();
   }
 
   function handleEmojiClick(emoji) {
@@ -465,6 +490,15 @@ export default function GroupRoom() {
         />
       )}
 
+      {isConnecting && <LoadingSpinner text="מתחבר לחדר קבוצתי..." />}
+      
+      {isRecording && (
+        <RecordingIndicator 
+          recordingTime={recordingTime}
+          formatTime={formatTime}
+        />
+      )}
+
       {userRole === 'moderator' && (
         <>
           {/* כפתור Toggle למובייל בלבד */}
@@ -533,15 +567,15 @@ export default function GroupRoom() {
         screenSharing={screenSharing}
         chatOpen={chatOpen}
         setChatOpen={setChatOpen}
-        participantsOpen={false}
-        setParticipantsOpen={() => {}}
+        participantsOpen={participantsOpen}
+        setParticipantsOpen={setParticipantsOpen}
         roomName={roomName}
         disabled={!room}
-        isRecording={false}
-        startRecording={() => {}}
-        stopRecording={() => {}}
-        recordedBlob={null}
-        downloadRecording={() => {}}
+        isRecording={isRecording}
+        startRecording={handleStartRecording}
+        stopRecording={handleStopRecording}
+        recordedBlob={recordedBlob}
+        downloadRecording={downloadRecording}
         isVisible={controlsVisible}
         showEmojiPicker={showEmojiPicker}
         setShowEmojiPicker={setShowEmojiPicker}
@@ -549,6 +583,29 @@ export default function GroupRoom() {
         moderatorPanelOpen={moderatorPanelOpen}
         setModeratorPanelOpen={setModeratorPanelOpen}
       />
+
+      {participantsOpen && (
+        <div className="participants-sidebar">
+          <div className="chat-header">
+            <h3>משתתפים ({participants.length})</h3>
+          </div>
+          <ul className="speakers-list">
+            {participants.map(p => (
+              <li 
+                key={p.sid} 
+                className={`speaker-item ${currentSpeaker === p.sid ? 'speaking' : ''}`}
+              >
+                <div className="speaker-info">
+                  <span className="speaker-name">
+                    {p.identity}
+                    {currentSpeaker === p.sid && ' 🎤'}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {chatOpen && (
         <div className="chat-sidebar">
