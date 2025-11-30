@@ -12,7 +12,10 @@ import EmojiFloatContainer from '../../../commonVideo/components/EmojiFloatConta
 import EmojiPicker from 'emoji-picker-react';
 
 export default function GroupRoom() {
-  const [roomName, setRoomName] = useState('');
+  const [roomName, setRoomName] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('room') || '';
+  });
   const [userType, setUserType] = useState(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -464,6 +467,14 @@ export default function GroupRoom() {
 
       {userRole === 'moderator' && (
         <>
+          {/* כפתור Toggle למובייל בלבד */}
+          <button 
+            className="moderator-toggle-mobile"
+            onClick={() => setModeratorPanelOpen(!moderatorPanelOpen)}
+          >
+            {moderatorPanelOpen ? '🔽 סגור ניהול' : '⭐ פתח ניהול'}
+          </button>
+          
           <div 
             className={`moderator-panel ${!moderatorPanelOpen ? 'hidden' : ''}`}
             style={{

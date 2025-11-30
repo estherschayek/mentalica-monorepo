@@ -1,3 +1,4 @@
+ //Developer: חדוי אלבז
 import React from 'react';
 import { copyToClipboard, createInviteLink } from '../utils/chatUtils';
 

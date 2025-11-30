@@ -1,3 +1,4 @@
+ //Developer: חדוי אלבז
 import React, { useRef, useEffect, useState } from 'react';
 
 export default function ScreenShareView({ participant }) {

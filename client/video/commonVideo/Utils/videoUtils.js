@@ -1,3 +1,4 @@
+ //Developer: חדוי אלבז
 import Video, { LocalVideoTrack } from 'twilio-video';
 
 // פונקציה ליצירת מסלולים מקומיים

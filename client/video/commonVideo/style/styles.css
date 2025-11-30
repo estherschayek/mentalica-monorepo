@@ -1,5 +1,5 @@
 /* =============================
-   סידור כללי + הגדרות בסיס
+   //Developer: חדוי אלבז= סידור כללי + הגדרות בסיס
    ============================= */
 * {
   margin: 0;
@@ -426,15 +426,22 @@ body {
   border-radius: 10px;
 }
 
-.participants-grid[data-participants="1"],
-.participants-grid[data-participants="2"] {
+.participants-grid[data-participants="1"] {
   grid-template-columns: 1fr;
 }
 
-.participants-grid[data-participants="3"],
-.participants-grid[data-participants="4"] {
-  grid-template-columns: repeat(2, 1fr);
+.participants-grid[data-participants="2"] {
+  grid-template-columns: repeat(2, 1fr); /* שניים בשורה */
 }
+
+.participants-grid[data-participants="3"] {
+  grid-template-columns: repeat(3, 1fr); /* שלושה בשורה אחת */
+}
+
+.participants-grid[data-participants="4"] {
+  grid-template-columns: repeat(2, 1fr); /* שניים × שניים */
+}
+
 
 .participants-grid[data-participants="5"],
 .participants-grid[data-participants="6"],
@@ -708,33 +715,7 @@ body {
 }
 
 .moderator-toggle-mobile {
-  position: absolute;
-  left: 15px;
-  top: 15px;
-  background: rgba(251, 191, 36, 0.9);
-  border: none;
-  border-radius: 8px;
-  padding: 8px 12px;
-  color: black;
-  font-weight: 600;
-  font-size: 12px;
-  cursor: pointer;
-  z-index: 105;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: all 0.3s ease;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.moderator-toggle-mobile:hover {
-  background: rgba(251, 191, 36, 1);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-
-.moderator-toggle-mobile:active {
-  transform: translateY(0);
+  display: none; /* מוסתר בדסקטופ - יוצג רק במובייל */
 }
 
 /* =============================
@@ -1700,12 +1681,17 @@ body {
     max-height: 50vh;
     border-radius: 15px 15px 0 0;
     z-index: 150;
-    transform: translateY(100%);
-    transition: transform 0.3s ease;
+    cursor: default;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
   }
 
-  .moderator-panel.open {
+  .moderator-panel:not(.hidden) {
     transform: translateY(0);
+  }
+  
+  .moderator-panel.hidden {
+    transform: translateY(100%);
   }
 
   .moderator-toggle-mobile {

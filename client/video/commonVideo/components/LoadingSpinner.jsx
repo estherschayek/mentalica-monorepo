@@ -1,3 +1,4 @@
+ //Developer: חדוי אלבז
 import React from 'react';
 
 export default function LoadingSpinner({ text = 'טוען...', size = 'large' }) {

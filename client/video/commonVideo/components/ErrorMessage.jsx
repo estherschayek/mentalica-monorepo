@@ -1,3 +1,4 @@
+ //Developer: חדוי אלבז
 import React, { useEffect } from 'react';
 
 export default function ErrorMessage({ text, onClose, type = 'error', autoClose = true, duration = 5000 }) {
