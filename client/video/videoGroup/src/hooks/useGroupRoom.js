@@ -108,6 +108,7 @@ export function useGroupRoom() {
       const validTracks = localTracks.filter(t => t.kind === 'audio' || t.kind === 'video');
       validTracks.push(dataTrackRef.current);
 
+      // 🔧 תיקון קריטי: שרת videoGroup מאזין על /api/token ולא /api/video/token
       const tokenUrl = `/api/token?identity=${encodeURIComponent(identity)}&room=${encodeURIComponent(roomName)}&role=${role}`;
       console.log('📡 שולח בקשה לטוקן:', tokenUrl);
       
@@ -255,7 +256,7 @@ export function useGroupRoom() {
       screenTrackRef.current = screenTrack;
       await room.localParticipant.publishTrack(screenTrack);
       
-      screenTrack.mediaStreamTrack.onended = stopScreenShare;
+      // onended ייקבע ב-GroupRoom component
       
       console.log('✅ שיתוף מסך הופעל');
       return true;
@@ -348,6 +349,7 @@ export function useGroupRoom() {
     error,
     userRole,
     dataTrackRef,
+    screenTrackRef,
     joinRoom,
     startSpeaking,
     stopSpeaking,

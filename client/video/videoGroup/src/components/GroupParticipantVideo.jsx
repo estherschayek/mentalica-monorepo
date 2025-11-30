@@ -200,7 +200,7 @@ export default function GroupParticipantVideo({
       
       {!hasVideo && (
         <div className="video-placeholder">
-          <div className="placeholder-icon">📹❌</div>
+          <div className="placeholder-icon"></div>
           <div className="placeholder-name">{displayName}</div>
           <div className="placeholder-status">מצלמה כבויה</div>
         </div>

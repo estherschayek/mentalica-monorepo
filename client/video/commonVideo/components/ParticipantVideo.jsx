@@ -248,7 +248,7 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
           background: 'rgba(0,0,0,0.7)',
           zIndex: 1
         }}>
-          <div className="placeholder-icon">📹❌</div>
+          <div className="placeholder-icon"></div>
           <div className="placeholder-name">{displayName}</div>
           <div className="placeholder-status">מצלמה כבויה</div>
         </div>

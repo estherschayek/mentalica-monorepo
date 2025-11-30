@@ -1,4 +1,6 @@
- //Developer: חדוי אלבז
+/**
+ * @author חדוי אלבז
+ */
 import React from 'react';
 import { copyToClipboard, createInviteLink } from '../utils/chatUtils';
 
@@ -27,7 +29,8 @@ export default function Controls({
   setShowEmojiPicker,
   userRole,
   moderatorPanelOpen,
-  setModeratorPanelOpen
+  setModeratorPanelOpen,
+  unreadMessages = 0
 }) {
 
   function handleCopyInvite() {
@@ -254,6 +257,9 @@ export default function Controls({
         >
           <span className="control-icon">
             <ChatIcon />
+            {unreadMessages > 0 && !chatOpen && (
+              <span className="notification-badge">{unreadMessages}</span>
+            )}
           </span>
           <span className="control-label">צ'אט</span>
         </button>

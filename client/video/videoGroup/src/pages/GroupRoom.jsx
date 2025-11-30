@@ -12,6 +12,7 @@ import ChatInput from '../../../commonVideo/components/ChatInput';
 import EmojiFloatContainer from '../../../commonVideo/components/EmojiFloatContainer';
 import EmojiPicker from 'emoji-picker-react';
 import RecordingIndicator from '../../../commonVideo/components/RecordingIndicator';
+import ScreenShareView from '../../../commonVideo/components/ScreenShareView';
 
 
 export default function GroupRoom() {
@@ -27,14 +28,17 @@ export default function GroupRoom() {
   const [videoEnabled, setVideoEnabled] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [screenSharing, setScreenSharing] = useState(false);
+  const [screenSharingParticipant, setScreenSharingParticipant] = useState(null);
   const [moderatorPanelOpen, setModeratorPanelOpen] = useState(true);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [userActivity, setUserActivity] = useState(Date.now());
   const [panelPosition, setPanelPosition] = useState({ x: 25, y: 25 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const lastMessageCountRef = React.useRef(0);
 
   const {
     room,
@@ -46,6 +50,7 @@ export default function GroupRoom() {
     error,
     userRole,
     dataTrackRef,
+    screenTrackRef,
     joinRoom,
     startSpeaking,
     stopSpeaking,
@@ -231,6 +236,88 @@ export default function GroupRoom() {
     };
   }, [room, chatOpen, moderatorPanelOpen, participantsOpen]);
 
+  // ספירת הודעות לא נקראות - לוגיקה מתוקנת
+  useEffect(() => {
+    if (chatOpen) {
+      // כשפותחים צ'אט - איפוס מוחלט!
+      setUnreadMessages(0);
+      lastMessageCountRef.current = messages.length;
+      return;
+    }
+
+    // בדוק אם יש הודעות חדשות
+    if (messages.length > lastMessageCountRef.current) {
+      const newMessages = messages.slice(lastMessageCountRef.current);
+      const currentUser = username || fullName;
+      
+      // ספור רק הודעות מאחרים
+      const unreadCount = newMessages.filter(msg => msg.sender !== currentUser).length;
+      
+      if (unreadCount > 0) {
+        setUnreadMessages(prev => prev + unreadCount);
+      }
+      
+      lastMessageCountRef.current = messages.length;
+    }
+  }, [messages, chatOpen, username, fullName]);
+
+  // מעקב אחרי שיתוף מסך
+  useEffect(() => {
+    if (!room) return;
+
+    // בדוק משתתפים קיימים
+    participants.forEach(participant => {
+      participant.videoTracks.forEach(publication => {
+        if (publication.track && publication.track.name === 'screen') {
+          setScreenSharingParticipant(participant);
+        }
+      });
+
+      participant.on('trackSubscribed', (track) => {
+        if (track.kind === 'video' && track.name === 'screen') {
+          setScreenSharingParticipant(participant);
+        }
+      });
+
+      participant.on('trackUnsubscribed', (track) => {
+        if (track.kind === 'video' && track.name === 'screen') {
+          setScreenSharingParticipant(prev => {
+            if (prev?.sid === participant.sid) return null;
+            return prev;
+          });
+        }
+      });
+    });
+
+    // בדוק אם אני משתף
+    room.localParticipant.videoTracks.forEach(publication => {
+      if (publication.track && publication.track.name === 'screen') {
+        setScreenSharingParticipant(room.localParticipant);
+        setScreenSharing(true);
+      }
+    });
+
+    // עקוב אחרי משתתפים חדשים
+    room.on('participantConnected', (participant) => {
+      participant.on('trackSubscribed', (track) => {
+        if (track.kind === 'video' && track.name === 'screen') {
+          setScreenSharingParticipant(participant);
+        }
+      });
+
+      participant.on('trackUnsubscribed', (track) => {
+        if (track.kind === 'video' && track.name === 'screen') {
+          setScreenSharingParticipant(prev => {
+            if (prev?.sid === participant.sid) return null;
+            return prev;
+          });
+        }
+      });
+    });
+
+    return () => {};
+  }, [room, participants]);
+
   async function handleModeratorLogin() {
     if (!username || !password) {
       setError('נא למלא שם משתמש וסיסמא');
@@ -254,6 +341,9 @@ export default function GroupRoom() {
       const success = await joinRoom(roomName, username, 'moderator');
       if (!success) {
         setError('לא ניתן להצטרף לחדר');
+      } else {
+        setUnreadMessages(0);
+        lastMessageCountRef.current = 0; // איפוס גם ה-ref!
       }
     } catch (e) {
       console.error('שגיאה באימות מנחה:', e);
@@ -270,6 +360,9 @@ export default function GroupRoom() {
     const success = await joinRoom(roomName, fullName, 'participant');
     if (!success) {
       setError('לא ניתן להצטרף לחדר');
+    } else {
+      setUnreadMessages(0);
+      lastMessageCountRef.current = 0; // איפוס גם ה-ref!
     }
   }
 
@@ -285,12 +378,18 @@ export default function GroupRoom() {
     const success = await startScreenShareBase();
     if (success) {
       setScreenSharing(true);
+      setScreenSharingParticipant(room.localParticipant);
+      // קביעת handler כשלוחצים "הפסק שיתוף" בדפדפן
+      if (screenTrackRef.current) {
+        screenTrackRef.current.mediaStreamTrack.onended = handleStopScreenShare;
+      }
     }
   }
 
   async function handleStopScreenShare() {
     await stopScreenShareBase();
     setScreenSharing(false);
+    setScreenSharingParticipant(null);
   }
 
   function handleLeaveRoom() {
@@ -530,6 +629,26 @@ export default function GroupRoom() {
         </>
       )}
 
+      {screenSharingParticipant && (
+        <div className="screen-share-overlay">
+          <ScreenShareView participant={screenSharingParticipant} />
+          
+          <button
+            className="close-screen-share"
+            onClick={() => {
+              const isLocalSharing = screenSharingParticipant?.sid === room?.localParticipant?.sid;
+              if (isLocalSharing) {
+                handleStopScreenShare();
+              } else {
+                setScreenSharingParticipant(null);
+              }
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       <div className={`video-area ${userRole === 'moderator' ? 'with-moderator-panel' : ''}`}>
         <EmojiFloatContainer flyingEmojis={flyingEmojis} />
         
@@ -582,6 +701,7 @@ export default function GroupRoom() {
         userRole={userRole}
         moderatorPanelOpen={moderatorPanelOpen}
         setModeratorPanelOpen={setModeratorPanelOpen}
+        unreadMessages={unreadMessages}
       />
 
       {participantsOpen && (
