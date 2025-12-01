@@ -1,16 +1,85 @@
-# React + Vite
+Mentalica Group Video Room
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+תיאור הרכיב:
+רכיב שיחות וידאו קבוצתיות עד 12 משתתפים עם תמיכה במנחה, הקצאת זמן דיבור, צ'אט, אמוג'ים, שיתוף מסך וניהול מתקדם בזמן אמת על בסיס Twilio Video.
 
-Currently, two official plugins are available:
+בעל/ת אחריות:
+חדוי אלבז
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+יכולות מרכזיות:
 
-## React Compiler
+שיחות וידאו מרובות משתתפים (עד 12)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+תמיכה בתפקידי Moderator ו-Participant
 
-## Expanding the ESLint configuration
+זיהוי דובר אוטומטי Dominant Speaker Detection
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+חלוקת זמן דיבור: מנחה 10% ושאר הזמן מתחלק בין המשתתפים
+
+ספירת זמן דיבור רק בעת דיבור בפועל
+
+העברת זמן בין משתתפים ע"י המנחה
+
+סימון משתתפים: זהב = מנחה, ירוק = דובר פעיל, אדום = רגיל
+
+צ'אט חי עם מד הודעות שלא נקראו
+
+אמוג׳ים מונפשים על המסך
+
+שיתוף מסך דו-כיווני
+
+פאנל ניהול מלא למנחה
+
+תלויות בתיקיות:
+Server:
+routes/token.js – יצירת טוקן Twilio
+routes/moderator.js – אימות מנחה
+
+Client – Hooks:
+useGroupRoom.js – ניהול חדר, זמנים ודובר פעיל
+useChat.js – צ׳אט ונוטיפיקציות
+useEmoji.js – האנימציה של האמוג׳ים
+useGalleryRecording.js – הקלטת שיחה
+
+Client – Components:
+GroupParticipantVideo.jsx
+ModeratorPanel.jsx
+Controls.jsx
+ChatInput.jsx
+ScreenShareView.jsx
+EmojiFloatContainer.jsx
+
+Styles:
+styles.css – grid, מסגרות, פאנל מנחה, notification badge
+
+טכנולוגיות:
+React
+Twilio Video SDK
+JavaScript ES6
+CSS Grid / Flexbox
+emoji-picker-react
+
+תהליך התחברות:
+
+בחירת תפקיד (מנחה/משתתף)
+
+אימות מנחה אם נדרש
+
+בקשת טוקן מהשרת
+
+התחברות לטוויליו
+
+יצירת Data Track
+
+חלוקת זמן
+
+זיהוי דובר → ספירת זמן
+
+אבטחה:
+אימות מנחה בשרת בלבד
+Token עם ACL
+אין שמירת סיסמאות בקליינט
+
+
+
+פיתוח: חדוי אלבז

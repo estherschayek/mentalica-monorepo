@@ -10,9 +10,11 @@ export default function GroupParticipantVideo({
 }) {
   const containerRef = useRef();
   const videoContainerRef = useRef();
+  const audioContainerRef = useRef(); // ← תיקון בלבד!
   const [hasVideo, setHasVideo] = useState(false);
   const attachedTracksRef = useRef(new Set());
   const audioElementsRef = useRef([]);
+  const mountedRef = useRef(true); // ← תיקון בלבד!
 
   function formatTime(seconds) {
     const mins = Math.floor(seconds / 60);
@@ -20,10 +22,21 @@ export default function GroupParticipantVideo({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   }
 
+  // ← תיקון בלבד!
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!participant) return;
 
     function attachAudioTrack(track) {
+      // ← תיקון: שינוי מ-document.body ל-audioContainerRef
+      if (!audioContainerRef.current) return null;
+      
       const audioElement = track.attach();
       audioElement.setAttribute('autoplay', '');
       audioElement.setAttribute('playsinline', '');
@@ -31,7 +44,7 @@ export default function GroupParticipantVideo({
       audioElement.play().catch(err => {
         console.log('Audio autoplay נחסם:', err.name);
       });
-      document.body.appendChild(audioElement);
+      audioContainerRef.current.appendChild(audioElement); // ← תיקון!
       audioElementsRef.current.push({ track, element: audioElement });
       
       return audioElement;
@@ -41,7 +54,8 @@ export default function GroupParticipantVideo({
       if (!videoContainerRef.current) return;
 
       attachedTracksRef.current.forEach(({ track: oldTrack, element }) => {
-        if (element.parentNode) {
+        // ← תיקון: הוספת בדיקת mounted
+        if (mountedRef.current && element.parentNode) {
           oldTrack.detach(element);
         }
       });
@@ -131,7 +145,8 @@ export default function GroupParticipantVideo({
             if (handleEnabled) track.off('enabled', handleEnabled);
             if (handleDisabled) track.off('disabled', handleDisabled);
             
-            if (element.parentNode) {
+            // ← תיקון: הוספת בדיקת mounted
+            if (mountedRef.current && element && element.parentNode) {
               track.detach(element);
             }
             
@@ -159,7 +174,8 @@ export default function GroupParticipantVideo({
           if (handleEnabled) track.off('enabled', handleEnabled);
           if (handleDisabled) track.off('disabled', handleDisabled);
           
-          if (element.parentNode) {
+          // ← תיקון: הוספת בדיקת mounted
+          if (mountedRef.current && element && element.parentNode) {
             track.detach(element);
           }
         } catch (e) {
@@ -170,7 +186,8 @@ export default function GroupParticipantVideo({
       
       audioElementsRef.current.forEach(({ track, element }) => {
         try {
-          if (element.parentNode) {
+          // ← תיקון: הוספת בדיקת mounted
+          if (mountedRef.current && element && element.parentNode) {
             track.detach(element);
           }
         } catch (e) {
@@ -179,7 +196,7 @@ export default function GroupParticipantVideo({
       });
       audioElementsRef.current = [];
     };
-  }, [participant?.sid, isLocal]);
+  }, [participant?.sid, isLocal]); // ← תיקון: participant?.sid במקום participant
 
   const displayName = isLocal ? 'את/ה' : (participant?.identity || 'משתתף');
   
@@ -196,6 +213,12 @@ export default function GroupParticipantVideo({
       <div 
         ref={videoContainerRef}
         className="video-thumb"
+      />
+      
+      {/* ← תיקון בלבד: audio container */}
+      <div 
+        ref={audioContainerRef}
+        style={{ display: 'none' }}
       />
       
       {!hasVideo && (
