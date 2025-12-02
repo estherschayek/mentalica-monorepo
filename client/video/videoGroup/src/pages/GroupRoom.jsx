@@ -49,6 +49,7 @@ export default function GroupRoom() {
     isConnecting,
     error,
     userRole,
+    moderatorSid, // ← תיקון: הוספה!
     dataTrackRef,
     screenTrackRef,
     joinRoom,
@@ -658,7 +659,7 @@ export default function GroupRoom() {
         >
           {participants.map(p => {
             const isSpeaking = currentSpeaker === p.sid;
-            const isModerator = userRole === 'moderator' && p === room.localParticipant;
+            const isModerator = p.sid === moderatorSid; // ← תיקון: השוואה נכונה!
             
             return (
               <GroupParticipantVideo
