@@ -390,6 +390,14 @@ export default function GroupRoom() {
   }
 
   function handleToggleAudio() {
+    // ← חדש! משתתף יכול להפעיל רק אם הוא הדובר הנוכחי!
+    if (userRole !== 'moderator') {
+      if (currentSpeaker !== room?.localParticipant?.sid) {
+        console.log('❌ משתתפים יכולים להפעיל מיקרופון רק כשהם דוברים');
+        setError('⚠️ רק המנחה יכול להפעיל את המיקרופון שלך');
+        return;
+      }
+    }
     toggleAudioBase();
   }
 

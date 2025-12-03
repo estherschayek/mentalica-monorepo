@@ -215,8 +215,18 @@ export function useGroupRoom() {
           calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
         }, 1500);
       } else {
-        // אני משתתף - שלח בקשה למידע על מנחה
-        console.log('👤 אני משתתף - מחפש מנחה...');
+        // אני משתתף - השתק את עצמי!
+        console.log('👤 אני משתתף - משתיק את עצמי...');
+        
+        // השתק audio
+        connectedRoom.localParticipant.audioTracks.forEach(publication => {
+          if (publication.track) {
+            publication.track.disable();
+            console.log('🔇 השתקתי את המיקרופון שלי');
+          }
+        });
+        
+        // שלח בקשה למידע על מנחה
         setTimeout(() => {
           if (dataTrackRef.current) {
             dataTrackRef.current.send(JSON.stringify({
@@ -244,6 +254,28 @@ export function useGroupRoom() {
                     }
                     console.log('✅ מעדכן moderatorSid ל:', message.moderatorSid);
                     return message.moderatorSid;
+                  });
+                }
+                
+                // ← חדש! האזנה ל-enableAudio
+                if (message.type === 'enableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+                  console.log('🎤 המנחה ביקש שאפעיל מיקרופון');
+                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
+                    if (publication.track) {
+                      publication.track.enable();
+                      console.log('✅ הפעלתי מיקרופון');
+                    }
+                  });
+                }
+                
+                // ← חדש! האזנה ל-disableAudio
+                if (message.type === 'disableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+                  console.log('🔇 המנחה ביקש שאשתיק מיקרופון');
+                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
+                    if (publication.track) {
+                      publication.track.disable();
+                      console.log('✅ השתקתי מיקרופון');
+                    }
                   });
                 }
                 
@@ -283,6 +315,28 @@ export function useGroupRoom() {
                     }
                     console.log('✅ מעדכן moderatorSid ל:', message.moderatorSid);
                     return message.moderatorSid;
+                  });
+                }
+                
+                // ← חדש! האזנה ל-enableAudio
+                if (message.type === 'enableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+                  console.log('🎤 המנחה ביקש שאפעיל מיקרופון');
+                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
+                    if (publication.track) {
+                      publication.track.enable();
+                      console.log('✅ הפעלתי מיקרופון');
+                    }
+                  });
+                }
+                
+                // ← חדש! האזנה ל-disableAudio
+                if (message.type === 'disableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+                  console.log('🔇 המנחה ביקש שאשתיק מיקרופון');
+                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
+                    if (publication.track) {
+                      publication.track.disable();
+                      console.log('✅ השתקתי מיקרופון');
+                    }
                   });
                 }
                 
@@ -371,6 +425,28 @@ export function useGroupRoom() {
                   });
                 }
                 
+                // ← חדש! האזנה ל-enableAudio
+                if (message.type === 'enableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+                  console.log('🎤 המנחה ביקש שאפעיל מיקרופון');
+                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
+                    if (publication.track) {
+                      publication.track.enable();
+                      console.log('✅ הפעלתי מיקרופון');
+                    }
+                  });
+                }
+                
+                // ← חדש! האזנה ל-disableAudio
+                if (message.type === 'disableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+                  console.log('🔇 המנחה ביקש שאשתיק מיקרופון');
+                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
+                    if (publication.track) {
+                      publication.track.disable();
+                      console.log('✅ השתקתי מיקרופון');
+                    }
+                  });
+                }
+                
                 if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
                   console.log('📡 משתתף חדש שואל מי המנחה - משיב...');
                   setTimeout(() => {
@@ -453,10 +529,18 @@ export function useGroupRoom() {
     setCurrentSpeaker(participantSid);
     
     if (dataTrackRef.current) {
+      // שידור speakerChange
       dataTrackRef.current.send(JSON.stringify({
         type: 'speakerChange',
         speakerSid: participantSid
       }));
+      
+      // ← חדש! שידור enableAudio
+      dataTrackRef.current.send(JSON.stringify({
+        type: 'enableAudio',
+        participantSid: participantSid
+      }));
+      console.log('📢 שלחתי enableAudio ל:', participantSid);
     }
 
     timersRef.current[participantSid] = setInterval(() => {
@@ -477,13 +561,25 @@ export function useGroupRoom() {
       clearInterval(timersRef.current[currentSpeaker]);
       delete timersRef.current[currentSpeaker];
     }
+    
+    const previousSpeaker = currentSpeaker;
     setCurrentSpeaker(null);
 
     if (dataTrackRef.current) {
+      // שידור speakerChange
       dataTrackRef.current.send(JSON.stringify({
         type: 'speakerChange',
         speakerSid: null
       }));
+      
+      // ← חדש! שידור disableAudio
+      if (previousSpeaker) {
+        dataTrackRef.current.send(JSON.stringify({
+          type: 'disableAudio',
+          participantSid: previousSpeaker
+        }));
+        console.log('📢 שלחתי disableAudio ל:', previousSpeaker);
+      }
     }
   }
 
