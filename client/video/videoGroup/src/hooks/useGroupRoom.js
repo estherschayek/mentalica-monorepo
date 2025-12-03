@@ -10,7 +10,7 @@ export function useGroupRoom() {
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState('');
   const [userRole, setUserRole] = useState('participant');
-  const [moderatorSid, setModeratorSid] = useState(null); // ← תיקון: הוספה!
+  const [moderatorSid, setModeratorSid] = useState(null);
   
   const dataTrackRef = useRef(null);
   const timersRef = useRef({});
@@ -20,14 +20,16 @@ export function useGroupRoom() {
   const TOTAL_TIME = 3600; // 60 דקות
   const MODERATOR_PERCENTAGE = 0.1;
 
-  // ← תיקון חדש! חישוב זמנים מחדש כש-moderatorSid משתנה
-  useEffect(() => {
-    if (!room || !moderatorSid) return;
+  // ← פונקציה חדשה: חישוב וזריעת זמנים (רק למנחה!)
+  const calculateAndBroadcastTimeAllocations = useCallback((currentRoom, currentModeratorSid) => {
+    if (!currentRoom || !currentModeratorSid) return;
 
-    const allParticipants = [room.localParticipant, ...Array.from(room.participants.values())];
+    const allParticipants = [currentRoom.localParticipant, ...Array.from(currentRoom.participants.values())];
     
-    // ← תיקון: ספור רק משתתפים (ללא מנחה!)
-    const participantsOnly = allParticipants.filter(p => p.sid !== moderatorSid);
+    console.log('🧮 המנחה מחשב זמנים עבור:', allParticipants.map(p => p.identity));
+    
+    // ספור רק משתתפים (ללא מנחה!)
+    const participantsOnly = allParticipants.filter(p => p.sid !== currentModeratorSid);
     const participantCount = participantsOnly.length;
     
     const moderatorTime = Math.floor(TOTAL_TIME * MODERATOR_PERCENTAGE); // 360 שניות = 6 דקות
@@ -35,9 +37,10 @@ export function useGroupRoom() {
       ? Math.floor((TOTAL_TIME * (1 - MODERATOR_PERCENTAGE)) / participantCount) 
       : TOTAL_TIME;
 
-    console.log(`🔄 חישוב מחדש:
+    console.log(`📊 חישוב זמנים:
       - סה"כ אנשים: ${allParticipants.length}
-      - מנחה SID: ${moderatorSid}
+      - מנחה SID: ${currentModeratorSid}
+      - משתתפים בלבד: ${participantsOnly.map(p => p.identity).join(', ')}
       - מספר משתתפים (ללא מנחה): ${participantCount}
       - זמן למנחה: ${moderatorTime}s = ${(moderatorTime/60).toFixed(1)} דקות
       - זמן למשתתף: ${participantTime}s = ${(participantTime/60).toFixed(1)} דקות
@@ -45,16 +48,27 @@ export function useGroupRoom() {
 
     const allocations = {};
     allParticipants.forEach(p => {
-      if (p.sid === moderatorSid) {
+      if (p.sid === currentModeratorSid) {
         allocations[p.sid] = moderatorTime; // מנחה 10%
+        console.log(`  ✅ ${p.identity} (מנחה) = ${moderatorTime}s`);
       } else {
         allocations[p.sid] = participantTime; // משתתפים 90%
+        console.log(`  ✅ ${p.identity} (משתתף) = ${participantTime}s`);
       }
     });
     
+    // עדכון מקומי
     setTimeAllocations(allocations);
-    console.log('✅ זמנים עודכנו:', allocations);
-  }, [moderatorSid, room, participants.length]);
+    
+    // שידור לכולם!
+    if (dataTrackRef.current) {
+      console.log('📡 משדר timeAllocations לכל החדר:', allocations);
+      dataTrackRef.current.send(JSON.stringify({
+        type: 'timeAllocations',
+        allocations: allocations
+      }));
+    }
+  }, [TOTAL_TIME, MODERATOR_PERCENTAGE]);
 
   const updateParticipants = useCallback((room) => {
     if (!room) return;
@@ -160,7 +174,7 @@ export function useGroupRoom() {
       const connectedRoom = await Video.connect(data.token, {
         name: roomName,
         tracks: validTracks,
-        dominantSpeaker: false, // ← כולם יכולים לדבר!
+        dominantSpeaker: false,
         preferredVideoCodecs: ['VP8', 'H264'],
         maxAudioBitrate: 16000
       });
@@ -170,15 +184,16 @@ export function useGroupRoom() {
       setRoom(connectedRoom);
       updateParticipants(connectedRoom);
 
-      // ← תיקון: חישוב זמנים נכון!
-      const allParticipants = [connectedRoom.localParticipant, ...Array.from(connectedRoom.participants.values())];
-      
       let currentModeratorSid = null;
+      
+      // אם אני מנחה
       if (role === 'moderator') {
         currentModeratorSid = connectedRoom.localParticipant.sid;
         setModeratorSid(currentModeratorSid);
         
-        // ← תיקון: שידור עם retry כל 500ms למשך 5 שניות
+        console.log('⭐ אני המנחה! SID:', currentModeratorSid);
+        
+        // שידור moderatorInfo
         let broadcastCount = 0;
         const maxBroadcasts = 10;
         
@@ -194,54 +209,14 @@ export function useGroupRoom() {
             clearInterval(broadcastInterval);
           }
         }, 500);
-      }
-      
-      // ספור משתתפים (ללא מנחה!)
-      const participantsOnly = currentModeratorSid 
-        ? allParticipants.filter(p => p.sid !== currentModeratorSid)
-        : allParticipants;
-      const participantCount = participantsOnly.length;
-      
-      const moderatorTime = Math.floor(TOTAL_TIME * MODERATOR_PERCENTAGE); // 360 שניות
-      const participantTime = participantCount > 0 
-        ? Math.floor((TOTAL_TIME * (1 - MODERATOR_PERCENTAGE)) / participantCount) 
-        : TOTAL_TIME;
-
-      console.log(`📊 חישוב זמנים:
-        - סה"כ זמן: ${TOTAL_TIME} שניות (${TOTAL_TIME/60} דקות)
-        - מנחה: ${currentModeratorSid ? 'כן' : 'לא'}
-        - סה"כ אנשים: ${allParticipants.length}
-        - מספר משתתפים (ללא מנחה): ${participantCount}
-        - זמן למנחה: ${moderatorTime} שניות (${(moderatorTime/60).toFixed(1)} דקות)
-        - זמן למשתתף: ${participantTime} שניות (${(participantTime/60).toFixed(1)} דקות)
-      `);
-
-      // ← תיקון: רק אם אני המנחה, קבע זמנים עכשיו
-      // אחרת, ה-useEffect יעדכן אותם כשיתקבל moderatorSid
-      const allocations = {};
-      if (currentModeratorSid) {
-        // אני המנחה - קבע זמנים מיד
-        allParticipants.forEach(p => {
-          if (p.sid === currentModeratorSid) {
-            allocations[p.sid] = moderatorTime;
-          } else {
-            allocations[p.sid] = participantTime;
-          }
-        });
+        
+        // המתן קצת ואז חשב וזרע זמנים
+        setTimeout(() => {
+          calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
+        }, 1500);
       } else {
-        // אני משתתף - תן זמן זמני לכולם עד שיתקבל moderatorSid
-        allParticipants.forEach(p => {
-          allocations[p.sid] = participantTime; // זמני
-        });
-      }
-      
-      setTimeAllocations(allocations);
-      console.log('⏰ הקצבת זמנים:', allocations);
-
-      // ← תיקון: בדיקה מיידית - האם יש מנחה בחדר?
-      if (!currentModeratorSid) {
-        console.log('🔍 בודק אם יש מנחה בין המשתתפים הקיימים...');
-        // בקש מכל המשתתפים הקיימים לשדר את ה-moderatorInfo שלהם
+        // אני משתתף - שלח בקשה למידע על מנחה
+        console.log('👤 אני משתתף - מחפש מנחה...');
         setTimeout(() => {
           if (dataTrackRef.current) {
             dataTrackRef.current.send(JSON.stringify({
@@ -252,18 +227,26 @@ export function useGroupRoom() {
         }, 1000);
       }
 
-      // ← תיקון: האזנה ל-moderatorInfo!
+      // האזנה ל-data messages
       connectedRoom.participants.forEach(participant => {
         participant.dataTracks.forEach(publication => {
           if (publication.track) {
             publication.track.on('message', data => {
               try {
                 const message = JSON.parse(data);
+                
                 if (message.type === 'moderatorInfo') {
                   console.log('📢 קיבלתי מידע על מנחה:', message.moderatorSid);
-                  setModeratorSid(message.moderatorSid);
+                  setModeratorSid(prevSid => {
+                    if (prevSid === message.moderatorSid) {
+                      console.log('⏭️ moderatorSid זהה, מדלג על עדכון');
+                      return prevSid;
+                    }
+                    console.log('✅ מעדכן moderatorSid ל:', message.moderatorSid);
+                    return message.moderatorSid;
+                  });
                 }
-                // ← חדש! אם מישהו שואל מי המנחה ואני המנחה - עונה
+                
                 if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
                   console.log('📡 קיבלתי בקשה למידע על מנחה - משיב...');
                   setTimeout(() => {
@@ -272,6 +255,9 @@ export function useGroupRoom() {
                         type: 'moderatorInfo',
                         moderatorSid: currentModeratorSid
                       }));
+                      
+                      // גם שלח את ה-timeAllocations!
+                      calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
                     }
                   }, 200);
                 }
@@ -287,11 +273,19 @@ export function useGroupRoom() {
             track.on('message', data => {
               try {
                 const message = JSON.parse(data);
+                
                 if (message.type === 'moderatorInfo') {
                   console.log('📢 קיבלתי מידע על מנחה:', message.moderatorSid);
-                  setModeratorSid(message.moderatorSid);
+                  setModeratorSid(prevSid => {
+                    if (prevSid === message.moderatorSid) {
+                      console.log('⏭️ moderatorSid זהה, מדלג על עדכון');
+                      return prevSid;
+                    }
+                    console.log('✅ מעדכן moderatorSid ל:', message.moderatorSid);
+                    return message.moderatorSid;
+                  });
                 }
-                // ← חדש! אם מישהו שואל מי המנחה ואני המנחה - עונה
+                
                 if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
                   console.log('📡 קיבלתי בקשה למידע על מנחה - משיב...');
                   setTimeout(() => {
@@ -300,6 +294,9 @@ export function useGroupRoom() {
                         type: 'moderatorInfo',
                         moderatorSid: currentModeratorSid
                       }));
+                      
+                      // גם שלח את ה-timeAllocations!
+                      calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
                     }
                   }, 200);
                 }
@@ -316,16 +313,31 @@ export function useGroupRoom() {
         console.log('🆕 משתתף התחבר:', p.identity);
         updateParticipants(connectedRoom);
         
-        // אם אני מנחה - שדר שוב מיד!
+        // אם אני מנחה - שדר moderatorInfo + timeAllocations
         if (currentModeratorSid && dataTrackRef.current) {
-          console.log('📢 משדר moderatorInfo למשתתף חדש:', p.identity);
-          // שידור מיידי
+          console.log('📢 משתתף חדש הצטרף - משדר moderatorInfo + timeAllocations');
+          
+          // שידור moderatorInfo מיידי
           dataTrackRef.current.send(JSON.stringify({
             type: 'moderatorInfo',
             moderatorSid: currentModeratorSid
           }));
           
-          // שידורים נוספים כל 500ms למשך 3 שניות
+          // שידור timeAllocations מרובה עם delay!
+          let timeAllocationsSent = 0;
+          const sendTimeAllocations = () => {
+            if (timeAllocationsSent < 8) {
+              console.log(`📡 שולח timeAllocations (ניסיון ${timeAllocationsSent + 1}/8)`);
+              calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
+              timeAllocationsSent++;
+              setTimeout(sendTimeAllocations, 500);
+            }
+          };
+          
+          // התחל לשלוח אחרי 500ms
+          setTimeout(sendTimeAllocations, 500);
+          
+          // שידורים נוספים של moderatorInfo
           let retryCount = 0;
           const retryInterval = setInterval(() => {
             if (retryCount < 6 && dataTrackRef.current) {
@@ -346,11 +358,19 @@ export function useGroupRoom() {
             track.on('message', data => {
               try {
                 const message = JSON.parse(data);
+                
                 if (message.type === 'moderatorInfo') {
                   console.log('📢 קיבלתי מידע על מנחה:', message.moderatorSid);
-                  setModeratorSid(message.moderatorSid);
+                  setModeratorSid(prevSid => {
+                    if (prevSid === message.moderatorSid) {
+                      console.log('⏭️ moderatorSid זהה, מדלג על עדכון');
+                      return prevSid;
+                    }
+                    console.log('✅ מעדכן moderatorSid ל:', message.moderatorSid);
+                    return message.moderatorSid;
+                  });
                 }
-                // ← חדש! המנחה מגיב לבקשת מידע
+                
                 if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
                   console.log('📡 משתתף חדש שואל מי המנחה - משיב...');
                   setTimeout(() => {
@@ -359,6 +379,9 @@ export function useGroupRoom() {
                         type: 'moderatorInfo',
                         moderatorSid: currentModeratorSid
                       }));
+                      
+                      // גם שלח את ה-timeAllocations!
+                      calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
                     }
                   }, 200);
                 }
@@ -385,6 +408,14 @@ export function useGroupRoom() {
         }
         
         updateParticipants(connectedRoom);
+        
+        // אם אני מנחה - חשב מחדש וזרע זמנים!
+        if (currentModeratorSid && dataTrackRef.current) {
+          console.log('🔄 משתתף התנתק - מחשב זמנים מחדש');
+          setTimeout(() => {
+            calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
+          }, 500);
+        }
       });
 
       connectedRoom.on('disconnected', (room, error) => {
@@ -581,7 +612,7 @@ export function useGroupRoom() {
     isConnecting,
     error,
     userRole,
-    moderatorSid, // ← תיקון: הוספה!
+    moderatorSid,
     dataTrackRef,
     screenTrackRef,
     joinRoom,

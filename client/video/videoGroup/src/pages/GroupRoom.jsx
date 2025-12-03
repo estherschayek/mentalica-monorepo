@@ -14,7 +14,6 @@ import EmojiPicker from 'emoji-picker-react';
 import RecordingIndicator from '../../../commonVideo/components/RecordingIndicator';
 import ScreenShareView from '../../../commonVideo/components/ScreenShareView';
 
-
 export default function GroupRoom() {
   const [roomName, setRoomName] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -49,7 +48,7 @@ export default function GroupRoom() {
     isConnecting,
     error,
     userRole,
-    moderatorSid, // ← תיקון: הוספה!
+    moderatorSid,
     dataTrackRef,
     screenTrackRef,
     joinRoom,
@@ -78,19 +77,26 @@ export default function GroupRoom() {
     formatTime
   } = useGalleryRecording();
 
+  // ← הוספת console.log מפורט!
+  useEffect(() => {
+    console.log('👁️ GroupRoom: timeAllocations עודכן!', timeAllocations);
+  }, [timeAllocations]);
+
+  // קליטת הודעות DataTrack – כולל timeAllocations
   useEffect(() => {
     if (!room || !dataTrackRef.current) return;
 
     function handleDataMessage(data) {
       try {
         const msg = JSON.parse(data);
-        
+        console.log('📥 GroupRoom קיבל data message:', msg.type, msg);
+
         if (msg.type === 'speakerChange') {
           if (userRole !== 'moderator') {
             setCurrentSpeaker(msg.speakerSid);
           }
         }
-        
+
         if (msg.type === 'timeTransfer') {
           if (userRole !== 'moderator') {
             setTimeAllocations(prev => ({
@@ -100,6 +106,13 @@ export default function GroupRoom() {
             }));
           }
         }
+
+        // 🆕 סנכרון מלא של הקצאת זמנים מהמנחה לכל החדר
+        if (msg.type === 'timeAllocations') {
+          console.log('✅ GroupRoom מקבל timeAllocations:', msg.allocations);
+          setTimeAllocations(msg.allocations || {});
+          console.log('✅ setTimeAllocations נקרא!');
+        }
       } catch (e) {
         console.error('Error parsing data message:', e);
       }
@@ -107,20 +120,25 @@ export default function GroupRoom() {
 
     function handleTrackSubscribed(track) {
       if (track.kind === 'data') {
+        console.log('📡 GroupRoom: data track subscribed');
         track.on('message', handleDataMessage);
       }
     }
 
+    console.log('🎧 GroupRoom: מתחיל האזנה למשתתפים קיימים:', room.participants.size);
     room.participants.forEach(p => {
+      console.log('  👤 מאזין ל:', p.identity);
       p.on('trackSubscribed', handleTrackSubscribed);
       p.dataTracks.forEach(pub => {
         if (pub.track) {
+          console.log('    📡 מוסיף מאזין ל-data track קיים');
           pub.track.on('message', handleDataMessage);
         }
       });
     });
 
     room.on('participantConnected', (participant) => {
+      console.log('🆕 GroupRoom: משתתף חדש התחבר:', participant.identity);
       participant.on('trackSubscribed', handleTrackSubscribed);
     });
 
@@ -134,21 +152,22 @@ export default function GroupRoom() {
         });
       });
     };
-  }, [room, userRole, setCurrentSpeaker, setTimeAllocations]);
+  }, [room, userRole, setCurrentSpeaker, setTimeAllocations, dataTrackRef]);
 
+  // עדכון סטטוס אודיו/וידאו לפי ה-Tracks המקומיים
   useEffect(() => {
     if (!room) return;
 
     function setupLocalTrackListeners() {
-      let videoEnabled = true;
-      let audioEnabled = true;
+      let videoOn = true;
+      let audioOn = true;
 
       room.localParticipant.videoTracks.forEach(publication => {
         const track = publication.track;
         if (track && track.name !== 'screen') {
           track.on('enabled', () => setVideoEnabled(true));
           track.on('disabled', () => setVideoEnabled(false));
-          videoEnabled = track.isEnabled;
+          videoOn = track.isEnabled;
         }
       });
 
@@ -157,12 +176,12 @@ export default function GroupRoom() {
         if (track) {
           track.on('enabled', () => setAudioEnabled(true));
           track.on('disabled', () => setAudioEnabled(false));
-          audioEnabled = track.isEnabled;
+          audioOn = track.isEnabled;
         }
       });
 
-      setVideoEnabled(videoEnabled);
-      setAudioEnabled(audioEnabled);
+      setVideoEnabled(videoOn);
+      setAudioEnabled(audioOn);
     }
 
     setupLocalTrackListeners();
@@ -195,7 +214,7 @@ export default function GroupRoom() {
     function showControls() {
       setControlsVisible(true);
       setUserActivity(Date.now());
-      
+
       clearTimeout(hideTimer);
       if (!chatOpen && !moderatorPanelOpen && !participantsOpen) {
         hideTimer = setTimeout(() => {
@@ -209,11 +228,11 @@ export default function GroupRoom() {
       const isInChatInput = e.target.closest('.chat-input');
       const isInModeratorPanel = e.target.closest('.moderator-panel');
       const isInParticipants = e.target.closest('.participants-sidebar');
-      
+
       if (isInChat || isInChatInput || isInModeratorPanel || isInParticipants) {
         return;
       }
-      
+
       showControls();
     }
 
@@ -237,27 +256,24 @@ export default function GroupRoom() {
     };
   }, [room, chatOpen, moderatorPanelOpen, participantsOpen]);
 
-  // ספירת הודעות לא נקראות - לוגיקה מתוקנת
+  // ספירת הודעות לא נקראות
   useEffect(() => {
     if (chatOpen) {
-      // כשפותחים צ'אט - איפוס מוחלט!
       setUnreadMessages(0);
       lastMessageCountRef.current = messages.length;
       return;
     }
 
-    // בדוק אם יש הודעות חדשות
     if (messages.length > lastMessageCountRef.current) {
       const newMessages = messages.slice(lastMessageCountRef.current);
       const currentUser = username || fullName;
-      
-      // ספור רק הודעות מאחרים
+
       const unreadCount = newMessages.filter(msg => msg.sender !== currentUser).length;
-      
+
       if (unreadCount > 0) {
         setUnreadMessages(prev => prev + unreadCount);
       }
-      
+
       lastMessageCountRef.current = messages.length;
     }
   }, [messages, chatOpen, username, fullName]);
@@ -266,7 +282,6 @@ export default function GroupRoom() {
   useEffect(() => {
     if (!room) return;
 
-    // בדוק משתתפים קיימים
     participants.forEach(participant => {
       participant.videoTracks.forEach(publication => {
         if (publication.track && publication.track.name === 'screen') {
@@ -290,7 +305,6 @@ export default function GroupRoom() {
       });
     });
 
-    // בדוק אם אני משתף
     room.localParticipant.videoTracks.forEach(publication => {
       if (publication.track && publication.track.name === 'screen') {
         setScreenSharingParticipant(room.localParticipant);
@@ -298,7 +312,6 @@ export default function GroupRoom() {
       }
     });
 
-    // עקוב אחרי משתתפים חדשים
     room.on('participantConnected', (participant) => {
       participant.on('trackSubscribed', (track) => {
         if (track.kind === 'video' && track.name === 'screen') {
@@ -331,20 +344,20 @@ export default function GroupRoom() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password, roomName })
       });
-      
+
       const data = await res.json();
-      
+
       if (!data.authorized) {
         setError('❌ מנחה לא מורשה');
         return;
       }
-      
+
       const success = await joinRoom(roomName, username, 'moderator');
       if (!success) {
         setError('לא ניתן להצטרף לחדר');
       } else {
         setUnreadMessages(0);
-        lastMessageCountRef.current = 0; // איפוס גם ה-ref!
+        lastMessageCountRef.current = 0;
       }
     } catch (e) {
       console.error('שגיאה באימות מנחה:', e);
@@ -363,7 +376,7 @@ export default function GroupRoom() {
       setError('לא ניתן להצטרף לחדר');
     } else {
       setUnreadMessages(0);
-      lastMessageCountRef.current = 0; // איפוס גם ה-ref!
+      lastMessageCountRef.current = 0;
     }
   }
 
@@ -380,7 +393,7 @@ export default function GroupRoom() {
     if (success) {
       setScreenSharing(true);
       setScreenSharingParticipant(room.localParticipant);
-      // קביעת handler כשלוחצים "הפסק שיתוף" בדפדפן
+
       if (screenTrackRef.current) {
         screenTrackRef.current.mediaStreamTrack.onended = handleStopScreenShare;
       }
@@ -421,14 +434,15 @@ export default function GroupRoom() {
     setShowEmojiPicker(false);
   }
 
-  // Drag and drop handlers for moderator panel
   function handlePanelMouseDown(e) {
-    if (e.target.closest('.speaker-control-btn') || 
-        e.target.closest('.time-transfer-select') || 
-        e.target.closest('.time-transfer-btn')) {
-      return; // Don't drag if clicking on interactive elements
+    if (
+      e.target.closest('.speaker-control-btn') ||
+      e.target.closest('.time-transfer-select') ||
+      e.target.closest('.time-transfer-btn')
+    ) {
+      return;
     }
-    
+
     setIsDragging(true);
     setDragOffset({
       x: e.clientX - panelPosition.x,
@@ -470,23 +484,23 @@ export default function GroupRoom() {
     return (
       <div className="room-container">
         {error && (
-          <ErrorMessage 
-            text={error} 
+          <ErrorMessage
+            text={error}
             onClose={() => setError('')}
             type={error.includes('⚠️') ? 'warning' : 'error'}
             autoClose={true}
             duration={5000}
           />
         )}
-        
+
         {isConnecting && <LoadingSpinner text="מתחבר לחדר קבוצתי..." />}
-        
+
         <div className="join-screen">
           <h2>🎥 הצטרפות לחדר קבוצתי</h2>
-          
-          <input 
+
+          <input
             type="text"
-            value={roomName} 
+            value={roomName}
             onChange={e => setRoomName(e.target.value)}
             placeholder="שם החדר"
             disabled={isConnecting}
@@ -495,14 +509,14 @@ export default function GroupRoom() {
 
           {!userType && (
             <div className="user-type-buttons">
-              <button 
+              <button
                 onClick={() => setUserType('moderator')}
                 disabled={isConnecting || !roomName.trim()}
                 className="user-type-btn"
               >
                 👨‍🏫 מנחה
               </button>
-              <button 
+              <button
                 onClick={() => setUserType('participant')}
                 disabled={isConnecting || !roomName.trim()}
                 className="user-type-btn"
@@ -514,31 +528,31 @@ export default function GroupRoom() {
 
           {userType === 'moderator' && (
             <div className="login-form-container">
-              <input 
+              <input
                 type="text"
-                value={username} 
+                value={username}
                 onChange={e => setUsername(e.target.value)}
                 placeholder="שם משתמש"
                 disabled={isConnecting}
                 autoComplete="username"
               />
-              <input 
+              <input
                 type="password"
-                value={password} 
+                value={password}
                 onChange={e => setPassword(e.target.value)}
                 placeholder="סיסמא"
                 disabled={isConnecting}
                 autoComplete="current-password"
                 onKeyDown={e => e.key === 'Enter' && !isConnecting && handleModeratorLogin()}
               />
-              <button 
+              <button
                 onClick={handleModeratorLogin}
                 disabled={isConnecting || !username.trim() || !password}
                 className="submit-btn"
               >
                 {isConnecting ? 'מתחבר...' : 'התחבר כמנחה'}
               </button>
-              <button 
+              <button
                 onClick={handleBackToSelection}
                 className="back-btn"
               >
@@ -549,23 +563,23 @@ export default function GroupRoom() {
 
           {userType === 'participant' && (
             <div className="login-form-container">
-              <input 
+              <input
                 type="text"
-                value={fullName} 
+                value={fullName}
                 onChange={e => setFullName(e.target.value)}
                 placeholder="שם מלא"
                 disabled={isConnecting}
                 autoComplete="name"
                 onKeyDown={e => e.key === 'Enter' && !isConnecting && handleParticipantJoin()}
               />
-              <button 
+              <button
                 onClick={handleParticipantJoin}
                 disabled={isConnecting || !fullName.trim()}
                 className="submit-btn"
               >
                 {isConnecting ? 'מתחבר...' : 'הצטרף כמשתתף'}
               </button>
-              <button 
+              <button
                 onClick={handleBackToSelection}
                 className="back-btn"
               >
@@ -581,8 +595,8 @@ export default function GroupRoom() {
   return (
     <div className={`room-container ${chatOpen ? 'chat-open' : ''} ${controlsVisible ? 'controls-visible' : ''}`}>
       {error && (
-        <ErrorMessage 
-          text={error} 
+        <ErrorMessage
+          text={error}
           onClose={() => setError('')}
           type={error.includes('⚠️') ? 'warning' : 'error'}
           autoClose={true}
@@ -591,9 +605,9 @@ export default function GroupRoom() {
       )}
 
       {isConnecting && <LoadingSpinner text="מתחבר לחדר קבוצתי..." />}
-      
+
       {isRecording && (
-        <RecordingIndicator 
+        <RecordingIndicator
           recordingTime={recordingTime}
           formatTime={formatTime}
         />
@@ -601,15 +615,14 @@ export default function GroupRoom() {
 
       {userRole === 'moderator' && (
         <>
-          {/* כפתור Toggle למובייל בלבד */}
-          <button 
+          <button
             className="moderator-toggle-mobile"
             onClick={() => setModeratorPanelOpen(!moderatorPanelOpen)}
           >
             {moderatorPanelOpen ? '🔽 סגור ניהול' : '⭐ פתח ניהול'}
           </button>
-          
-          <div 
+
+          <div
             className={`moderator-panel ${!moderatorPanelOpen ? 'hidden' : ''}`}
             style={{
               left: `${panelPosition.x}px`,
@@ -633,7 +646,7 @@ export default function GroupRoom() {
       {screenSharingParticipant && (
         <div className="screen-share-overlay">
           <ScreenShareView participant={screenSharingParticipant} />
-          
+
           <button
             className="close-screen-share"
             onClick={() => {
@@ -652,15 +665,15 @@ export default function GroupRoom() {
 
       <div className={`video-area ${userRole === 'moderator' ? 'with-moderator-panel' : ''}`}>
         <EmojiFloatContainer flyingEmojis={flyingEmojis} />
-        
-        <div 
+
+        <div
           className="participants-grid"
           data-participants={participants.length}
         >
           {participants.map(p => {
             const isSpeaking = currentSpeaker === p.sid;
-            const isModerator = p.sid === moderatorSid; // ← תיקון: השוואה נכונה!
-            
+            const isModerator = p.sid === moderatorSid;
+
             return (
               <GroupParticipantVideo
                 key={p.sid}
@@ -712,8 +725,8 @@ export default function GroupRoom() {
           </div>
           <ul className="speakers-list">
             {participants.map(p => (
-              <li 
-                key={p.sid} 
+              <li
+                key={p.sid}
                 className={`speaker-item ${currentSpeaker === p.sid ? 'speaking' : ''}`}
               >
                 <div className="speaker-info">
@@ -734,7 +747,7 @@ export default function GroupRoom() {
             <h3>צ'אט החדר</h3>
             <span>{messages.length} הודעות</span>
           </div>
-          
+
           <div className="messages-list">
             {messages.length === 0 ? (
               <div className="no-messages">
@@ -742,7 +755,7 @@ export default function GroupRoom() {
               </div>
             ) : (
               messages.map((msg, idx) => (
-                <div 
+                <div
                   key={idx}
                   className={`message ${msg.isPrivate ? 'private' : ''}`}
                 >
@@ -771,9 +784,9 @@ export default function GroupRoom() {
               ))
             )}
           </div>
-          
-          <ChatInput 
-            sendMessage={sendMessage} 
+
+          <ChatInput
+            sendMessage={sendMessage}
             disabled={!room}
             participants={participants}
             myIdentity={username || fullName}
