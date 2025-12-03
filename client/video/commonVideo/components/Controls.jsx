@@ -8,6 +8,8 @@ export default function Controls({
   toggleVideo,
   toggleAudio,
   startScreenShare,
+   toggleRaiseHand, // ← חדש!
+  isHandRaised, // ← חדש!
   stopScreenShare,
   leaveRoom,
   videoEnabled,
@@ -183,7 +185,14 @@ export default function Controls({
           </span>
           <span className="control-label">מצלמה</span>
         </button>
-
+<button
+  onClick={toggleRaiseHand}
+  className={`control-btn ${isHandRaised ? 'hand-raised' : ''}`}
+  title={isHandRaised ? 'הורד יד' : 'הצבע'}
+  disabled={!toggleRaiseHand}
+>
+  🙋
+</button>
         {/* כפתור שיתוף מסך */}
         <button 
           className={`control-btn ${screenSharing ? 'active' : ''}`}

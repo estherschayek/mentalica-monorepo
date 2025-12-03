@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
-import Video, { LocalDataTrack, LocalVideoTrack } from 'twilio-video';
+import { useState, useRef, useCallback } from 'react';
+import Video, { LocalDataTrack } from 'twilio-video';
 
 export function useGroupRoom() {
   const [room, setRoom] = useState(null);
@@ -11,58 +11,39 @@ export function useGroupRoom() {
   const [error, setError] = useState('');
   const [userRole, setUserRole] = useState('participant');
   const [moderatorSid, setModeratorSid] = useState(null);
+  const [raisedHands, setRaisedHands] = useState({});
   
   const dataTrackRef = useRef(null);
   const timersRef = useRef({});
   const screenTrackRef = useRef(null);
   const participantsMapRef = useRef(new Map());
 
-  const TOTAL_TIME = 3600; // 60 דקות
+  const TOTAL_TIME = 3600;
   const MODERATOR_PERCENTAGE = 0.1;
 
-  // ← פונקציה חדשה: חישוב וזריעת זמנים (רק למנחה!)
+  // חישוב וזריעת זמנים
   const calculateAndBroadcastTimeAllocations = useCallback((currentRoom, currentModeratorSid) => {
     if (!currentRoom || !currentModeratorSid) return;
 
     const allParticipants = [currentRoom.localParticipant, ...Array.from(currentRoom.participants.values())];
-    
-    console.log('🧮 המנחה מחשב זמנים עבור:', allParticipants.map(p => p.identity));
-    
-    // ספור רק משתתפים (ללא מנחה!)
     const participantsOnly = allParticipants.filter(p => p.sid !== currentModeratorSid);
     const participantCount = participantsOnly.length;
     
-    const moderatorTime = Math.floor(TOTAL_TIME * MODERATOR_PERCENTAGE); // 360 שניות = 6 דקות
+    const moderatorTime = Math.floor(TOTAL_TIME * MODERATOR_PERCENTAGE);
     const participantTime = participantCount > 0 
       ? Math.floor((TOTAL_TIME * (1 - MODERATOR_PERCENTAGE)) / participantCount) 
       : TOTAL_TIME;
 
-    console.log(`📊 חישוב זמנים:
-      - סה"כ אנשים: ${allParticipants.length}
-      - מנחה SID: ${currentModeratorSid}
-      - משתתפים בלבד: ${participantsOnly.map(p => p.identity).join(', ')}
-      - מספר משתתפים (ללא מנחה): ${participantCount}
-      - זמן למנחה: ${moderatorTime}s = ${(moderatorTime/60).toFixed(1)} דקות
-      - זמן למשתתף: ${participantTime}s = ${(participantTime/60).toFixed(1)} דקות
-    `);
+    console.log(`📊 חישוב זמנים: מנחה=${moderatorTime}s, משתתפים=${participantTime}s`);
 
     const allocations = {};
     allParticipants.forEach(p => {
-      if (p.sid === currentModeratorSid) {
-        allocations[p.sid] = moderatorTime; // מנחה 10%
-        console.log(`  ✅ ${p.identity} (מנחה) = ${moderatorTime}s`);
-      } else {
-        allocations[p.sid] = participantTime; // משתתפים 90%
-        console.log(`  ✅ ${p.identity} (משתתף) = ${participantTime}s`);
-      }
+      allocations[p.sid] = (p.sid === currentModeratorSid) ? moderatorTime : participantTime;
     });
     
-    // עדכון מקומי
     setTimeAllocations(allocations);
     
-    // שידור לכולם!
     if (dataTrackRef.current) {
-      console.log('📡 משדר timeAllocations לכל החדר:', allocations);
       dataTrackRef.current.send(JSON.stringify({
         type: 'timeAllocations',
         allocations: allocations
@@ -70,6 +51,7 @@ export function useGroupRoom() {
     }
   }, [TOTAL_TIME, MODERATOR_PERCENTAGE]);
 
+  // עדכון רשימת משתתפים
   const updateParticipants = useCallback((room) => {
     if (!room) return;
 
@@ -86,26 +68,85 @@ export function useGroupRoom() {
       ![...currentSids].every(sid => existingSids.has(sid));
 
     if (hasChanged) {
-      console.log('🔄 עדכון משתתפים:', Array.from(currentSids));
+      console.log('🔄 עדכון משתתפים');
       participantsMapRef.current.clear();
       newParticipants.forEach(p => participantsMapRef.current.set(p.sid, p));
       setParticipants(newParticipants);
     }
   }, []);
 
+  // טיפול בהודעות data
+  function handleDataMessage(data, connectedRoom, currentModeratorSid) {
+    try {
+      const message = JSON.parse(data);
+      
+      // moderatorInfo
+      if (message.type === 'moderatorInfo') {
+        setModeratorSid(prevSid => {
+          if (prevSid === message.moderatorSid) return prevSid;
+          console.log('✅ מעדכן moderatorSid');
+          return message.moderatorSid;
+        });
+      }
+      
+      // enableAudio
+      if (message.type === 'enableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+        console.log('🎤 המנחה ביקש שאפעיל מיקרופון');
+        connectedRoom.localParticipant.audioTracks.forEach(pub => {
+          if (pub.track) pub.track.enable();
+        });
+      }
+      
+      // disableAudio
+      if (message.type === 'disableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+        console.log('🔇 המנחה ביקש שאשתיק מיקרופון');
+        connectedRoom.localParticipant.audioTracks.forEach(pub => {
+          if (pub.track) pub.track.disable();
+        });
+      }
+      
+      // raiseHand
+      if (message.type === 'raiseHand') {
+        console.log('🙋 מישהו הצביע:', message.participantSid);
+        setRaisedHands(prev => ({ ...prev, [message.participantSid]: true }));
+      }
+      
+      // lowerHand
+      if (message.type === 'lowerHand') {
+        console.log('👋 מישהו הוריד יד:', message.participantSid);
+        setRaisedHands(prev => {
+          const newHands = { ...prev };
+          delete newHands[message.participantSid];
+          return newHands;
+        });
+      }
+      
+      // requestModeratorInfo
+      if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
+        setTimeout(() => {
+          if (dataTrackRef.current) {
+            dataTrackRef.current.send(JSON.stringify({
+              type: 'moderatorInfo',
+              moderatorSid: currentModeratorSid
+            }));
+            calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
+          }
+        }, 200);
+      }
+    } catch (e) {
+      console.error('שגיאה בפענוח הודעת data:', e);
+    }
+  }
+
+  // הצטרפות לחדר
   async function joinRoom(roomName, identity, role) {
     roomName = roomName.trim();
     identity = identity.trim();
     
-    console.log('%c🎯 מתחיל הצטרפות לחדר קבוצתי...', 'color: #4facfe; font-weight: bold;', { roomName, identity, role });
+    console.log('🎯 מתחיל הצטרפות לחדר קבוצתי...');
 
-    if (!roomName) {
-      setError('נא להזין שם חדר');
-      return false;
-    }
-    
-    if (!identity) {
-      setError('נא להזין שם משתמש');
+    if (!roomName || !identity) {
+      setError('נא להזין שם חדר ושם משתמש');
       return false;
     }
 
@@ -116,61 +157,42 @@ export function useGroupRoom() {
     try {
       // יצירת DataTrack
       if (!dataTrackRef.current) {
-        console.log('🎯 יוצר DataTrack...');
         dataTrackRef.current = new LocalDataTrack();
       }
 
-      console.log('🎥 מנסה ליצור מסלולים מקומיים...');
-
+      // יצירת מסלולים מקומיים
       let localTracks = [];
-
       try {
         localTracks = await Video.createLocalTracks({ 
           audio: true, 
           video: { width: 640, height: 480 } 
         });
-        console.log('✅ מסלולים מקומיים נוצרו:', localTracks.map(t => t.kind));
       } catch (e) {
         console.warn('⚠️ לא ניתן ליצור מסלולים:', e.name);
-        
         if (e.name === 'NotReadableError') {
-          setError('⚠️ המצלמה או המיקרופון תפוסים. ממשיך בלי מדיה...');
+          setError('⚠️ המצלמה או המיקרופון תפוסים');
         }
         
         const tracks = [];
-        
         try {
-          const videoTrack = await Video.createLocalVideoTrack({ width: 640, height: 480 });
-          tracks.push(videoTrack);
-        } catch (videoError) {
-          console.warn('⚠️ לא ניתן ליצור וידאו:', videoError.name);
-        }
-        
+          tracks.push(await Video.createLocalVideoTrack({ width: 640, height: 480 }));
+        } catch {}
         try {
-          const audioTrack = await Video.createLocalAudioTrack();
-          tracks.push(audioTrack);
-        } catch (audioError) {
-          console.warn('⚠️ לא ניתן ליצור אודיו:', audioError.name);
-        }
-        
+          tracks.push(await Video.createLocalAudioTrack());
+        } catch {}
         localTracks = tracks;
       }
 
       const validTracks = localTracks.filter(t => t.kind === 'audio' || t.kind === 'video');
       validTracks.push(dataTrackRef.current);
 
+      // קבלת טוקן
       const tokenUrl = `/api/token?identity=${encodeURIComponent(identity)}&room=${encodeURIComponent(roomName)}&role=${role}`;
-      console.log('📡 שולח בקשה לטוקן:', tokenUrl);
-      
       const res = await fetch(tokenUrl);
-      if (!res.ok) {
-        throw new Error(`שגיאת שרת: ${res.status}`);
-      }
+      if (!res.ok) throw new Error(`שגיאת שרת: ${res.status}`);
       const data = await res.json();
-      console.log('✅ קיבלנו טוקן:', data);
 
       // התחברות לחדר
-      console.log('🔌 מתחבר לחדר...');
       const connectedRoom = await Video.connect(data.token, {
         name: roomName,
         tracks: validTracks,
@@ -191,15 +213,12 @@ export function useGroupRoom() {
         currentModeratorSid = connectedRoom.localParticipant.sid;
         setModeratorSid(currentModeratorSid);
         
-        console.log('⭐ אני המנחה! SID:', currentModeratorSid);
+        console.log('⭐ אני המנחה!');
         
         // שידור moderatorInfo
         let broadcastCount = 0;
-        const maxBroadcasts = 10;
-        
         const broadcastInterval = setInterval(() => {
-          if (dataTrackRef.current && broadcastCount < maxBroadcasts) {
-            console.log(`📢 משדר moderatorInfo (ניסיון ${broadcastCount + 1}/${maxBroadcasts}):`, currentModeratorSid);
+          if (dataTrackRef.current && broadcastCount < 10) {
             dataTrackRef.current.send(JSON.stringify({
               type: 'moderatorInfo',
               moderatorSid: currentModeratorSid
@@ -210,185 +229,65 @@ export function useGroupRoom() {
           }
         }, 500);
         
-        // המתן קצת ואז חשב וזרע זמנים
+        // חישוב זמנים
         setTimeout(() => {
           calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
         }, 1500);
       } else {
-        // אני משתתף - השתק את עצמי!
-        console.log('👤 אני משתתף - משתיק את עצמי...');
-        
-        // השתק audio
-        connectedRoom.localParticipant.audioTracks.forEach(publication => {
-          if (publication.track) {
-            publication.track.disable();
-            console.log('🔇 השתקתי את המיקרופון שלי');
+        // אני משתתף - השתק את עצמי
+        console.log('👤 אני משתתף - משתיק את עצמי');
+        connectedRoom.localParticipant.audioTracks.forEach(pub => {
+          if (pub.track) {
+            pub.track.disable();
           }
         });
         
-        // שלח בקשה למידע על מנחה
+        // בקש מידע על מנחה
         setTimeout(() => {
           if (dataTrackRef.current) {
             dataTrackRef.current.send(JSON.stringify({
               type: 'requestModeratorInfo'
             }));
-            console.log('📡 שלחתי בקשה למידע על מנחה');
           }
         }, 1000);
       }
 
-      // האזנה ל-data messages
+      // האזנה ל-data messages - משתתפים קיימים
       connectedRoom.participants.forEach(participant => {
         participant.dataTracks.forEach(publication => {
           if (publication.track) {
-            publication.track.on('message', data => {
-              try {
-                const message = JSON.parse(data);
-                
-                if (message.type === 'moderatorInfo') {
-                  console.log('📢 קיבלתי מידע על מנחה:', message.moderatorSid);
-                  setModeratorSid(prevSid => {
-                    if (prevSid === message.moderatorSid) {
-                      console.log('⏭️ moderatorSid זהה, מדלג על עדכון');
-                      return prevSid;
-                    }
-                    console.log('✅ מעדכן moderatorSid ל:', message.moderatorSid);
-                    return message.moderatorSid;
-                  });
-                }
-                
-                // ← חדש! האזנה ל-enableAudio
-                if (message.type === 'enableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
-                  console.log('🎤 המנחה ביקש שאפעיל מיקרופון');
-                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
-                    if (publication.track) {
-                      publication.track.enable();
-                      console.log('✅ הפעלתי מיקרופון');
-                    }
-                  });
-                }
-                
-                // ← חדש! האזנה ל-disableAudio
-                if (message.type === 'disableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
-                  console.log('🔇 המנחה ביקש שאשתיק מיקרופון');
-                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
-                    if (publication.track) {
-                      publication.track.disable();
-                      console.log('✅ השתקתי מיקרופון');
-                    }
-                  });
-                }
-                
-                if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
-                  console.log('📡 קיבלתי בקשה למידע על מנחה - משיב...');
-                  setTimeout(() => {
-                    if (dataTrackRef.current) {
-                      dataTrackRef.current.send(JSON.stringify({
-                        type: 'moderatorInfo',
-                        moderatorSid: currentModeratorSid
-                      }));
-                      
-                      // גם שלח את ה-timeAllocations!
-                      calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
-                    }
-                  }, 200);
-                }
-              } catch (e) {
-                console.error('שגיאה בפענוח הודעת data:', e);
-              }
-            });
+            publication.track.on('message', data => handleDataMessage(data, connectedRoom, currentModeratorSid));
           }
         });
         
         participant.on('trackSubscribed', track => {
           if (track.kind === 'data') {
-            track.on('message', data => {
-              try {
-                const message = JSON.parse(data);
-                
-                if (message.type === 'moderatorInfo') {
-                  console.log('📢 קיבלתי מידע על מנחה:', message.moderatorSid);
-                  setModeratorSid(prevSid => {
-                    if (prevSid === message.moderatorSid) {
-                      console.log('⏭️ moderatorSid זהה, מדלג על עדכון');
-                      return prevSid;
-                    }
-                    console.log('✅ מעדכן moderatorSid ל:', message.moderatorSid);
-                    return message.moderatorSid;
-                  });
-                }
-                
-                // ← חדש! האזנה ל-enableAudio
-                if (message.type === 'enableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
-                  console.log('🎤 המנחה ביקש שאפעיל מיקרופון');
-                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
-                    if (publication.track) {
-                      publication.track.enable();
-                      console.log('✅ הפעלתי מיקרופון');
-                    }
-                  });
-                }
-                
-                // ← חדש! האזנה ל-disableAudio
-                if (message.type === 'disableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
-                  console.log('🔇 המנחה ביקש שאשתיק מיקרופון');
-                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
-                    if (publication.track) {
-                      publication.track.disable();
-                      console.log('✅ השתקתי מיקרופון');
-                    }
-                  });
-                }
-                
-                if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
-                  console.log('📡 קיבלתי בקשה למידע על מנחה - משיב...');
-                  setTimeout(() => {
-                    if (dataTrackRef.current) {
-                      dataTrackRef.current.send(JSON.stringify({
-                        type: 'moderatorInfo',
-                        moderatorSid: currentModeratorSid
-                      }));
-                      
-                      // גם שלח את ה-timeAllocations!
-                      calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
-                    }
-                  }, 200);
-                }
-              } catch (e) {
-                console.error('שגיאה בפענוח הודעת data:', e);
-              }
-            });
+            track.on('message', data => handleDataMessage(data, connectedRoom, currentModeratorSid));
           }
         });
       });
 
-      // מאזינים לאירועים
+      // משתתף חדש מצטרף
       connectedRoom.on('participantConnected', (p) => {
         console.log('🆕 משתתף התחבר:', p.identity);
         updateParticipants(connectedRoom);
         
         // אם אני מנחה - שדר moderatorInfo + timeAllocations
         if (currentModeratorSid && dataTrackRef.current) {
-          console.log('📢 משתתף חדש הצטרף - משדר moderatorInfo + timeAllocations');
-          
-          // שידור moderatorInfo מיידי
           dataTrackRef.current.send(JSON.stringify({
             type: 'moderatorInfo',
             moderatorSid: currentModeratorSid
           }));
           
-          // שידור timeAllocations מרובה עם delay!
+          // שידור timeAllocations מרובה
           let timeAllocationsSent = 0;
           const sendTimeAllocations = () => {
             if (timeAllocationsSent < 8) {
-              console.log(`📡 שולח timeAllocations (ניסיון ${timeAllocationsSent + 1}/8)`);
               calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
               timeAllocationsSent++;
               setTimeout(sendTimeAllocations, 500);
             }
           };
-          
-          // התחל לשלוח אחרי 500ms
           setTimeout(sendTimeAllocations, 500);
           
           // שידורים נוספים של moderatorInfo
@@ -409,110 +308,51 @@ export function useGroupRoom() {
         // האזן ל-data tracks של המשתתף החדש
         p.on('trackSubscribed', track => {
           if (track.kind === 'data') {
-            track.on('message', data => {
-              try {
-                const message = JSON.parse(data);
-                
-                if (message.type === 'moderatorInfo') {
-                  console.log('📢 קיבלתי מידע על מנחה:', message.moderatorSid);
-                  setModeratorSid(prevSid => {
-                    if (prevSid === message.moderatorSid) {
-                      console.log('⏭️ moderatorSid זהה, מדלג על עדכון');
-                      return prevSid;
-                    }
-                    console.log('✅ מעדכן moderatorSid ל:', message.moderatorSid);
-                    return message.moderatorSid;
-                  });
-                }
-                
-                // ← חדש! האזנה ל-enableAudio
-                if (message.type === 'enableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
-                  console.log('🎤 המנחה ביקש שאפעיל מיקרופון');
-                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
-                    if (publication.track) {
-                      publication.track.enable();
-                      console.log('✅ הפעלתי מיקרופון');
-                    }
-                  });
-                }
-                
-                // ← חדש! האזנה ל-disableAudio
-                if (message.type === 'disableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
-                  console.log('🔇 המנחה ביקש שאשתיק מיקרופון');
-                  connectedRoom.localParticipant.audioTracks.forEach(publication => {
-                    if (publication.track) {
-                      publication.track.disable();
-                      console.log('✅ השתקתי מיקרופון');
-                    }
-                  });
-                }
-                
-                if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
-                  console.log('📡 משתתף חדש שואל מי המנחה - משיב...');
-                  setTimeout(() => {
-                    if (dataTrackRef.current) {
-                      dataTrackRef.current.send(JSON.stringify({
-                        type: 'moderatorInfo',
-                        moderatorSid: currentModeratorSid
-                      }));
-                      
-                      // גם שלח את ה-timeAllocations!
-                      calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
-                    }
-                  }, 200);
-                }
-              } catch (e) {
-                console.error('שגיאה בפענוח הודעת data:', e);
-              }
-            });
+            track.on('message', data => handleDataMessage(data, connectedRoom, currentModeratorSid));
           }
         });
       });
 
+      // משתתף מתנתק
       connectedRoom.on('participantDisconnected', (p) => {
         console.log('👋 משתתף התנתק:', p.identity);
         
-        // נקה את הטיימר של המשתתף שהתנתק
         if (timersRef.current[p.sid]) {
           clearInterval(timersRef.current[p.sid]);
           delete timersRef.current[p.sid];
         }
         
-        // אם המשתתף שהתנתק היה הדובר הנוכחי
         if (currentSpeaker === p.sid) {
           setCurrentSpeaker(null);
         }
         
         updateParticipants(connectedRoom);
         
-        // אם אני מנחה - חשב מחדש וזרע זמנים!
+        // אם אני מנחה - חשב מחדש
         if (currentModeratorSid && dataTrackRef.current) {
-          console.log('🔄 משתתף התנתק - מחשב זמנים מחדש');
           setTimeout(() => {
             calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
           }, 500);
         }
       });
 
-      connectedRoom.on('disconnected', (room, error) => {
-        console.warn('❌ התנתקנו מהחדר', error);
+      connectedRoom.on('disconnected', () => {
+        console.warn('❌ התנתקנו מהחדר');
         handleRoomDisconnected();
       });
 
       setIsConnecting(false);
-      console.log('✅ תהליך הצטרפות הושלם!');
       return true;
 
     } catch (e) {
       console.error('❌ שגיאה בהצטרפות:', e);
-      setError('לא ניתן להצטרף לחדר. בדקי את החיבור לשרת.');
+      setError('לא ניתן להצטרף לחדר');
       setIsConnecting(false);
       return false;
     }
   }
 
   function handleRoomDisconnected() {
-    // נקה את כל הטיימרים!
     Object.keys(timersRef.current).forEach(sid => {
       clearInterval(timersRef.current[sid]);
       delete timersRef.current[sid];
@@ -529,18 +369,15 @@ export function useGroupRoom() {
     setCurrentSpeaker(participantSid);
     
     if (dataTrackRef.current) {
-      // שידור speakerChange
       dataTrackRef.current.send(JSON.stringify({
         type: 'speakerChange',
         speakerSid: participantSid
       }));
       
-      // ← חדש! שידור enableAudio
       dataTrackRef.current.send(JSON.stringify({
         type: 'enableAudio',
         participantSid: participantSid
       }));
-      console.log('📢 שלחתי enableAudio ל:', participantSid);
     }
 
     timersRef.current[participantSid] = setInterval(() => {
@@ -566,19 +403,16 @@ export function useGroupRoom() {
     setCurrentSpeaker(null);
 
     if (dataTrackRef.current) {
-      // שידור speakerChange
       dataTrackRef.current.send(JSON.stringify({
         type: 'speakerChange',
         speakerSid: null
       }));
       
-      // ← חדש! שידור disableAudio
       if (previousSpeaker) {
         dataTrackRef.current.send(JSON.stringify({
           type: 'disableAudio',
           participantSid: previousSpeaker
         }));
-        console.log('📢 שלחתי disableAudio ל:', previousSpeaker);
       }
     }
   }
@@ -604,14 +438,12 @@ export function useGroupRoom() {
     if (!room) return false;
     
     try {
-      console.log('🖥️ מתחיל שיתוף מסך...');
-      
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
         audio: true
       });
       
-      const screenTrack = new LocalVideoTrack(stream.getTracks()[0], {
+      const screenTrack = new Video.LocalVideoTrack(stream.getTracks()[0], {
         name: 'screen'
       });
       
@@ -632,7 +464,6 @@ export function useGroupRoom() {
         await room.localParticipant.unpublishTrack(screenTrackRef.current);
         screenTrackRef.current.stop();
         screenTrackRef.current = null;
-        console.log('✅ שיתוף מסך הופסק');
       } catch (e) {
         console.error('❌ שגיאה בעצירת שיתוף מסך:', e);
       }
@@ -678,6 +509,36 @@ export function useGroupRoom() {
     return track.isEnabled;
   }
 
+  function toggleRaiseHand() {
+    if (!room || !dataTrackRef.current) return;
+    
+    const mySid = room.localParticipant.sid;
+    const isRaised = raisedHands[mySid];
+    
+    if (isRaised) {
+      console.log('👋 מוריד יד');
+      dataTrackRef.current.send(JSON.stringify({
+        type: 'lowerHand',
+        participantSid: mySid
+      }));
+      setRaisedHands(prev => {
+        const newHands = { ...prev };
+        delete newHands[mySid];
+        return newHands;
+      });
+    } else {
+      console.log('🙋 מצביע!');
+      dataTrackRef.current.send(JSON.stringify({
+        type: 'raiseHand',
+        participantSid: mySid
+      }));
+      setRaisedHands(prev => ({
+        ...prev,
+        [mySid]: true
+      }));
+    }
+  }
+
   function leaveRoom() {
     if (room) {
       Object.values(timersRef.current).forEach(clearInterval);
@@ -709,6 +570,7 @@ export function useGroupRoom() {
     error,
     userRole,
     moderatorSid,
+    raisedHands,
     dataTrackRef,
     screenTrackRef,
     joinRoom,
@@ -719,6 +581,7 @@ export function useGroupRoom() {
     stopScreenShare,
     toggleVideo,
     toggleAudio,
+    toggleRaiseHand,
     leaveRoom,
     setError,
     setCurrentSpeaker,

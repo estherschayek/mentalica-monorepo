@@ -49,6 +49,7 @@ export default function GroupRoom() {
     error,
     userRole,
     moderatorSid,
+    raisedHands, // ← חדש!
     dataTrackRef,
     screenTrackRef,
     joinRoom,
@@ -60,6 +61,7 @@ export default function GroupRoom() {
     toggleVideo: toggleVideoBase,
     toggleAudio: toggleAudioBase,
     leaveRoom,
+    toggleRaiseHand, // ← חדש!
     setError,
     setCurrentSpeaker,
     setTimeAllocations
@@ -686,6 +688,7 @@ export default function GroupRoom() {
           {participants.map(p => {
             const isSpeaking = currentSpeaker === p.sid;
             const isModerator = p.sid === moderatorSid;
+            const isHandRaised = raisedHands[p.sid] || false; // ← חדש!
 
             return (
               <GroupParticipantVideo
@@ -694,6 +697,7 @@ export default function GroupRoom() {
                 isLocal={p === room.localParticipant}
                 isSpeaking={isSpeaking}
                 isModerator={isModerator}
+                isHandRaised={isHandRaised} // ← חדש!
                 speakingTime={speakingTimes[p.sid] || 0}
                 remainingTime={timeAllocations[p.sid] || 0}
               />
@@ -729,6 +733,8 @@ export default function GroupRoom() {
         moderatorPanelOpen={moderatorPanelOpen}
         setModeratorPanelOpen={setModeratorPanelOpen}
         unreadMessages={unreadMessages}
+        toggleRaiseHand={toggleRaiseHand} // ← חדש!
+        isHandRaised={raisedHands[room?.localParticipant?.sid]} // ← חדש!
       />
 
       {participantsOpen && (
