@@ -79,8 +79,13 @@ export default function GroupRoom() {
 
   // ← הוספת console.log מפורט!
   useEffect(() => {
-    console.log('👁️ GroupRoom: timeAllocations עודכן!', timeAllocations);
-  }, [timeAllocations]);
+    console.log('👁️ GroupRoom: timeAllocations עודכן!');
+    console.log('📊 תוכן timeAllocations:', JSON.stringify(timeAllocations, null, 2));
+    Object.entries(timeAllocations).forEach(([sid, time]) => {
+      const participant = participants.find(p => p.sid === sid);
+      console.log(`  ⏱️ ${participant?.identity || sid}: ${time} שניות (${(time/60).toFixed(1)} דקות)`);
+    });
+  }, [timeAllocations, participants]);
 
   // קליטת הודעות DataTrack – כולל timeAllocations
   useEffect(() => {
