@@ -15,7 +15,8 @@ export default function ModeratorPanel({
 
   function handleTransfer() {
     if (transferFrom && transferTo && transferAmount > 0) {
-      onTransferTime(transferFrom, transferTo, transferAmount);
+      // ← תיקון: כפול ב-60 כי transferAmount זה דקות!
+      onTransferTime(transferFrom, transferTo, transferAmount * 60);
       setTransferFrom('');
       setTransferTo('');
       setTransferAmount(1);
@@ -117,7 +118,7 @@ export default function ModeratorPanel({
           onClick={handleTransfer}
           disabled={!transferFrom || !transferTo || transferFrom === transferTo}
         >
-          העבר {transferAmount} דקות
+          העבר {transferAmount} {transferAmount === 1 ? 'דקה' : 'דקות'}
         </button>
       </div>
     </>
