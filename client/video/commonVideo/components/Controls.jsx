@@ -8,8 +8,8 @@ export default function Controls({
   toggleVideo,
   toggleAudio,
   startScreenShare,
-   toggleRaiseHand, // ← חדש!
-  isHandRaised, // ← חדש!
+ toggleRaiseHand, // ← חדש!
+  isHandRaised ,// ← חדש!
   stopScreenShare,
   leaveRoom,
   videoEnabled,
@@ -185,14 +185,7 @@ export default function Controls({
           </span>
           <span className="control-label">מצלמה</span>
         </button>
-<button
-  onClick={toggleRaiseHand}
-  className={`control-btn ${isHandRaised ? 'hand-raised' : ''}`}
-  title={isHandRaised ? 'הורד יד' : 'הצבע'}
-  disabled={!toggleRaiseHand}
->
-  🙋
-</button>
+
         {/* כפתור שיתוף מסך */}
         <button 
           className={`control-btn ${screenSharing ? 'active' : ''}`}
@@ -272,6 +265,24 @@ export default function Controls({
           </span>
           <span className="control-label">צ'אט</span>
         </button>
+       {/* כפתור הצבעה - רק לוידאו קבוצתי */}
+{toggleRaiseHand && (
+  <button
+    onClick={toggleRaiseHand}
+    className={`control-btn raise-hand-btn ${isHandRaised ? 'hand-raised' : ''}`}
+    title={isHandRaised ? 'הורד יד' : 'הצבע'}
+    disabled={disabled}
+  >
+    <span className="control-icon">
+      <span className="hand-emoji">🙋</span>
+    </span>
+    <span className="control-label">
+      {isHandRaised ? 'הורד יד' : 'הצבע'}
+    </span>
+  </button>
+)}
+
+
 
         {/* כפתור אימוג'י */}
         <button 

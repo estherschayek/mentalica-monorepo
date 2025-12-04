@@ -228,7 +228,7 @@ export default function GroupParticipantVideo({
           {displayName}
           {isModerator && ' ⭐'}
           {isSpeaking && ' 🎤'}
-          {isHandRaised && ' ✋'} {/* ← חדש! */}
+          {isHandRaised && <span className="hand-raised-icon"> ✋</span>}
         </div>
         <div className="participant-times">
           <span>זמן דיבור: {formatTime(speakingTime)}</span>
