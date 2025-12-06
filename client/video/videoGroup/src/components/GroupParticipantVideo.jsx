@@ -5,7 +5,7 @@ export default function GroupParticipantVideo({
   isLocal, 
   isSpeaking, 
   isModerator,
-  isHandRaised, // ← חדש!
+  isHandRaised, 
   speakingTime,
   remainingTime
 }) {

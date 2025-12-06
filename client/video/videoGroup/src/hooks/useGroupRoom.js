@@ -112,13 +112,10 @@ export function useGroupRoom() {
         // השמע צליל רק אם זה לא אני
         if (connectedRoom && message.participantSid !== connectedRoom.localParticipant.sid) {
           try {
-          const audio = new Audio("data:audio/mp3;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA" +
-  "Af/7EMQwNDRgYGBgYGBwWHBwcHBwcHB4aHh4eHh4eHh4eJiYmJiYmJiYmJiYqKioqKioqKioqKi"
-  + "4uLi4uLi4uLi4uL////wAACAgICAgICAgICAgMDAwMDAwMDAwMDQ0NDQ0NDQ0NDQ0QEBAQEBAQE"
-  + "BAQEBAUFBQUFBQUFBQUFBQUYGBgYGBgYGBgYGBgcHBwcHBwcHBwcHBwgICAgICAgICAgICAgICA"
-  + "gP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA//8AAP//AAD//wAA");
-          audio.volume =0.35;
-          audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', err));
+        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZjTkIGGS57OihUhELTKXh8bllHAU2jdXxzn0vBSh+zPLaizsIGGi98OujUxEJS6Th8blnHwU1i9Tw0IIyBCh/zfPajDwIG2m98OyjUREJSqPg8L1qIAU1i9Tw0IIyBCl+zfPaizsIGmi88OykUhEJSqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISaPf8L1pIAU=');
+audio.volume = 0.35;
+audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', err));
+;
           } catch (e) {
             console.log('שגיאה בהשמעת צליל');
           }
