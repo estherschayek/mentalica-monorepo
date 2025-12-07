@@ -12,7 +12,7 @@ export function useGroupRoom() {
   const [userRole, setUserRole] = useState('participant');
   const [moderatorSid, setModeratorSid] = useState(null);
   const [raisedHands, setRaisedHands] = useState({});
-  
+
   const dataTrackRef = useRef(null);
   const timersRef = useRef({});
   const screenTrackRef = useRef(null);
@@ -21,17 +21,21 @@ export function useGroupRoom() {
   const TOTAL_TIME = 3600;
   const MODERATOR_PERCENTAGE = 0.1;
 
-  // חישוב וזריעת זמנים
+  // ===== חישוב וזריעת זמנים ראשוני =====
   const calculateAndBroadcastTimeAllocations = useCallback((currentRoom, currentModeratorSid) => {
     if (!currentRoom || !currentModeratorSid) return;
 
-    const allParticipants = [currentRoom.localParticipant, ...Array.from(currentRoom.participants.values())];
+    const allParticipants = [
+      currentRoom.localParticipant,
+      ...Array.from(currentRoom.participants.values())
+    ];
+
     const participantsOnly = allParticipants.filter(p => p.sid !== currentModeratorSid);
     const participantCount = participantsOnly.length;
-    
+
     const moderatorTime = Math.floor(TOTAL_TIME * MODERATOR_PERCENTAGE);
-    const participantTime = participantCount > 0 
-      ? Math.floor((TOTAL_TIME * (1 - MODERATOR_PERCENTAGE)) / participantCount) 
+    const participantTime = participantCount > 0
+      ? Math.floor((TOTAL_TIME * (1 - MODERATOR_PERCENTAGE)) / participantCount)
       : TOTAL_TIME;
 
     console.log(`📊 חישוב זמנים: מנחה=${moderatorTime}s, משתתפים=${participantTime}s`);
@@ -40,18 +44,18 @@ export function useGroupRoom() {
     allParticipants.forEach(p => {
       allocations[p.sid] = (p.sid === currentModeratorSid) ? moderatorTime : participantTime;
     });
-    
+
     setTimeAllocations(allocations);
-    
+
     if (dataTrackRef.current) {
       dataTrackRef.current.send(JSON.stringify({
         type: 'timeAllocations',
-        allocations: allocations
+        allocations
       }));
     }
-  }, [TOTAL_TIME, MODERATOR_PERCENTAGE]);
+  }, []);
 
-  // עדכון רשימת משתתפים
+  // ===== עדכון רשימת משתתפים =====
   const updateParticipants = useCallback((room) => {
     if (!room) return;
 
@@ -63,7 +67,7 @@ export function useGroupRoom() {
     const currentSids = new Set(newParticipants.map(p => p.sid));
     const existingSids = new Set(participantsMapRef.current.keys());
 
-    const hasChanged = 
+    const hasChanged =
       currentSids.size !== existingSids.size ||
       ![...currentSids].every(sid => existingSids.has(sid));
 
@@ -75,11 +79,19 @@ export function useGroupRoom() {
     }
   }, []);
 
-  // טיפול בהודעות data
+  // ===== ניקוי כל הטיימרים בצד המקומי =====
+  function clearAllLocalTimers() {
+    Object.keys(timersRef.current).forEach(sid => {
+      clearInterval(timersRef.current[sid]);
+      delete timersRef.current[sid];
+    });
+  }
+
+  // ===== טיפול בהודעות data =====
   function handleDataMessage(data, connectedRoom, currentModeratorSid) {
     try {
       const message = JSON.parse(data);
-      
+
       // moderatorInfo
       if (message.type === 'moderatorInfo') {
         setModeratorSid(prevSid => {
@@ -88,42 +100,99 @@ export function useGroupRoom() {
           return message.moderatorSid;
         });
       }
-      
+
       // enableAudio
-      if (message.type === 'enableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+      if (message.type === 'enableAudio' &&
+          message.participantSid === connectedRoom.localParticipant.sid) {
         console.log('🎤 המנחה ביקש שאפעיל מיקרופון');
         connectedRoom.localParticipant.audioTracks.forEach(pub => {
           if (pub.track) pub.track.enable();
         });
       }
-      
+
       // disableAudio
-      if (message.type === 'disableAudio' && message.participantSid === connectedRoom.localParticipant.sid) {
+      if (message.type === 'disableAudio' &&
+          message.participantSid === connectedRoom.localParticipant.sid) {
         console.log('🔇 המנחה ביקש שאשתיק מיקרופון');
         connectedRoom.localParticipant.audioTracks.forEach(pub => {
           if (pub.track) pub.track.disable();
         });
       }
-      
+
+      // 🔊 שינוי דובר – כל המשתתפים (לא המנחה) מריצים טיימר מקומי
+      if (message.type === 'speakerChange') {
+        const newSpeakerSid = message.speakerSid || null;
+        setCurrentSpeaker(newSpeakerSid);
+
+        // המנחה כבר מריץ טיימר מקומי דרך startSpeaking – לא עושים פה כלום
+        if (userRole === 'moderator') {
+          return;
+        }
+
+        // עצירת כל טיימר קיים בצד המשתתף
+        clearAllLocalTimers();
+
+        // אם אין דובר כרגע – נגמר
+        if (!newSpeakerSid) {
+          return;
+        }
+
+        const sid = newSpeakerSid;
+
+        timersRef.current[sid] = setInterval(() => {
+          // זמן דיבור ↑
+          setSpeakingTimes(prev => ({
+            ...prev,
+            [sid]: (prev[sid] || 0) + 1
+          }));
+
+          // יתרה ↓
+          setTimeAllocations(prev => {
+            const current = prev[sid] ?? 0;
+            return {
+              ...prev,
+              [sid]: current > 0 ? current - 1 : 0
+            };
+          });
+        }, 1000);
+
+        return;
+      }
+
+      // העברת זמן – כל החדר מעדכן
+      if (message.type === 'timeTransfer') {
+        const { fromSid, toSid, amount } = message;
+        setTimeAllocations(prev => ({
+          ...prev,
+          [fromSid]: Math.max(0, (prev[fromSid] ?? 0) - amount),
+          [toSid]: (prev[toSid] ?? 0) + amount
+        }));
+      }
+
+      // סנכרון מלא של הקצאת זמנים מהמנחה לכל החדר
+      if (message.type === 'timeAllocations') {
+        console.log('✅ useGroupRoom מקבל timeAllocations:', message.allocations);
+        setTimeAllocations(message.allocations || {});
+      }
+
       // raiseHand
       if (message.type === 'raiseHand') {
         console.log('🙋 מישהו הצביע:', message.participantSid);
-        
-        // השמע צליל רק אם זה לא אני
+
+        // צליל רק אצל אחרים
         if (connectedRoom && message.participantSid !== connectedRoom.localParticipant.sid) {
           try {
-        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZjTkIGGS57OihUhELTKXh8bllHAU2jdXxzn0vBSh+zPLaizsIGGi98OujUxEJS6Th8blnHwU1i9Tw0IIyBCh/zfPajDwIG2m98OyjUREJSqPg8L1qIAU1i9Tw0IIyBCl+zfPaizsIGmi88OykUhEJSqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISaPf8L1pIAU=');
-audio.volume = 0.35;
-audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', err));
-;
+            const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZjTkIGGS57OihUhELTKXh8bllHAU2jdXxzn0vBSh+zPLaizsIGGi98OujUxEJS6Th8blnHwU1i9Tw0IIyBCh/zfPajDwIG2m98OykUhEJSqPg8L1qIAU1i9Tw0IIyBCl+zfPaizsIGmi88OykUhEJSqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISaPf8L1pIAU=');
+            audio.volume = 0.35;
+            audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', err));
           } catch (e) {
             console.log('שגיאה בהשמעת צליל');
           }
         }
-        
+
         setRaisedHands(prev => ({ ...prev, [message.participantSid]: true }));
       }
-      
+
       // lowerHand
       if (message.type === 'lowerHand') {
         console.log('👋 מישהו הוריד יד:', message.participantSid);
@@ -133,7 +202,7 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
           return newHands;
         });
       }
-      
+
       // requestModeratorInfo
       if (message.type === 'requestModeratorInfo' && currentModeratorSid) {
         setTimeout(() => {
@@ -151,11 +220,11 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
     }
   }
 
-  // הצטרפות לחדר
+  // ===== הצטרפות לחדר =====
   async function joinRoom(roomName, identity, role) {
     roomName = roomName.trim();
     identity = identity.trim();
-    
+
     console.log('🎯 מתחיל הצטרפות לחדר קבוצתי...');
 
     if (!roomName || !identity) {
@@ -176,23 +245,23 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
       // יצירת מסלולים מקומיים
       let localTracks = [];
       try {
-        localTracks = await Video.createLocalTracks({ 
-          audio: true, 
-          video: { width: 640, height: 480 } 
+        localTracks = await Video.createLocalTracks({
+          audio: true,
+          video: { width: 640, height: 480 }
         });
       } catch (e) {
         console.warn('⚠️ לא ניתן ליצור מסלולים:', e.name);
         if (e.name === 'NotReadableError') {
           setError('⚠️ המצלמה או המיקרופון תפוסים');
         }
-        
+
         const tracks = [];
         try {
           tracks.push(await Video.createLocalVideoTrack({ width: 640, height: 480 }));
-        } catch {}
+        } catch { }
         try {
           tracks.push(await Video.createLocalAudioTrack());
-        } catch {}
+        } catch { }
         localTracks = tracks;
       }
 
@@ -205,7 +274,7 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
       if (!res.ok) throw new Error(`שגיאת שרת: ${res.status}`);
       const data = await res.json();
 
-      // התחברות לחדר
+      // התחברות
       const connectedRoom = await Video.connect(data.token, {
         name: roomName,
         tracks: validTracks,
@@ -220,14 +289,14 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
       updateParticipants(connectedRoom);
 
       let currentModeratorSid = null;
-      
-      // אם אני מנחה
+
+      // מנחה
       if (role === 'moderator') {
         currentModeratorSid = connectedRoom.localParticipant.sid;
         setModeratorSid(currentModeratorSid);
-        
+
         console.log('⭐ אני המנחה!');
-        
+
         // שידור moderatorInfo
         let broadcastCount = 0;
         const broadcastInterval = setInterval(() => {
@@ -241,21 +310,20 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
             clearInterval(broadcastInterval);
           }
         }, 500);
-        
-        // חישוב זמנים
+
+        // חישוב זמנים ראשוני
         setTimeout(() => {
           calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
         }, 1500);
       } else {
-        // אני משתתף - השתק את עצמי
+        // משתתף – משתיק את עצמו ומבקש מידע על המנחה
         console.log('👤 אני משתתף - משתיק את עצמי');
         connectedRoom.localParticipant.audioTracks.forEach(pub => {
           if (pub.track) {
             pub.track.disable();
           }
         });
-        
-        // בקש מידע על מנחה
+
         setTimeout(() => {
           if (dataTrackRef.current) {
             dataTrackRef.current.send(JSON.stringify({
@@ -265,17 +333,21 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
         }, 1000);
       }
 
-      // האזנה ל-data messages - משתתפים קיימים
+      // האזנה ל-data messages – משתתפים קיימים
       connectedRoom.participants.forEach(participant => {
         participant.dataTracks.forEach(publication => {
           if (publication.track) {
-            publication.track.on('message', data => handleDataMessage(data, connectedRoom, currentModeratorSid));
+            publication.track.on('message', data =>
+              handleDataMessage(data, connectedRoom, currentModeratorSid)
+            );
           }
         });
-        
+
         participant.on('trackSubscribed', track => {
           if (track.kind === 'data') {
-            track.on('message', data => handleDataMessage(data, connectedRoom, currentModeratorSid));
+            track.on('message', data =>
+              handleDataMessage(data, connectedRoom, currentModeratorSid)
+            );
           }
         });
       });
@@ -284,15 +356,14 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
       connectedRoom.on('participantConnected', (p) => {
         console.log('🆕 משתתף התחבר:', p.identity);
         updateParticipants(connectedRoom);
-        
-        // אם אני מנחה - שדר moderatorInfo + timeAllocations
+
         if (currentModeratorSid && dataTrackRef.current) {
           dataTrackRef.current.send(JSON.stringify({
             type: 'moderatorInfo',
             moderatorSid: currentModeratorSid
           }));
-          
-          // שידור timeAllocations מרובה
+
+          // כמה שידורים של timeAllocations
           let timeAllocationsSent = 0;
           const sendTimeAllocations = () => {
             if (timeAllocationsSent < 8) {
@@ -302,26 +373,13 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
             }
           };
           setTimeout(sendTimeAllocations, 500);
-          
-          // שידורים נוספים של moderatorInfo
-          let retryCount = 0;
-          const retryInterval = setInterval(() => {
-            if (retryCount < 6 && dataTrackRef.current) {
-              dataTrackRef.current.send(JSON.stringify({
-                type: 'moderatorInfo',
-                moderatorSid: currentModeratorSid
-              }));
-              retryCount++;
-            } else {
-              clearInterval(retryInterval);
-            }
-          }, 500);
         }
-        
-        // האזן ל-data tracks של המשתתף החדש
+
         p.on('trackSubscribed', track => {
           if (track.kind === 'data') {
-            track.on('message', data => handleDataMessage(data, connectedRoom, currentModeratorSid));
+            track.on('message', data =>
+              handleDataMessage(data, connectedRoom, currentModeratorSid)
+            );
           }
         });
       });
@@ -329,19 +387,18 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
       // משתתף מתנתק
       connectedRoom.on('participantDisconnected', (p) => {
         console.log('👋 משתתף התנתק:', p.identity);
-        
+
         if (timersRef.current[p.sid]) {
           clearInterval(timersRef.current[p.sid]);
           delete timersRef.current[p.sid];
         }
-        
+
         if (currentSpeaker === p.sid) {
           setCurrentSpeaker(null);
         }
-        
+
         updateParticipants(connectedRoom);
-        
-        // אם אני מנחה - חשב מחדש
+
         if (currentModeratorSid && dataTrackRef.current) {
           setTimeout(() => {
             calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
@@ -366,11 +423,7 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
   }
 
   function handleRoomDisconnected() {
-    Object.keys(timersRef.current).forEach(sid => {
-      clearInterval(timersRef.current[sid]);
-      delete timersRef.current[sid];
-    });
-    
+    clearAllLocalTimers();
     setRoom(null);
     setParticipants([]);
     participantsMapRef.current.clear();
@@ -378,40 +431,45 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
     setModeratorSid(null);
   }
 
+  // ===== התחלת דיבור (מנחה בלבד) =====
   function startSpeaking(participantSid) {
-    setCurrentSpeaker(participantSid);
-    
-    if (dataTrackRef.current) {
-      dataTrackRef.current.send(JSON.stringify({
-        type: 'speakerChange',
-        speakerSid: participantSid
-      }));
-      
-      dataTrackRef.current.send(JSON.stringify({
-        type: 'enableAudio',
-        participantSid: participantSid
-      }));
-    }
+    // עצור טיימרים קודמים אצל המנחה
+    clearAllLocalTimers();
 
+    setCurrentSpeaker(participantSid);
+
+    // טיימר מקומי אצל המנחה
     timersRef.current[participantSid] = setInterval(() => {
       setSpeakingTimes(prev => ({
         ...prev,
         [participantSid]: (prev[participantSid] || 0) + 1
       }));
-      
-      setTimeAllocations(prev => ({
-        ...prev,
-        [participantSid]: Math.max(0, prev[participantSid] - 1)
-      }));
+
+      setTimeAllocations(prev => {
+        const current = prev[participantSid] ?? 0;
+        return {
+          ...prev,
+          [participantSid]: current > 0 ? current - 1 : 0
+        };
+      });
     }, 1000);
+
+    if (dataTrackRef.current) {
+      dataTrackRef.current.send(JSON.stringify({
+        type: 'speakerChange',
+        speakerSid: participantSid
+      }));
+
+      dataTrackRef.current.send(JSON.stringify({
+        type: 'enableAudio',
+        participantSid
+      }));
+    }
   }
 
   function stopSpeaking() {
-    if (currentSpeaker && timersRef.current[currentSpeaker]) {
-      clearInterval(timersRef.current[currentSpeaker]);
-      delete timersRef.current[currentSpeaker];
-    }
-    
+    clearAllLocalTimers();
+
     const previousSpeaker = currentSpeaker;
     setCurrentSpeaker(null);
 
@@ -420,7 +478,7 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
         type: 'speakerChange',
         speakerSid: null
       }));
-      
+
       if (previousSpeaker) {
         dataTrackRef.current.send(JSON.stringify({
           type: 'disableAudio',
@@ -433,8 +491,8 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
   function transferTime(fromSid, toSid, amount = 60) {
     setTimeAllocations(prev => ({
       ...prev,
-      [fromSid]: Math.max(0, prev[fromSid] - amount),
-      [toSid]: prev[toSid] + amount
+      [fromSid]: Math.max(0, (prev[fromSid] ?? 0) - amount),
+      [toSid]: (prev[toSid] ?? 0) + amount
     }));
 
     if (dataTrackRef.current) {
@@ -447,22 +505,23 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
     }
   }
 
+  // ===== שיתוף מסך / וידאו / אודיו =====
   async function startScreenShare() {
     if (!room) return false;
-    
+
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
         audio: true
       });
-      
+
       const screenTrack = new Video.LocalVideoTrack(stream.getTracks()[0], {
         name: 'screen'
       });
-      
+
       screenTrackRef.current = screenTrack;
       await room.localParticipant.publishTrack(screenTrack);
-      
+
       console.log('✅ שיתוף מסך הופעל');
       return true;
     } catch (e) {
@@ -485,49 +544,49 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
 
   function toggleVideo() {
     if (!room) return false;
-    
+
     const videoPublications = Array.from(room.localParticipant.videoTracks.values());
-    const publication = videoPublications.find(pub => 
+    const publication = videoPublications.find(pub =>
       pub.track && pub.track.name !== 'screen'
     ) || videoPublications[0];
-    
+
     if (!publication || !publication.track) return false;
-    
+
     const track = publication.track;
     if (track.isEnabled) {
       track.disable();
     } else {
       track.enable();
     }
-    
+
     return track.isEnabled;
   }
 
   function toggleAudio() {
     if (!room) return false;
-    
+
     const audioPublications = Array.from(room.localParticipant.audioTracks.values());
     if (audioPublications.length === 0) return false;
-    
+
     const publication = audioPublications[0];
     if (!publication || !publication.track) return false;
-    
+
     const track = publication.track;
     if (track.isEnabled) {
       track.disable();
     } else {
       track.enable();
     }
-    
+
     return track.isEnabled;
   }
 
   function toggleRaiseHand() {
     if (!room || !dataTrackRef.current) return;
-    
+
     const mySid = room.localParticipant.sid;
     const isRaised = raisedHands[mySid];
-    
+
     if (isRaised) {
       console.log('👋 מוריד יד');
       dataTrackRef.current.send(JSON.stringify({
@@ -554,20 +613,20 @@ audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', er
 
   function leaveRoom() {
     if (room) {
-      Object.values(timersRef.current).forEach(clearInterval);
-      
+      clearAllLocalTimers();
+
       try {
         room.localParticipant.tracks.forEach(pub => {
           const track = pub.track;
           if (track?.stop) track.stop();
           pub.unpublish();
         });
-        
+
         room.disconnect();
       } catch (e) {
         console.error('שגיאה בעזיבת החדר:', e);
       }
-      
+
       handleRoomDisconnected();
       setUserRole('participant');
     }

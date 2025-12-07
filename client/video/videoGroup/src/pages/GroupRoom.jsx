@@ -104,15 +104,7 @@ export default function GroupRoom() {
           }
         }
 
-        if (msg.type === 'timeTransfer') {
-          if (userRole !== 'moderator') {
-            setTimeAllocations(prev => ({
-              ...prev,
-              [msg.fromSid]: Math.max(0, (prev[msg.fromSid] || 0) - msg.amount),
-              [msg.toSid]: (prev[msg.toSid] || 0) + msg.amount
-            }));
-          }
-        }
+        // ← מחקתי את הטיפול ב-timeTransfer כי useGroupRoom כבר מטפל!
 
         // 🆕 סנכרון מלא של הקצאת זמנים מהמנחה לכל החדר
         if (msg.type === 'timeAllocations') {
