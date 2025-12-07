@@ -5,7 +5,7 @@ export default function GroupParticipantVideo({
   isLocal, 
   isSpeaking, 
   isModerator,
-  isHandRaised, 
+  isHandRaised, // ← חדש!
   speakingTime,
   remainingTime
 }) {
@@ -199,11 +199,20 @@ export default function GroupParticipantVideo({
   if (isSpeaking) frameClass = 'speaker-frame-green';
   else if (isModerator) frameClass = 'speaker-frame-gold';
   else frameClass = 'speaker-frame-red';
+  
+  // ← הבהוב רק אם: (1) זמן בין -30 ל-30, ו-(2) הוא בפועל מדבר!
+  const isTimeWarning = 
+    remainingTime > -30 &&      // ← גדול מ-30- (עוד לא הגענו לעצירה)
+    remainingTime <= 30 &&      // ← קטן או שווה ל-30 (התחיל הבהוב)
+    isSpeaking;                 // ← והוא בפועל מדבר!
+    
+  // ← תיקון! הטקסט יהבהב רק בין 0:00 ל-30-
+  const isTimeCritical = remainingTime <= 0 && remainingTime > -30;
 
   return (
     <div
       ref={containerRef}
-      className={`participant-box ${frameClass}`}
+      className={`participant-box ${frameClass} ${isTimeWarning ? 'time-warning' : ''}`}
     >
       <div 
         ref={videoContainerRef}
@@ -231,8 +240,11 @@ export default function GroupParticipantVideo({
           {isHandRaised && <span className="hand-raised-icon"> ✋</span>}
         </div>
         <div className="participant-times">
+          <span className={isTimeCritical ? 'time-critical' : ''}>
+            יתרה: {formatTime(Math.abs(remainingTime))}
+            {isTimeCritical && ' ⏰'}
+          </span>
           <span>זמן דיבור: {formatTime(speakingTime)}</span>
-          <span>יתרה: {formatTime(remainingTime)}</span>
         </div>
       </div>
     </div>

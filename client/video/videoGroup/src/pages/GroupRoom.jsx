@@ -384,11 +384,19 @@ export default function GroupRoom() {
   }
 
   function handleToggleAudio() {
-    // ← חדש! משתתף יכול להפעיל רק אם הוא הדובר הנוכחי!
+    // ← משתתף יכול להפעיל רק אם הוא הדובר הנוכחי!
     if (userRole !== 'moderator') {
       if (currentSpeaker !== room?.localParticipant?.sid) {
         console.log('❌ משתתפים יכולים להפעיל מיקרופון רק כשהם דוברים');
         setError('⚠️ רק המנחה יכול להפעיל את המיקרופון שלך');
+        return;
+      }
+      
+      // ← תיקון! אם הזמן נגמר (פחות מ-30- שניות), לא ניתן להפעיל מיקרופון!
+      const myTime = timeAllocations[room?.localParticipant?.sid] || 0;
+      if (myTime < -30) {
+        console.log('❌ הזמן נגמר! לא ניתן להפעיל מיקרופון');
+        setError('⚠️ הזמן שלך נגמר! בקש מהמנחה להעביר לך זמן נוסף');
         return;
       }
     }

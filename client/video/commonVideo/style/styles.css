@@ -1896,3 +1896,78 @@ body {
 .control-btn.raise-hand-btn .hand-emoji {
   font-size: 22px; 
 }
+/* ============================================
+   מסגרת מהבהבת - 30 שניות אחרונות!
+   ============================================ */
+
+/* מסגרת אדומה מהבהבת - זמן אוזל! */
+.participant-box.time-warning {
+  animation: blink-red-strong 0.5s infinite !important;
+  border: 4px solid #ff0000 !important;
+}
+
+@keyframes blink-red-strong {
+  0%, 100% { 
+    border-color: #ff0000;
+    box-shadow: 0 0 30px rgba(255, 0, 0, 1);
+    transform: scale(1);
+  }
+  50% { 
+    border-color: #ffff00;
+    box-shadow: 0 0 50px rgba(255, 255, 0, 1);
+    transform: scale(1.02);
+  }
+}
+
+/* מסגרת זהב מהבהבת - מנחה עם זמן אוזל */
+.participant-box.speaker-frame-gold.time-warning {
+  animation: blink-gold-strong 0.5s infinite !important;
+}
+
+@keyframes blink-gold-strong {
+  0%, 100% { 
+    border-color: #ffd700;
+    box-shadow: 0 0 30px rgba(255, 215, 0, 1);
+    transform: scale(1);
+  }
+  50% { 
+    border-color: #ff0000;
+    box-shadow: 0 0 50px rgba(255, 0, 0, 1);
+    transform: scale(1.02);
+  }
+}
+
+/* מסגרת ירוקה מהבהבת - דובר עם זמן אוזל */
+.participant-box.speaker-frame-green.time-warning {
+  animation: blink-green-red-strong 0.5s infinite !important;
+}
+
+@keyframes blink-green-red-strong {
+  0%, 100% { 
+    border-color: #00ff00;
+    box-shadow: 0 0 30px rgba(0, 255, 0, 1);
+    transform: scale(1);
+  }
+  50% { 
+    border-color: #ff0000;
+    box-shadow: 0 0 50px rgba(255, 0, 0, 1);
+    transform: scale(1.02);
+  }
+}
+
+/* טקסט יתרה אדום כשנגמר הזמן */
+.participant-times span:first-child.time-critical {
+  color: #ff0000 !important;
+  font-weight: bold !important;
+  animation: pulse-text-strong 0.3s infinite !important;
+  text-shadow: 0 0 5px rgba(255, 0, 0, 0.8) !important;
+}
+
+@keyframes pulse-text-strong {
+  0%, 100% { 
+    transform: scale(1); 
+  }
+  50% { 
+    transform: scale(1.2); 
+  }
+}

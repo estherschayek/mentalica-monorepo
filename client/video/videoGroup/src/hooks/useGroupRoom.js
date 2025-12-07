@@ -146,12 +146,12 @@ export function useGroupRoom() {
             [sid]: (prev[sid] || 0) + 1
           }));
 
-          // יתרה ↓
+          // יתרה ↓ (גם מתחת ל-0!)
           setTimeAllocations(prev => {
             const current = prev[sid] ?? 0;
             return {
               ...prev,
-              [sid]: current > 0 ? current - 1 : 0
+              [sid]: current - 1
             };
           });
         }, 1000);
@@ -182,7 +182,7 @@ export function useGroupRoom() {
         // צליל רק אצל אחרים
         if (connectedRoom && message.participantSid !== connectedRoom.localParticipant.sid) {
           try {
-            const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZjTkIGGS57OihUhELTKXh8bllHAU2jdXxzn0vBSh+zPLaizsIGGi98OujUxEJS6Th8blnHwU1i9Tw0IIyBCh/zfPajDwIG2m98OykUhEJSqPg8L1qIAU1i9Tw0IIyBCl+zfPaizsIGmi88OykUhEJSqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISaPf8L1pIAU=');
+            const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZjTkIGGS57OihUhELTKXh8bllHAU2jdXxzn0vBSh+zPLaizsIGGi98OujUxEJS6Th8blnHwU1i9Tw0IIyBCh/zfPajDwIG2m98OykUhEJSqPg8L1qIAU1i9Tw0IIyBCl+zfPaizsIGmi88OykUhEJSqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8LxqIQU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISqPf8L1pIAU2jtPvz4EwBCl+zfPajDsIF2e78OykUhEISaPf8L1pIAU=');
             audio.volume = 0.35;
             audio.play().catch(err => console.log('לא ניתן להשמיע צליל:', err));
           } catch (e) {
@@ -214,6 +214,25 @@ export function useGroupRoom() {
             calculateAndBroadcastTimeAllocations(connectedRoom, currentModeratorSid);
           }
         }, 200);
+      }
+      
+      // ← חדש! משתתף השתיק את עצמו - המנחה צריך לעצור אותו
+      if (message.type === 'participantSelfMuted' && userRole === 'moderator') {
+        console.log('🔇 משתתף השתיק את עצמו:', message.participantSid);
+        // עצור את המשתתף
+        if (currentSpeaker === message.participantSid) {
+          console.log('⏹️ עוצר את המשתתף שהשתיק את עצמו');
+          clearAllLocalTimers();
+          setCurrentSpeaker(null);
+          
+          // שלח הודעה לכל החדר
+          if (dataTrackRef.current) {
+            dataTrackRef.current.send(JSON.stringify({
+              type: 'speakerChange',
+              speakerSid: null
+            }));
+          }
+        }
       }
     } catch (e) {
       console.error('שגיאה בפענוח הודעת data:', e);
@@ -358,10 +377,20 @@ export function useGroupRoom() {
         updateParticipants(connectedRoom);
 
         if (currentModeratorSid && dataTrackRef.current) {
-          dataTrackRef.current.send(JSON.stringify({
-            type: 'moderatorInfo',
-            moderatorSid: currentModeratorSid
-          }));
+          // ← שידורים מרובים של moderatorInfo!
+          let moderatorBroadcastCount = 0;
+          const broadcastModeratorInfo = setInterval(() => {
+            if (moderatorBroadcastCount < 10 && dataTrackRef.current) {
+              dataTrackRef.current.send(JSON.stringify({
+                type: 'moderatorInfo',
+                moderatorSid: currentModeratorSid
+              }));
+              moderatorBroadcastCount++;
+              console.log(`📡 שידור moderatorInfo #${moderatorBroadcastCount} למשתתף חדש`);
+            } else {
+              clearInterval(broadcastModeratorInfo);
+            }
+          }, 300);
 
           // כמה שידורים של timeAllocations
           let timeAllocationsSent = 0;
@@ -447,9 +476,35 @@ export function useGroupRoom() {
 
       setTimeAllocations(prev => {
         const current = prev[participantSid] ?? 0;
+        const newTime = current - 1; // ← ימשיך לרדת גם מתחת ל-0!
+        
+        // ← אם הגענו ל-30- שניות, עצור אוטומטית ושתק!
+        if (newTime <= -30) {
+          console.log('⏰ הזמן נגמר! עוצר ומשתיק אוטומטית את:', participantSid);
+          
+          // עצור את הדיבור
+          setTimeout(() => {
+            clearAllLocalTimers();
+            setCurrentSpeaker(null);
+            
+            // שלח הודעות עצירה ושתיקה לכל החדר!
+            if (dataTrackRef.current) {
+              dataTrackRef.current.send(JSON.stringify({
+                type: 'speakerChange',
+                speakerSid: null
+              }));
+              
+              dataTrackRef.current.send(JSON.stringify({
+                type: 'disableAudio',
+                participantSid: participantSid
+              }));
+            }
+          }, 100);
+        }
+        
         return {
           ...prev,
-          [participantSid]: current > 0 ? current - 1 : 0
+          [participantSid]: newTime
         };
       });
     }, 1000);
@@ -572,6 +627,18 @@ export function useGroupRoom() {
     if (!publication || !publication.track) return false;
 
     const track = publication.track;
+    
+    // ← חדש! אם משתתף משתיק את עצמו בזמן שהוא מדבר, שלח הודעה למנחה!
+    if (track.isEnabled && userRole === 'participant' && currentSpeaker === room.localParticipant.sid) {
+      console.log('🔇 משתתף משתיק את עצמו - שולח הודעה למנחה');
+      if (dataTrackRef.current) {
+        dataTrackRef.current.send(JSON.stringify({
+          type: 'participantSelfMuted',
+          participantSid: room.localParticipant.sid
+        }));
+      }
+    }
+    
     if (track.isEnabled) {
       track.disable();
     } else {
