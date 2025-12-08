@@ -133,13 +133,15 @@ const App = () => {
     };
 
     // שליחת הודעה לסוכן, הצגת שם הסוכן, ושמירת אובייקט השיחה המלא בלוג
-    const sendMessage = async () => {
+    const sendMessage = async (msgFromForm = null) => {
+        // 2. קובעים את הטקסט לשליחה: או מהטופס (אם נשלח), או מהסטייט (שורת הקלט)
+        const message = (typeof msgFromForm === 'string') ? msgFromForm : message;
+        // 3. בודקים שיש טקסט (על המשתנה החדש textToSend)
         if (!message.trim()) return;
-
         setIsLoading(true);
+        // 4. משתמשים בטקסט הנכון
         const userMessage = message;
         setMessage('');
-
         // לוג לפני שליחה
         console.log('[CLIENT] שולח הודעה:', {
             userId,
@@ -182,8 +184,6 @@ const App = () => {
             else {
                 console.error('Error connecting to server:', err.message);
             }
-
-
             // נניח שהשרת מחזיר גם agentName (listener/investigator/advisor)
             const aiResponse = res.data.response || 'מצטער, לא הצלחתי לעבד את ההודעה';
             const agentName = res.data.agentName || 'סוכן לא ידוע';
@@ -336,13 +336,75 @@ const App = () => {
         return null;
     };
 
-    const summaryObj = getCurrentSummary();
-    const [showForm, setShowForm] = useState(false); // מצב כדי לעקוב אם להציג את הטופס
 
+
+    const summaryObj = getCurrentSummary();
+
+
+    const [showForm, setShowForm] = useState(false); // מצב כדי לעקוב אם להציג את הטופס
     const toggleForm = () => {
         setShowForm(prevShowForm => !prevShowForm); // הפוך את מצב הצגת הטופס
     };
+    // const lastAiMsg = [...history].reverse().find(m => m.ai !== null);
+    // const lastUserMsg = [...history].reverse().find(m => m.user !== null);
 
+
+
+    // const preparedFormData = {
+    //     userId: userId,
+    //     gender: summaryObj?.gender || '',
+    //     age: summaryObj?.age || 0,
+    //     birthYear: 0,
+    //     distressField: summaryObj?.mainTopic || '',
+    //     distressDescription: summaryObj?.currentIssue?.primaryProblem || summaryObj?.collectedInfo || '',
+    //     previousConversationContext: summaryObj?.advice || '',
+    //     // כאן נכנסת השאלה של הבוט
+    //     openQuestion: lastAiMsg ? lastAiMsg.ai : '',
+    //     // אם יש משהו ב-message (שורת הקלט), הוא ייכנס. אחרת - ההודעה האחרונה בהיסטוריה
+    //     userAnswer: message ? message : (lastUserMsg ? lastUserMsg.user : '')
+    // };
+    // // --- פונקציה שמקבלת את הנתונים מהטופס כשהמשתמש לוחץ שמור ---
+    // // --- פונקציה שמקבלת את הנתונים מהטופס כשהמשתמש לוחץ שמור ---
+    // // --- פונקציה שמקבלת את הנתונים מהטופס כשהמשתמש לוחץ שמור ---
+    // const handleFormSubmit = async (dataFromForm) => {
+    //     // 1. סוגרים את הטופס
+    //     toggleForm();
+
+    //     // 2. הכנת המידע לשליחה לשרת
+    //     // חשוב מאוד: כאן אנחנו מגדירים את ה"מפתח" לטבלת הכללים ב-DB
+    //     const payload = {
+    //         ...dataFromForm, // כל המידע מהטופס (גיל, מגדר, וכו')
+
+    //         // שם הנתב חייב להיות זהה ב-100% למה שמופיע אצלך ב-MongoDB (מהצילום מסך)
+    //         flowRouteName: "נתב שיחה בנושא בריאות הנפש",
+
+    //         // הרגש שעל פיו נבחר את הכלל.
+    //         // כאן אנחנו לוקחים אותו מהשדה "תחום מצוקה" בטופס, או ברירת מחדל "אשמה" אם הוא ריק
+    //         emotionPattern: dataFromForm.distressField || "אשמה"
+    //     };
+
+    //     try {
+    //         setIsLoading(true); // סימון שהמערכת טוענת
+
+    //         // 3. שליחה לנקודת הקצה החדשה בשרת
+    //         // ודא שהפורט (3008) תואם לשרת שלך
+    //         const response = await axios.post('http://localhost:3008/api/prompts/generate-full', payload);
+
+    //         if (response.data.success && response.data.prompt) {
+    //             // 4. השרת החזיר פרומפט מוכן! שולחים אותו לצ'אט
+    //             console.log('[CLIENT] קיבלתי פרומפט מהשרת:', response.data.prompt);
+    //             sendMessage(response.data.prompt);
+    //         } else {
+    //             console.error('השרת לא החזיר פרומפט תקין');
+    //         }
+
+    //     } catch (error) {
+    //         console.error('Error fetching prompt from server:', error);
+    //         alert('שגיאה ביצירת הפרומפט מול השרת');
+    //     } finally {
+    //         setIsLoading(false);
+    //     }
+    // };
     console.log('history:', history);
     console.log('agentDecisions:', agentDecisions);
 
@@ -354,10 +416,21 @@ const App = () => {
                         <h1>AIME <LuHeartHandshake /></h1>
                         <div>
                             <button onClick={toggleForm}>
-                                {showForm ? 'הסתר טופס נתונים' : 'למילוי טופס נתונים'} {/* טקסט הכפתור משתנה בהתאם למצב */}
+                                {showForm ? 'הסתר טופס נתונים' : 'ליצירת פרומפט'}
                             </button>
+                            {showForm && (
+                                <PromptForm
+                                    // מעבירים את הנתונים הגולמיים
+                                    history={history}
+                                    summary={summaryObj}
+                                    currentInput={message} // מה שכתוב בשורת הקלט כרגע
+                                    userId={userId}
 
-                            {showForm && <PromptForm />} {/* הצג את PromptForm אם showForm הוא true */}
+                                    // פונקציות פעולה
+                                    onSend={sendMessage}
+                                    onClose={toggleForm}
+                                />
+                            )}
                         </div>
                         <p>לתמיכה נפשית AI סוכנת</p>
                         {/* שדה לשינוי מזהה משתמש */}

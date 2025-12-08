@@ -1,14 +1,17 @@
 const mongoose = require('mongoose');
 
 const promptInputSchema = new mongoose.Schema({
-  gender: { type: String, required: true },
-  birthYear: { type: Number, required: true },
-  age: { type: Number, required: true },
-  distressField: { type: String, required: true },
-  distressDescription: { type: String, required: true },
-  previousConversationContext: { type: String },
-  openQuestion: { type: String, required: true },
-  userAnswer: { type: String },
+  gender: { type: String, default: '' },
+  age: { type: Number, default: 0 },
+  birthYear: { type: Number, default: 0 },
+  distressField: { type: String, default: '' },
+  distressDescription: { type: String, default: '' },
+  previousConversationContext: { type: String, default: '' },
+  openQuestion: { type: String, default: '' },
+  userAnswer: { type: String, default: '' },
+  
+  flowRouteName: { type: String },
+  emotionPattern: { type: String },
   createdAt: { type: Date, default: Date.now }
 });
 
