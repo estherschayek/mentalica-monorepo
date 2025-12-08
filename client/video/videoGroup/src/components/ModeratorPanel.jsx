@@ -15,7 +15,6 @@ export default function ModeratorPanel({
 
   function handleTransfer() {
     if (transferFrom && transferTo && transferAmount > 0) {
-      // ← תיקון: כפול ב-60 כי transferAmount זה דקות!
       onTransferTime(transferFrom, transferTo, transferAmount * 60);
       setTransferFrom('');
       setTransferTo('');

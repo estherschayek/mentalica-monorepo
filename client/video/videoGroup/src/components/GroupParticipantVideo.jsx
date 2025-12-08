@@ -5,7 +5,7 @@ export default function GroupParticipantVideo({
   isLocal, 
   isSpeaking, 
   isModerator,
-  isHandRaised, // ← חדש!
+  isHandRaised,   
   speakingTime,
   remainingTime
 }) {
@@ -206,7 +206,7 @@ export default function GroupParticipantVideo({
     remainingTime <= 30 &&      // ← קטן או שווה ל-30 (התחיל הבהוב)
     isSpeaking;                 // ← והוא בפועל מדבר!
     
-  // ← תיקון! הטקסט יהבהב רק בין 0:00 ל-30-
+  //  ! הטקסט יהבהב רק בין 0:00 ל-30-
   const isTimeCritical = remainingTime <= 0 && remainingTime > -30;
 
   return (
@@ -236,7 +236,7 @@ export default function GroupParticipantVideo({
         <div className="participant-name-display">
           {displayName}
           {isModerator && ' ⭐'}
-          {isSpeaking && ' 🎤'}
+          {isSpeaking && ' 🟢'}
           {isHandRaised && <span className="hand-raised-icon"> ✋</span>}
         </div>
         <div className="participant-times">

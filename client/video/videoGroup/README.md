@@ -1,85 +1,82 @@
-Mentalica Group Video Room
+# 📦 videoGroup
 
-תיאור הרכיב:
-רכיב שיחות וידאו קבוצתיות עד 12 משתתפים עם תמיכה במנחה, הקצאת זמן דיבור, צ'אט, אמוג'ים, שיתוף מסך וניהול מתקדם בזמן אמת על בסיס Twilio Video.
+## 🧠 תיאור הרכיב
+מערכת שיחות וידאו קבוצתיות (עד 12 משתתפים) עם ניהול זמן מתקדם, בקרת מנחה, והתראות חזותיות.
 
-בעל/ת אחריות:
-חדוי אלבז
+## 👤 בעל/ת אחריות
+תמר
 
-יכולות מרכזיות:
+## 📌 תחומי אחריות
+- ניהול חדר וידאו קבוצתי עם Twilio Video
+- מערכת ניהול זמן: מנחה 10%, משתתפים 90%
+- בקרת מנחה: התחלה/עצירת דיבור, העברת זמן
+- התראות חזותיות: הבהוב 30 שניות אחרונות
+- השתקה אוטומטית ב--0:30
+- צ'אט, אימוג'י, הרמת יד
+- שיתוף מסך והקלטה
 
-שיחות וידאו מרובות משתתפים (עד 12)
+## 🗂 תלות בתיקיות אחרות
+- `../commonVideo/` – רכיבים משותפים (Controls, Chat, Emoji)
+- `../../server/` – API לטוקנים ואימות מנחה
 
-תמיכה בתפקידי Moderator ו-Participant
+## 🛠 טכנולוגיות/כלים
+- **Frontend**: React, Twilio Video SDK
+- **Backend**: Node.js, Express
+- **Database**: MongoDB (לאימות מנחה)
+- **Styling**: CSS Modules
 
-זיהוי דובר אוטומטי Dominant Speaker Detection
+## 🚀 הוראות הפעלה
 
-חלוקת זמן דיבור: מנחה 10% ושאר הזמן מתחלק בין המשתתפים
+### Server:
+```bash
+cd server/video/videoGroup
+npm install
+node index.js
+```
 
-ספירת זמן דיבור רק בעת דיבור בפועל
+### Client:
+```bash
+cd client/video/videoGroup
+npm install
+npm run dev 
+```
 
-העברת זמן בין משתתפים ע"י המנחה
+### כניסה כמנחה (ללא DB):
+- שם משתמש: `admin`
+- סיסמה: `admin123`
 
-סימון משתתפים: זהב = מנחה, ירוק = דובר פעיל, אדום = רגיל
+## 🚧 הערות פיתוח
 
-צ'אט חי עם מד הודעות שלא נקראו
+### חשוב לדעת:
+- **ללא חיבור ל-DB**: אפשר להיכנס כמנחה עם `admin / admin123`
+- **Twilio Credentials**: צריך `TWILIO_ACCOUNT_SID` ו-`TWILIO_AUTH_TOKEN` ב-`.env`
+- **NetFree**: אם יש חסימה, להוסיף `video.twilio.com` ו-`global.turn.twilio.com` להיתרים
 
-אמוג׳ים מונפשים על המסך
+### מבנה זמנים:
+- 0:30 → הבהוב מתחיל (אדום↔צהוב)
+- 0:00 → טקסט אדום מהבהב
+- -0:30 → השתקה אוטומטית + עצירת הבהוב
 
-שיתוף מסך דו-כיווני
+### Refs חשובים:
+- `userRoleRef` - תפקיד משתמש (למנוע stale closure)
+- `currentSpeakerRef` - דובר נוכחי (למנוע stale closure)
 
-פאנל ניהול מלא למנחה
+### Data Messages:
+- `moderatorInfo` - זיהוי מנחה
+- `speakerChange` - שינוי דובר
+- `timeAllocations` - סנכרון זמנים
+- `participantSelfMuted` - משתתף השתיק עצמו
+- `emoji` - שליחת אימוג'י
+- `raiseHand` - הרמת יד
 
-תלויות בתיקיות:
-Server:
-routes/token.js – יצירת טוקן Twilio
-routes/moderator.js – אימות מנחה
+### קבצים קריטיים:
+- `hooks/useGroupRoom.js` - לוגיקה מרכזית
+- `pages/GroupRoom.jsx` - עמוד ראשי
+- `components/GroupParticipantVideo.jsx` - תצוגת משתתף
 
-Client – Hooks:
-useGroupRoom.js – ניהול חדר, זמנים ודובר פעיל
-useChat.js – צ׳אט ונוטיפיקציות
-useEmoji.js – האנימציה של האמוג׳ים
-useGalleryRecording.js – הקלטת שיחה
+## 📝 API Endpoints
 
-Client – Components:
-GroupParticipantVideo.jsx
-ModeratorPanel.jsx
-Controls.jsx
-ChatInput.jsx
-ScreenShareView.jsx
-EmojiFloatContainer.jsx
-
-Styles:
-styles.css – grid, מסגרות, פאנל מנחה, notification badge
-
-טכנולוגיות:
-React
-Twilio Video SDK
-JavaScript ES6
-CSS Grid / Flexbox
-emoji-picker-react
-
-תהליך התחברות:
-
-בחירת תפקיד (מנחה/משתתף)
-
-אימות מנחה אם נדרש
-
-בקשת טוקן מהשרת
-
-התחברות לטוויליו
-
-יצירת Data Track
-
-חלוקת זמן
-
-זיהוי דובר → ספירת זמן
-
-אבטחה:
-אימות מנחה בשרת בלבד
-Token עם ACL
-אין שמירת סיסמאות בקליינט
-
-
-
-פיתוח: חדוי אלבז
+```
+GET  /api/token?identity=<name>&room=<room>&role=<moderator|participant>
+POST /api/moderator/verify { username, password, roomName }
+```

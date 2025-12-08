@@ -8,8 +8,8 @@ export default function Controls({
   toggleVideo,
   toggleAudio,
   startScreenShare,
- toggleRaiseHand, // ← חדש!
-  isHandRaised ,// ← חדש!
+ toggleRaiseHand, 
+  isHandRaised ,
   stopScreenShare,
   leaveRoom,
   videoEnabled,

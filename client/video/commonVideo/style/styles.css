@@ -1,5 +1,6 @@
 /* =============================
-   סידור כללי + הגדרות בסיס
+   סידור כללי + הגדרות בסיס  //Developer: חדוי אלבז
+
    ============================= */
 * {
   margin: 0;
@@ -500,13 +501,13 @@ body {
   font-weight: 600;
   margin-bottom: 4px;
   color: white;
-  font-size: 13px;
+  font-size:16px;
 }
 
 .participant-times {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 16px;
   color: #ccc;
 }
 

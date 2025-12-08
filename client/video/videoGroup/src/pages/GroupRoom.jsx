@@ -49,7 +49,7 @@ export default function GroupRoom() {
     error,
     userRole,
     moderatorSid,
-    raisedHands, // ← חדש!
+    raisedHands, 
     dataTrackRef,
     screenTrackRef,
     joinRoom,
@@ -61,7 +61,7 @@ export default function GroupRoom() {
     toggleVideo: toggleVideoBase,
     toggleAudio: toggleAudioBase,
     leaveRoom,
-    toggleRaiseHand, // ← חדש!
+    toggleRaiseHand, 
     setError,
     setCurrentSpeaker,
     setTimeAllocations
@@ -79,7 +79,6 @@ export default function GroupRoom() {
     formatTime
   } = useGalleryRecording();
 
-  // ← הוספת console.log מפורט!
   useEffect(() => {
     console.log('👁️ GroupRoom: timeAllocations עודכן!');
     console.log('📊 תוכן timeAllocations:', JSON.stringify(timeAllocations, null, 2));
@@ -104,7 +103,6 @@ export default function GroupRoom() {
           }
         }
 
-        // ← מחקתי את הטיפול ב-timeTransfer כי useGroupRoom כבר מטפל!
 
         // 🆕 סנכרון מלא של הקצאת זמנים מהמנחה לכל החדר
         if (msg.type === 'timeAllocations') {
@@ -392,7 +390,6 @@ export default function GroupRoom() {
         return;
       }
       
-      // ← תיקון! אם הזמן נגמר (פחות מ-30- שניות), לא ניתן להפעיל מיקרופון!
       const myTime = timeAllocations[room?.localParticipant?.sid] || 0;
       if (myTime < -30) {
         console.log('❌ הזמן נגמר! לא ניתן להפעיל מיקרופון');
@@ -688,7 +685,7 @@ export default function GroupRoom() {
           {participants.map(p => {
             const isSpeaking = currentSpeaker === p.sid;
             const isModerator = p.sid === moderatorSid;
-            const isHandRaised = raisedHands[p.sid] || false; // ← חדש!
+            const isHandRaised = raisedHands[p.sid] || false; 
 
             return (
               <GroupParticipantVideo
@@ -697,7 +694,7 @@ export default function GroupRoom() {
                 isLocal={p === room.localParticipant}
                 isSpeaking={isSpeaking}
                 isModerator={isModerator}
-                isHandRaised={isHandRaised} // ← חדש!
+                isHandRaised={isHandRaised} 
                 speakingTime={speakingTimes[p.sid] || 0}
                 remainingTime={timeAllocations[p.sid] || 0}
               />
@@ -733,8 +730,8 @@ export default function GroupRoom() {
         moderatorPanelOpen={moderatorPanelOpen}
         setModeratorPanelOpen={setModeratorPanelOpen}
         unreadMessages={unreadMessages}
-        toggleRaiseHand={toggleRaiseHand} // ← חדש!
-        isHandRaised={raisedHands[room?.localParticipant?.sid]} // ← חדש!
+        toggleRaiseHand={toggleRaiseHand} 
+        isHandRaised={raisedHands[room?.localParticipant?.sid]} 
       />
 
       {participantsOpen && (

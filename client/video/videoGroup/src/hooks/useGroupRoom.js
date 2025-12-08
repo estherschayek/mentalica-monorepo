@@ -21,7 +21,7 @@ export function useGroupRoom() {
   const TOTAL_TIME = 3600;
   const MODERATOR_PERCENTAGE = 0.1;
 
-  // ===== חישוב וזריעת זמנים ראשוני =====
+  // ===== חישוב  זמנים ראשוני =====
   const calculateAndBroadcastTimeAllocations = useCallback((currentRoom, currentModeratorSid) => {
     if (!currentRoom || !currentModeratorSid) return;
 
@@ -628,7 +628,6 @@ export function useGroupRoom() {
 
     const track = publication.track;
     
-    // ← חדש! אם משתתף משתיק את עצמו בזמן שהוא מדבר, שלח הודעה למנחה!
     if (track.isEnabled && userRole === 'participant' && currentSpeaker === room.localParticipant.sid) {
       console.log('🔇 משתתף משתיק את עצמו - שולח הודעה למנחה');
       if (dataTrackRef.current) {
