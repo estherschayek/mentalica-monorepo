@@ -6,11 +6,6 @@ import { useFlowActions } from '../../../actions/useFlowActions';
 import { findChoiceActionById, addActionToBranch, areAllBranchesComplete, computeNextContextAfterEnd, getCurrentPositionDescription, isEntireFlowComplete } from '../utils/flowUtils';
 import { getActionTypeLabel } from '../../../i18n/actionTypeLabel';
 
-// --- INITIAL STATE DEFINITIONS (לא שונה) ---
-// const createInitialChoice = () => ({
-//     question: '',
-//     options: [{ id: uuid(), label: '' }, { id: uuid(), label: '' }]
-// });
 
 const createInitialChoiceState = () => ({
     question: '',
@@ -284,49 +279,6 @@ function updateBranchInFlow(actions, path, updatedBranch) {
         return action;
     });
 }
-
- 
-// const handleSaveChoice = async () => {
-//     const newChoiceAction = {
-//         id: uuid(),
-//         type: 'choice',
-//         content: choiceFormData,
-//         branches: choiceFormData.options.reduce((acc, option) => {
-//             acc[option.id] = []; // מבנה אובייקט רגיל — מצוין
-//             return acc;
-//         }, {})
-//     };
-
-//     // בונה את ה-flow המעודכן (IMMUTABLE)
-//     const updatedFlow = conversationFlow
-//         ? { ...conversationFlow, actions: [newChoiceAction, ...(conversationFlow.actions || [])] }
-//         : { id: uuid(), name: "New Flow", actions: [newChoiceAction] }; 
-//         // רק למקרה שאין עדיין Flow — שלא יישאר undefined
-
-//     // עדכון state מקומי
-//     setConversationFlow(structuredClone(updatedFlow));
-
-//     try {
-//         const saved = await saveFlowAction(updatedFlow);
-//         console.log("🟢 Choice saved result:", saved?.data);
-
-//         if (saved?.data) {
-//             // שימי לב: useFlowActions כבר ממיר Object → Map!
-//             setConversationFlow(saved.data);
-//         }
-//     } catch (error) {
-//         console.error('🔴 Failed to auto-save flow:', error);
-//     }
-
-//     // עדכון contextStack
-//     const firstOptionId = newChoiceAction.content.options[0]?.id;
-//     if (firstOptionId) {
-//         setContextStack([{ 
-//             choiceActionId: newChoiceAction.id, 
-//             activeOptionId: firstOptionId 
-//         }]);
-//     }
-// };
 
     // Handler for selecting an action option
     const handleSelectActionOption = (option) => setSelectedActionOption(option);

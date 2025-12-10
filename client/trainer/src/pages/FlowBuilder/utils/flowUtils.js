@@ -1,19 +1,6 @@
 // This file contains pure, non-stateful helper functions for traversing the flow tree.
 import { v4 as uuid } from 'uuid';
 
-// Recursive function to find a choice action by ID
-// export const findChoiceActionById = (actions, actionId) => {
-//     for (const action of actions) {
-//         if (action.id === actionId) return action;
-//         if (action.type === 'choice' && action.branches) {
-//             for (const branchKey in action.branches) {
-//                 const found = findChoiceActionById(action.branches[branchKey], actionId);
-//                 if (found) return found;
-//             }
-//         }
-//     }
-//     return null;
-// };
 
   // פונקציה עזר למציאת choice action
   export const findChoiceActionById = (actions, id) => {
@@ -39,116 +26,6 @@ import { v4 as uuid } from 'uuid';
   };
   
 
-
-// Recursive function to add an action to a specific branch
-// export const addActionToBranch = (actions, stack, newAction) => {
-//     if (stack.length === 0) return actions;
-//     const [currentLevel, ...restOfStack] = stack;
-//     return actions.map(action => {
-//         if (action.id === currentLevel.choiceActionId) {
-//             if (restOfStack.length === 0) {
-//                 const activeBranch = action.branches[currentLevel.activeOptionId] || [];
-//                 // Prevent duplicate endConversation consecutively
-//                 const lastAction = activeBranch[activeBranch.length - 1];
-//                 if (newAction.type === 'endConversation' && lastAction?.type === 'endConversation') {
-//                     return action;
-//                 }
-//                 return { ...action, branches: { ...action.branches, [currentLevel.activeOptionId]: [...activeBranch, newAction] } };
-//             } else {
-//                 const newBranches = { ...action.branches };
-//                 for (const branchKey in newBranches) {
-//                     newBranches[branchKey] = addActionToBranch(newBranches[branchKey], restOfStack, newAction);
-//                 }
-//                 return { ...action, branches: newBranches };
-//             }
-//         }
-//         return action;
-//     });
-// };
-// export const addActionToBranch = (actions, path, newAction) => {
-//     if (!path || path.length === 0) {
-//         // אין path -> מוסיפים לרמה העליונה
-//         return [...actions, newAction];
-//       }
-
-//      // רקורסיה לפי path
-//   const [currentId, ...restPath] = path;
-
-//   return actions.map(action => {
-//     if (action.id === currentId) {
-//       // אם יש עוד path להמשיך אליו
-//       if (restPath.length > 0) {
-//         const nextActions = action.branches || {};
-
-//         // עבור כל key ב־branches, אם הוא נמצא ב־path, עדכון child
-//         for (const [branchId, branchActions] of Object.entries(nextActions)) {
-//           if (branchId === restPath[0]) {
-//             nextActions[branchId] = addActionToBranch(branchActions, restPath, newAction);
-//           }
-//         }
-
-//         return { ...action, branches: nextActions };
-//       } else {
-//         // זה המקום שבו מוסיפים את ה־action
-//         const updatedBranches = { ...action.branches };
-
-//         // יוצרים key לכל option אם לא קיים
-//         if (newAction.content?.options) {
-//           newAction.content.options.forEach(opt => {
-//             if (!updatedBranches[opt.id]) updatedBranches[opt.id] = [];
-//           });
-//         }
-
-//         return { ...action, branches: updatedBranches };
-//       }
-//     }
-//     return action;
-//   });
-// };
-// export const addActionToBranch = (actions, path, newAction) => {
-//     if (!path || path.length === 0) {
-//       // אין path -> מוסיפים לרמה העליונה
-//       return [...actions, newAction];
-//     }
-  
-//     const [currentId, ...restPath] = path;
-  
-//     return actions.map(action => {
-//       if (action.id === currentId) {
-//         // אם יש עוד path להמשיך אליו
-//         if (restPath.length > 0) {
-//           const nextActions = action.branches || {};
-  
-//           for (const [branchId, branchActions] of Object.entries(nextActions)) {
-//             if (branchId === restPath[0]) {
-//               // הוספת parentId ל־newAction
-//               const actionWithParent = { ...newAction, parentId: currentId };
-//               nextActions[branchId] = addActionToBranch(branchActions, restPath, actionWithParent);
-//             }
-//           }
-  
-//           return { ...action, branches: nextActions };
-//         } else {
-//           // מוסיפים את ה־action לכל branch הקיים לפי options
-//           const updatedBranches = { ...action.branches };
-  
-//           if (newAction.content?.options) {
-//             newAction.content.options.forEach(opt => {
-//               if (!updatedBranches[opt.id]) updatedBranches[opt.id] = [];
-//               // מוסיפים את ה־newAction ל־branch
-//               updatedBranches[opt.id] = [...updatedBranches[opt.id], { ...newAction, parentId: currentId }];
-//             });
-//           }
-//            // ⚡ כאן מעדכנים parentId
-//         newAction.parentId = action.id;
-  
-//           return { ...action, branches: updatedBranches };
-//         }
-//       }
-  
-//       return action;
-//     });
-//   };
 export function addActionToBranch(actions, path, newAction) {
     const [parentActionId, branchId] = path;
   

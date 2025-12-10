@@ -1,24 +1,4 @@
-// Clean data transformation utility for NavigationSidebar
-// Converts complex conversationFlow structure to simple tree nodes for rendering
 
-// function ensureChoiceBranches(action) {
-//     if (action.type !== "choice") return action;
-
-//     const options = action.content?.options || [];
-//     const safeBranches = {};
-
-//     options.forEach(opt => {
-//         const id = opt.id;
-//         const existing = action.branches?.[id];
-
-//         safeBranches[id] = Array.isArray(existing) ? existing : [];
-//     });
-
-//     return {
-//         ...action,
-//         branches: safeBranches
-//     };
-// }
 export const buildNavigationTree = (actions, parentContextPath = [], parentNumber = '') => {
     if (!actions || actions.length === 0) return [];
 
@@ -64,50 +44,6 @@ export const buildNavigationTree = (actions, parentContextPath = [], parentNumbe
         return node;
     });
 };
-
-
-// export const buildNavigationTree = (actions, parentPath = []) => {
-//     if (!actions || actions.length === 0) return [];
-
-//     return actions
-//         .map(a => {
-//             const action = ensureChoiceBranches(a); // ← הוספת שורה זו
-//             if (!action || !action.id || !action.type) return null;
-
-//             const node = {
-//                 id: action.id,
-//                 label: getActionLabel(action),
-//                 type: action.type,
-//                 path: [...parentPath],
-//                 children: []
-//             };
-
-//             if (action.type === 'choice' && action.content?.options) {
-//                 node.children = action.content.options.map(option => {
-//                     const optionPath = [
-//                         ...parentPath,
-//                         { choiceActionId: action.id, activeOptionId: option.id }
-//                     ];
-
-//                     console.log("BRANCHES FOR ACTION", action.id, action.branches);
-
-//                     return {
-//                         id: option.id,
-//                         label: `תשובה: ${option.label || 'תשובה ללא שם'}`,
-//                         type: 'option',
-//                         path: optionPath,
-//                         children: buildNavigationTree(
-//                             action.branches[option.id],
-//                             optionPath
-//                         )
-//                     };
-//                 });
-//             }
-
-//             return node;
-//         })
-//         .filter(Boolean);
-// };
 
 
 // Helper function to get appropriate label for each action type
