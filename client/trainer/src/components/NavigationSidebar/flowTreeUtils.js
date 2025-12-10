@@ -1,73 +1,74 @@
-// Clean data transformation utility for NavigationSidebar
-// Converts complex conversationFlow structure to simple tree nodes for rendering
 
-export const buildNavigationTree = (actions, parentPath = []) => {
+export const buildNavigationTree = (actions, parentContextPath = [], parentNumber = '') => {
     if (!actions || actions.length === 0) return [];
 
-    return actions.map(action => {
-        if (!action || !action.id || !action.type) {
-            return null;
-        }
+    return actions.map((action, idx) => {
+        const currentNumber = parentNumber ? `${parentNumber}.${idx + 1}` : `${idx + 1}`;
         const node = {
             id: action.id,
-            label: getActionLabel(action),
             type: action.type,
-            path: [...parentPath], // For non-choice actions, keep parent path
+            label: getActionLabel(action),
+            number: currentNumber,
+            // for a choice node, navigation occurs via its option children; keep path as parentContextPath
+            path: parentContextPath,
             children: []
         };
 
-        if (action.type === 'choice' && action.content && action.content.options) {
-            // For choice actions, we need to create branches for each option
-            node.children = action.content.options.map(option => {
-                // Path to navigate to this specific option
-                const optionPath = [...parentPath, { 
-                    choiceActionId: action.id, 
-                    activeOptionId: option.id 
-                }];
-                console.log("BRANCHES FOR ACTION", action.id, action.branches);
-                return {
-                    id: option.id,
-                    label: `תשובה: ${option.label || 'תשובה ללא שם'}`,
-                    type: 'option',
-                    path: optionPath,
-                    children: buildNavigationTree(
-                        action.branches &&
-                        action.branches[option.id] &&
-                        Array.isArray(action.branches[option.id])
-                            ? action.branches[option.id]
-                            : [],
-                        optionPath
-                    )
-                    
-                    // children: buildNavigationTree(
-                    //     (action.branches && action.branches[option.id]) ? action.branches[option.id] : [], 
-                    //     optionPath
-                    // )
-                };
-            });
+        if (action.type !== "choice" || !action.content?.options) {
+            return node;
         }
 
+        // support both Map and plain object for branches
+        const branches =
+            action.branches instanceof Map
+                ? Object.fromEntries(action.branches)
+                : (action.branches || {});
+
+        node.children = action.content.options.map((option, optIdx) => {
+            const optionPath = [
+                ...parentContextPath,
+                { choiceActionId: action.id, activeOptionId: option.id }
+            ];
+            const optionNumber = `${currentNumber}.${optIdx + 1}`;
+
+            return {
+                id: option.id,
+                type: "option",
+                label: `תשובה: ${option.label || "תשובה ללא שם"}`,
+                number: optionNumber,
+                path: optionPath,
+                children: buildNavigationTree(branches[option.id] || [], optionPath, optionNumber)
+            };
+        });
+
         return node;
-    }).filter(Boolean); // Remove null values
+    });
 };
+
 
 // Helper function to get appropriate label for each action type
 const getActionLabel = (action) => {
     switch (action.type) {
         case 'choice':
-            return action.content.question || 'שאלת בחירה';
+            return action.content?.question || 'שאלת בחירה';
         case 'message':
-            return action.content.content || 'הודעה';
+            return action.content?.content || 'הודעה';
         case 'endConversation':
-            return action.content.endMessage || 'סיום שיחה';
+            return action.content?.endMessage || 'סיום שיחה';
         case 'openQuestion':
-            return action.content.question || 'שאלה פתוחה';
+            return action.content?.question || 'שאלה פתוחה';
         case 'multipleChoice':
-            return action.content.question || 'רב ברירה';
+            return action.content?.question || 'רב ברירה';
         case 'scale':
-            return action.content.question || 'דירוג';
+            return action.content?.question || 'דירוג';
+        case 'uploadImage':
+            return action.content?.caption || 'העלאת תמונה';
+        case 'link':
+            return action.content?.text || 'קישור';
+        case 'uploadFile':
+            return action.content?.description || 'העלאת קובץ';
         case 'fileUpload':
-            return 'העלאת קובץ';
+            return action.content?.description || 'העלאת קובץ';
         case 'audioMessage':
             return 'הודעה קולית';
         case 'videoMessage':

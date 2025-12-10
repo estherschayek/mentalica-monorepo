@@ -18,7 +18,8 @@ const BranchEditor = ({
     // Create a ref for the scrolling container
     const scrollContainerRef = useRef(null);
     const { t } = useTranslation();
-
+    
+    console.log("%c🔥 FLOW EDITOR REMOUNT", "color: red; font-size: 20px");
     // This effect runs every time the 'actions' array changes
     useEffect(() => {
         // Automatically scroll to the bottom to show the newest content
@@ -33,7 +34,7 @@ const BranchEditor = ({
             {/* The list of actions comes FIRST in the code */}
             <div ref={scrollContainerRef} className={styles.actionListWrapper}>
                 <ActionList
-                    actions={actions}
+                    actions={Array.isArray(actions) ? actions : Object.values(actions)}
                     />
             </div>
 
@@ -47,7 +48,7 @@ const BranchEditor = ({
                         selectedOption={selectedOption}
                         initialStateMap={initialStateMap}
                         onSelectOption={onSelectOption}
-                        addNewAction={onAddNewAction}
+                        onAddNewAction={onAddNewAction}
                         willCompleteFlow={willCompleteFlow}
                     />
                 </div>

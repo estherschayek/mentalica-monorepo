@@ -8,20 +8,22 @@ import plusIcon from '@commonClient/assets/plus.svg';
 const ChoiceAction = ({ isDisabled = false, onSave, value, onChange, activeOptionId, onSelectOption }) => {
     const { t } = useTranslation();
 
+    const safeValue = value || { question: '', options: [] };
+    const safeOptions = Array.isArray(safeValue.options) ? safeValue.options : [];
 
     const handleQuestionChange = (name, newQuestionValue) => {
         // Report to parent that the question needs to be updated
-        onChange({ type: 'UPDATE_QUESTION', payload: newQuestionValue });
+        onChange?.({ type: 'UPDATE_QUESTION', payload: newQuestionValue });
     };
 
     const handleAnswerChange = (index, newAnswerValue) => {
         // Report to parent that a specific option needs to be updated
-        onChange({ type: 'UPDATE_OPTION', payload: { index, value: newAnswerValue } });
+        onChange?.({ type: 'UPDATE_OPTION', payload: { index, value: newAnswerValue } });
     };
 
     const handleAddAnswer = () => {
         // Report to parent that a new option should be added
-        onChange({ type: 'ADD_OPTION' });
+        onChange?.({ type: 'ADD_OPTION' });
     };
     
     // The save function just triggers the onSave prop.
@@ -31,23 +33,20 @@ const ChoiceAction = ({ isDisabled = false, onSave, value, onChange, activeOptio
         }
     };
 
-    // If no data is provided yet, don't render anything.
-    if (!value) return null;
-
     return (
         <div className={`${styles.formContainer} ${isDisabled ? styles.disabled : ''}`}>
             <Input
                 label={t('question')}
                 name="question"
                 type="text"
-                value={value.question} // Read from props.value
+                value={safeValue.question || ''} // Read from props.value
                 onChange={handleQuestionChange}
                 disabled={isDisabled}
             />
 
             <div className={styles.answersContainer}>
                 <div className={styles.title}>{t('answers')}</div>
-                {value.options.map((option, index) => {
+                {safeOptions.map((option, index) => {
                     // This logic determines if the current option should be highlighted
                     const isActive = option.id === activeOptionId;
 

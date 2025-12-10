@@ -37,9 +37,6 @@ router.delete('/:id', flowController.deleteFlow);
 // 📄 שליפת כל ה־Flows עם פגינציה
 router.get('/', flowController.getAllFlows);
 
-// 🔍 חיפוש שיחות עם סינון מתקדם
-router.post('/search', flowController.searchFlows);
-
 // 🧪 בדיקת ולידציה של מבנה ה-Flow
 router.post('/validate', flowController.validate);
 

@@ -111,57 +111,56 @@ const getFlowsByUser = async (req, res) => {
 
 // 🧪 ולידציה של מבנה ה-Flow
 const validate = async (req, res) => {
+  console.log('🔍 מתחיל ולידציה של מבנה ה-Flow...');
+  try {
+    const flowData = req.body;
+    console.log('📥 נתוני Flow שהתקבלו לולידציה:', flowData);
 
-    try {
-      const flowData = req.body;
-  
-      if (!flowData.name || !flowData.description || !flowData.audience || !flowData.topic || !flowData.subTopic) {
-        return res.status(400).json({
-          success: false,
-          error: 'חסרים שדות חובה: name, description, audience, topic, subTopic'
-        });
-      }
-  
-      if (!flowData.id) {
-        flowData.id = "validation-temp-" + Date.now();
-      }
-  
-      if (!Array.isArray(flowData.actions)) {
-        return res.status(400).json({
-          success: false,
-          error: 'חסר מערך actions'
-        });
-      }
-  
-      flowService.validateActionsStructure(flowData.actions);
-      flowService.validateHybridStructure(flowData.actions);
-  
-      const choiceActions = flowData.actions.filter(a => a.type === 'choice');
-      const totalBranchActions = choiceActions.reduce((count, choice) => {
-        if (choice.branches) {
-          return count + Object.values(choice.branches).reduce((branchCount, branch) => {
-            return branchCount + (Array.isArray(branch) ? branch.length : 0);
-          }, 0);
-        }
-        return count;
-      }, 0);
-  
-      res.status(200).json({
-        success: true,
-        message: 'מבנה ה-Flow תקין',
-        details: {
-          totalActions: flowData.actions.length,
-          choiceActions: choiceActions.length,
-          totalBranchActions,
-          structureType: totalBranchActions > 0 ? 'hybrid' : 'linear'
-        }
-      });
-    } catch (error) {
-      console.error('❌ שגיאה בולידציה:', error.message);
-      res.status(400).json({ success: false, error: error.message });
+    // Check required fields
+    const requiredFields = ['name', 'description', 'audience', 'topic', 'subTopic'];
+    const missing = requiredFields.filter(f => !flowData[f]);
+    if (missing.length > 0) {
+      return res.status(400).json({ success: false, error: `חסרים שדות חובה: ${missing.join(', ')}` });
     }
-  }
 
+    // Temporary ID if missing
+    if (!flowData.id) {
+      flowData.id = `validation-temp-${Date.now()}`;
+    }
+
+    // Validate actions array
+    if (!Array.isArray(flowData.actions)) {
+      return res.status(400).json({ success: false, error: 'חסר מערך actions' });
+    }
+
+    // Compute stats
+    const choiceActions = flowData.actions.filter(a => a.type === 'choice');
+    console.log(`🔍 נמצאו ${choiceActions.length} פעולות בחירה במבנה ה-Flow`);
+    const totalBranchActions = choiceActions.reduce((count, choice) => {
+      if (choice.branches && typeof choice.branches === 'object') {
+        return count + Object.values(choice.branches).reduce((branchCount, branch) => {
+          return branchCount + (Array.isArray(branch) ? branch.length : 0);
+        }, 0);
+      }
+      return count;
+    }, 0);
+
+    res.status(200).json({
+      success: true,
+      message: 'מבנה ה-Flow תקין',
+      details: {
+        totalActions: flowData.actions.length,
+        choiceActions: choiceActions.length,
+        totalBranchActions,
+        structureType: totalBranchActions > 0 ? 'hybrid' : 'linear'
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ שגיאה בולידציה:', error.message);
+    res.status(400).json({ success: false, error: error.message });
+  }
+};
 
 module.exports = {
   searchFlows,

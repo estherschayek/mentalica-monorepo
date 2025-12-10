@@ -72,7 +72,7 @@ const FlowBuilder = () => {
                 <>
                         <SubHeader
                             conversationName={conversationFlow?.name}
-                            lastUpdated={conversationFlow?.lastUpdated}
+                            lastUpdated={conversationFlow?.updatedAt}
                             description={conversationFlow?.description}
                             topic={conversationFlow?.topic}
                             subTopic={conversationFlow?.subTopic}
@@ -144,11 +144,19 @@ const FlowBuilder = () => {
                                 <div className={styles.historyColumn}>
                                     {isEditingBranch && (
                                         <BranchEditor
-                                            actions={branchToDisplay || []}
-                                            selectedOption={selectedActionOption || null}
+                                            actions={branchToDisplay || {}}
+                                            selectedOption={selectedActionOption || []}
                                             actionOptions={actionOptions || []}
                                             initialStateMap={initialStateMap || {}}
-                                            onAddNewAction={handleAddNewAction}
+                                            onAddNewAction={(selectedOption, formValue, pathFromChild) => {
+                                                const fixedPath = [contextStack.at(-1).choiceActionId, activeOptionIdInJunction];
+                                            
+                                                return handleAddNewAction(
+                                                    selectedOption,
+                                                    formValue,
+                                                    fixedPath
+                                                );
+                                            }}
                                             onSelectOption={handleSelectActionOption}
                                             isComplete={isCurrentBranchComplete}
                                             contextTitle={branchContextTitle}

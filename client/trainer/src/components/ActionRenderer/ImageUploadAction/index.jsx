@@ -40,6 +40,16 @@ const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange,
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState(null);
 
+    // Convert file to base64
+    const fileToBase64 = (file) => {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    };
+
     // handle file selection and upload
     const handleFileSelect = async (file) => {
         if (file && !isDisabled) {
@@ -47,20 +57,41 @@ const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange,
             setUploadError(null);
             
             try {
-                // Upload to server
-                const uploadResult = await uploadService.uploadImage(file);
+                let imageUrl = null;
+                
+                // Try to upload to server first
+                try {
+                    const uploadResult = await uploadService.uploadImage(file);
+                    imageUrl = uploadResult.imageUrl;
+                    console.log('Image uploaded to server successfully:', uploadResult);
+                } catch (serverError) {
+                    console.warn('Server upload failed, using base64 fallback:', serverError);
+                    // Fallback to base64 if server upload fails
+                    imageUrl = await fileToBase64(file);
+                    console.log('Image converted to base64');
+                }
                 
                 setImageStep(prev => ({
                     ...prev,
                     selectedFile: file,
                     hasImage: true,
-                    imageUrl: uploadResult.imageUrl
+                    imageUrl: imageUrl
                 }));
                 
-                console.log('Image uploaded successfully:', uploadResult);
+                // Notify parent of the change
+                if (onChange) {
+                    onChange({ 
+                        type: 'UPDATE_IMAGE', 
+                        payload: { 
+                            selectedFile: file, 
+                            hasImage: true, 
+                            imageUrl: imageUrl 
+                        } 
+                    });
+                }
             } catch (error) {
-                console.error('Image upload error:', error);
-                setUploadError(error.message);
+                console.error('Image processing error:', error);
+                setUploadError(error.message || 'שגיאה בעיבוד התמונה');
                 // Reset file selection on error
                 setImageStep(prev => ({
                     ...prev,
@@ -105,13 +136,21 @@ const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange,
             }
         }
     };
+    
+    // Validate form before save
+    const isFormValid = () => {
+        return imageStep.hasImage && 
+               imageStep.imageUrl && 
+               imageStep.caption && 
+               imageStep.caption.trim().length > 0;
+    };
 
     // save the image upload
     const handleSaveImage = () => {
-        if (onSave && !isDisabled && imageStep.hasImage && imageStep.imageUrl) {
+        if (onSave && !isDisabled && isFormValid()) {
             const imageData = {
                 selectedFile: imageStep.selectedFile,
-                caption: imageStep.caption,
+                caption: imageStep.caption.trim(),
                 imageUrl: imageStep.imageUrl,
                 hasImage: imageStep.hasImage
             };
@@ -169,21 +208,23 @@ const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange,
                 </div>
             )}
 
-            {/* Caption input - only show when image is selected */}
+            {/* Caption input - only show when image is selected, required */}
             {imageStep.hasImage && (
                 <Input
-                    label={t('caption')}
+                    label={t('caption') + ' *'}
                     name="caption"
                     type="text"
                     value={imageStep.caption}
                     onChange={handleCaptionChange}
                     disabled={isDisabled}
                     placeholder={t('captionPlaceholder')}
+                    required={true}
+                    error={!imageStep.caption || imageStep.caption.trim().length === 0 ? t('captionRequired') || 'כותרת חובה' : null}
                 />
             )}
 
-            {/* Save button - only show when image is uploaded successfully and not disabled */}
-            {!isDisabled && imageStep.hasImage && imageStep.imageUrl && !uploading && (
+            {/* Save button - only show when image is uploaded successfully, caption is filled, and not disabled */}
+            {!isDisabled && isFormValid() && !uploading && (
                 <div className={styles.buttonsContainer}>
                     <Button onClick={handleSaveImage}>
                         {t('saveAndContinue')}

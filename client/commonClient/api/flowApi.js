@@ -26,8 +26,13 @@ export const flowService = {
   // Save new flow
   async saveFlow(flowData) {
     try {
+      debugger;
+      console.log('Saving flow data to server:', flowData);
       const response = await api.post('/flows', flowData);
-      return response.data;
+      return {
+        message: response.data.message,
+        data: response.data.data
+      }
     } catch (error) {
       console.error('Error saving flow:', error);
       throw new Error(error.response?.data?.error || 'Error saving flow');
@@ -37,8 +42,14 @@ export const flowService = {
   // Update existing flow
   async updateFlow(flowId, flowData) {
     try {
+      debugger;
+      console.log(`Updating flow ${flowId} with data:`, flowData);
+      console.log('Payload actions being sent to server:', flowData.actions);
       const response = await api.put(`/flows/${flowId}`, flowData);
-      return response.data;
+      return {
+        message: response.data.message,
+        data: response.data.data
+      }
     } catch (error) {
       console.error('Error updating flow:', error);
       throw new Error(error.response?.data?.error || 'Error updating flow');
@@ -49,7 +60,10 @@ export const flowService = {
   async getFlow(flowId) {
     try {
       const response = await api.get(`/flows/${flowId}`);
-      return response.data;
+      return {
+        message: response.data.message,
+        data: response.data.data
+      };
     } catch (error) {
       console.error('Error fetching flow:', error);
       throw new Error(error.response?.data?.error || 'Error loading flow');
@@ -81,7 +95,7 @@ export const flowService = {
   // Search flows with filters
   async searchFlows(params) {
     try {
-      const response = await api.get('/flows', { params });
+      const response = await api.post('/flows/search', params);
       return response.data;
     } catch (error) {
       console.error('Error searching flows:', error);

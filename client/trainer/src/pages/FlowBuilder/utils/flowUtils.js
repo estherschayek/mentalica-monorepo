@@ -1,45 +1,73 @@
 // This file contains pure, non-stateful helper functions for traversing the flow tree.
 import { v4 as uuid } from 'uuid';
 
-// Recursive function to find a choice action by ID
-export const findChoiceActionById = (actions, actionId) => {
-    for (const action of actions) {
-        if (action.id === actionId) return action;
-        if (action.type === 'choice' && action.branches) {
-            for (const branchKey in action.branches) {
-                const found = findChoiceActionById(action.branches[branchKey], actionId);
-                if (found) return found;
-            }
+
+  // פונקציה עזר למציאת choice action
+  export const findChoiceActionById = (actions, id) => {
+    for (let action of actions) {
+      if (action.id === id) return action;
+  
+      if (action.branches) {
+        // תמיכה ב-Map ובאובייקט רגיל
+        if (action.branches instanceof Map) {
+          for (let [branchId, branchActions] of action.branches.entries()) {
+            const found = findChoiceActionById(branchActions, id);
+            if (found) return found;
+          }
+        } else {
+          for (let branchId in action.branches) {
+            const found = findChoiceActionById(action.branches[branchId], id);
+            if (found) return found;
+          }
         }
+      }
     }
     return null;
-};
+  };
+  
 
-// Recursive function to add an action to a specific branch
-export const addActionToBranch = (actions, stack, newAction) => {
-    if (stack.length === 0) return actions;
-    const [currentLevel, ...restOfStack] = stack;
+export function addActionToBranch(actions, path, newAction) {
+    const [parentActionId, branchId] = path;
+  
     return actions.map(action => {
-        if (action.id === currentLevel.choiceActionId) {
-            if (restOfStack.length === 0) {
-                const activeBranch = action.branches[currentLevel.activeOptionId] || [];
-                // Prevent duplicate endConversation consecutively
-                const lastAction = activeBranch[activeBranch.length - 1];
-                if (newAction.type === 'endConversation' && lastAction?.type === 'endConversation') {
-                    return action;
-                }
-                return { ...action, branches: { ...action.branches, [currentLevel.activeOptionId]: [...activeBranch, newAction] } };
-            } else {
-                const newBranches = { ...action.branches };
-                for (const branchKey in newBranches) {
-                    newBranches[branchKey] = addActionToBranch(newBranches[branchKey], restOfStack, newAction);
-                }
-                return { ...action, branches: newBranches };
-            }
+      // אם זה האקשן שהילדים שלו צריכים לקבל את ה־newAction
+      if (action.id === parentActionId) {
+        const isMap = action.branches instanceof Map;
+        const existingBranches = isMap ? new Map(action.branches) : { ...(action.branches || {}) };
+        const currentBranchActions = isMap
+          ? existingBranches.get(branchId) || []
+          : existingBranches[branchId] || [];
+
+        // parentId should reference the branch context (option id) rather than the root action
+        const updatedBranch = [...currentBranchActions, { ...newAction, parentId: branchId ?? parentActionId }];
+
+        if (isMap) {
+          existingBranches.set(branchId, updatedBranch);
+        } else {
+          existingBranches[branchId] = updatedBranch;
         }
-        return action;
+
+        return {
+          ...action,
+          branches: existingBranches
+        };
+      }
+  
+      // אחרת ממשיכים ברקורסיה לכל הענפים
+      const branchesObj = action.branches instanceof Map ? Object.fromEntries(action.branches) : (action.branches || {});
+      const updatedEntries = Object.entries(branchesObj).map(([bId, childActions]) => [
+        bId,
+        addActionToBranch(childActions, path, newAction)
+      ]);
+
+      return {
+        ...action,
+        branches: action.branches instanceof Map ? new Map(updatedEntries) : Object.fromEntries(updatedEntries)
+      };
     });
-};
+  }
+  
+
 
 // Check if all branches of a choice action are complete
 export const areAllBranchesComplete = (choiceAction, allActions) => {
