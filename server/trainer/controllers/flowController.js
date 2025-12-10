@@ -133,10 +133,6 @@ const validate = async (req, res) => {
       return res.status(400).json({ success: false, error: 'חסר מערך actions' });
     }
 
-    // Call service validation
-    flowService.validateHybridStructure(flowData.actions);
-    console.log('✅ מבנה ה-Flow עבר את הוולידציה בהצלחה');
-
     // Compute stats
     const choiceActions = flowData.actions.filter(a => a.type === 'choice');
     console.log(`🔍 נמצאו ${choiceActions.length} פעולות בחירה במבנה ה-Flow`);
@@ -165,58 +161,6 @@ const validate = async (req, res) => {
     res.status(400).json({ success: false, error: error.message });
   }
 };
-// const validate = async (req, res) => {
-
-//     try {
-//       const flowData = req.body;
-  
-//       if (!flowData.name || !flowData.description || !flowData.audience || !flowData.topic || !flowData.subTopic) {
-//         return res.status(400).json({
-//           success: false,
-//           error: 'חסרים שדות חובה: name, description, audience, topic, subTopic'
-//         });
-//       }
-  
-//       if (!flowData.id) {
-//         flowData.id = "validation-temp-" + Date.now();
-//       }
-  
-//       if (!Array.isArray(flowData.actions)) {
-//         return res.status(400).json({
-//           success: false,
-//           error: 'חסר מערך actions'
-//         });
-//       }
-  
-//       // flowService.validateActionsStructure(flowData.actions);
-//       flowService.validateHybridStructure(flowData.actions);
-  
-//       const choiceActions = flowData.actions.filter(a => a.type === 'choice');
-//       const totalBranchActions = choiceActions.reduce((count, choice) => {
-//         if (choice.branches) {
-//           return count + Object.values(choice.branches).reduce((branchCount, branch) => {
-//             return branchCount + (Array.isArray(branch) ? branch.length : 0);
-//           }, 0);
-//         }
-//         return count;
-//       }, 0);
-  
-//       res.status(200).json({
-//         success: true,
-//         message: 'מבנה ה-Flow תקין',
-//         details: {
-//           totalActions: flowData.actions.length,
-//           choiceActions: choiceActions.length,
-//           totalBranchActions,
-//           structureType: totalBranchActions > 0 ? 'hybrid' : 'linear'
-//         }
-//       });
-//     } catch (error) {
-//       console.error('❌ שגיאה בולידציה:', error.message);
-//       res.status(400).json({ success: false, error: error.message });
-//     }
-//   }
-
 
 module.exports = {
   searchFlows,

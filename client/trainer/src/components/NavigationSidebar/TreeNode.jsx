@@ -12,10 +12,17 @@ const TreeNode = ({ node, onNavigate, currentPath = [] }) => {
 
     // Get the display name for action types (centralized)
     const getActionDisplayName = (actionType) => getActionTypeLabel(t, actionType);
-
+    const buildNodePath = (parentPath, node) => {
+        // parentPath already stores [{ choiceActionId, activeOptionId }, ...]
+        // option nodes already carry the full path in node.path (built in flowTreeUtils)
+        return node.path || parentPath;
+    };
+  
     const handleClick = () => {
         if (onNavigate) {
-            onNavigate(node.path);
+            debugger;
+            console.log(' ',node.id, node.parentId, 'navigating to', node.path);
+            onNavigate(node.path || []);
         }
     };
 
@@ -25,27 +32,27 @@ const TreeNode = ({ node, onNavigate, currentPath = [] }) => {
     };
 
     // Check if this node is currently active/selected
-    const isActive = JSON.stringify(node.path) === JSON.stringify(currentPath);
+    const isActive = JSON.stringify(node.path || []) === JSON.stringify(currentPath);
 
     return (
         <div className={styles.treeNode}>
-            <div 
-                className={`${styles.nodeContent} ${isActive ? styles.activeNode : ''}`} 
+            <div
+                className={`${styles.nodeContent} ${isActive ? styles.activeNode : ''}`}
                 onClick={handleClick}
             >
+                <span className={styles.nodeNumber}>{node.number}</span>
                 {hasChildren && (
                     <span className={styles.toggleIcon} onClick={toggleOpen}>
                         {isOpen ? '▼' : '►'}
                     </span>
                 )}
+           
                 {node.type === 'choice' ? (
-                    // Node (צומת) - display icon only
                     <>
-                        <img src={nodeIcon} alt="צומת" className={styles.nodeIcon} />
+                        {/* remove circle/icon before question */}
                         <span className={styles.nodeLabel}>{node.label}</span>
                     </>
                 ) : (
-                    // Action (פעולה) - display action name on top line, action type on bottom line
                     <div className={styles.actionContainer}>
                         <span className={styles.actionLabel}>{node.label}</span>
                         <span className={styles.actionType}>{getActionDisplayName(node.type)}</span>
@@ -56,9 +63,9 @@ const TreeNode = ({ node, onNavigate, currentPath = [] }) => {
             {isOpen && hasChildren && (
                 <div className={styles.childrenContainer}>
                     {node.children.map(childNode => (
-                        <TreeNode 
-                            key={childNode.id} 
-                            node={childNode} 
+                        <TreeNode
+                            key={childNode.id}
+                            node={{ ...childNode, path: buildNodePath(currentPath, childNode) }}
                             onNavigate={onNavigate}
                             currentPath={currentPath}
                         />

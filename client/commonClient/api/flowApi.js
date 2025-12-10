@@ -20,30 +20,6 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-function normalizeFlowBranches(flow) {
-  // רקורסיה על actions
-  const normalizeActions = (actionsArray) => {
-    return actionsArray.map(action => {
-      const normalized = { ...action };
-
-      // אם יש branches והם לא Map, נהפוך ל-Map
-      if (normalized.branches && !(normalized.branches instanceof Map)) {
-        normalized.branches = new Map(
-          Object.entries(normalized.branches).map(([optionId, branchArr]) => {
-            return [optionId, normalizeActions(branchArr)];
-          })
-        );
-      }
-
-      return normalized;
-    });
-  };
-
-  return {
-    ...flow,
-    actions: normalizeActions(flow.actions)
-  };
-}
 
 // Flow services
 export const flowService = {
@@ -53,7 +29,10 @@ export const flowService = {
       debugger;
       console.log('Saving flow data to server:', flowData);
       const response = await api.post('/flows', flowData);
-      return response.data.data;
+      return {
+        message: response.data.message,
+        data: response.data.data
+      }
     } catch (error) {
       console.error('Error saving flow:', error);
       throw new Error(error.response?.data?.error || 'Error saving flow');
@@ -67,7 +46,10 @@ export const flowService = {
       console.log(`Updating flow ${flowId} with data:`, flowData);
       console.log('Payload actions being sent to server:', flowData.actions);
       const response = await api.put(`/flows/${flowId}`, flowData);
-      return response.data.data;
+      return {
+        message: response.data.message,
+        data: response.data.data
+      }
     } catch (error) {
       console.error('Error updating flow:', error);
       throw new Error(error.response?.data?.error || 'Error updating flow');
@@ -78,7 +60,10 @@ export const flowService = {
   async getFlow(flowId) {
     try {
       const response = await api.get(`/flows/${flowId}`);
-      return response.data.data;
+      return {
+        message: response.data.message,
+        data: response.data.data
+      };
     } catch (error) {
       console.error('Error fetching flow:', error);
       throw new Error(error.response?.data?.error || 'Error loading flow');
@@ -110,7 +95,7 @@ export const flowService = {
   // Search flows with filters
   async searchFlows(params) {
     try {
-      const response = await api.get('/flows', { params });
+      const response = await api.post('/flows/search', params);
       return response.data;
     } catch (error) {
       console.error('Error searching flows:', error);

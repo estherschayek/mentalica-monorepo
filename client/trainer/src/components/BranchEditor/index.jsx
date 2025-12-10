@@ -48,7 +48,7 @@ const BranchEditor = ({
                         selectedOption={selectedOption}
                         initialStateMap={initialStateMap}
                         onSelectOption={onSelectOption}
-                        addNewAction={onAddNewAction}
+                        onAddNewAction={onAddNewAction}
                         willCompleteFlow={willCompleteFlow}
                     />
                 </div>

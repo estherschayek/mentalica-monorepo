@@ -1,7 +1,7 @@
 export const imageUploadActionTranslations = {
   he: {
     imageUploadLabel: 'לחץ לבחירת תמונה (JPG, PNG, GIF עד 5MB)',
-    caption: 'כיתוב (אופציונלי)',
+    caption:'כיתוב',
     captionPlaceholder: 'הוסף כיתוב לתמונה...',
     saveAndContinue: 'שמירה והמשך לפעולה הבאה',
     uploadedImage: 'תמונה שהועלתה',
@@ -9,7 +9,7 @@ export const imageUploadActionTranslations = {
   },
   en: {
     imageUploadLabel: 'Click to select an image (JPG, PNG, GIF up to 5MB)',
-    caption: 'Caption (Optional)',
+    caption: 'Caption',
     captionPlaceholder: 'Add a caption for the image...',
     saveAndContinue: 'Save and Continue to Next Action',
     uploadedImage: 'Uploaded Image',

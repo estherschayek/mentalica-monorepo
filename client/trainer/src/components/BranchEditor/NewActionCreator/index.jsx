@@ -4,16 +4,24 @@ import { v4 as uuid } from 'uuid';
 import Input from '@commonClient/components/Input';
 import ActionRenderer from '../../ActionRenderer/Index';
 
-const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOption, addNewAction, willCompleteFlow = false }) => {
+const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOption, onAddNewAction, willCompleteFlow = false }) => {
     const { t } = useTranslation();
 
     // State to hold the data of the form currently being edited
     const [formValue, setFormValue] = useState(null);
 
+    // Safe clone (avoids structuredClone unsupported crash in some browsers)
+    const cloneTemplate = (template) => {
+        if (!template) return null;
+        return JSON.parse(JSON.stringify(template));
+    };
+
     // When the user selects a new action type, initialize its form state
     useEffect(() => {
         if (selectedOption) {
-            setFormValue(initialStateMap[selectedOption.value] || null);
+            // clone to avoid reusing shared object (ensures fresh option ids for choices)
+            const template = initialStateMap[selectedOption.value];
+            setFormValue(cloneTemplate(template));
         } else {
             setFormValue(null);
         }
@@ -59,6 +67,12 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
             case 'UPDATE_CAPTION':
                 setFormValue(prev => ({ ...prev, caption: payload }));
                 break;
+            case 'UPDATE_IMAGE':
+                setFormValue(prev => ({ ...prev, ...payload }));
+                break;
+            case 'UPDATE_FILE':
+                setFormValue(prev => ({ ...prev, ...payload }));
+                break;
             case 'UPDATE_DESCRIPTION':
                 setFormValue(prev => ({ ...prev, description: payload }));
                 break;
@@ -70,7 +84,12 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
     };
 
     const handleSave = () => {
-        addNewAction(formValue);
+           // path = [id של ה-choice action, id של option נבחר]
+    const path = [selectedOption?.parentId, selectedOption?.id]; 
+   debugger;
+    console.log("📌 formValue before add:", formValue);
+    console.log("📌 selectedOption before add:", selectedOption);
+    onAddNewAction(selectedOption, formValue, path);
     };
 
     const handleInputChange = (name, value) => {

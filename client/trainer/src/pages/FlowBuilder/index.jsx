@@ -72,7 +72,7 @@ const FlowBuilder = () => {
                 <>
                         <SubHeader
                             conversationName={conversationFlow?.name}
-                            lastUpdated={conversationFlow?.lastUpdated}
+                            lastUpdated={conversationFlow?.updatedAt}
                             description={conversationFlow?.description}
                             topic={conversationFlow?.topic}
                             subTopic={conversationFlow?.subTopic}
@@ -148,15 +148,15 @@ const FlowBuilder = () => {
                                             selectedOption={selectedActionOption || []}
                                             actionOptions={actionOptions || []}
                                             initialStateMap={initialStateMap || {}}
-                                            onAddNewAction={() => handleAddNewAction(
-                                                conversationFlow,       // flow הנוכחי
-                                                contextStack[contextStack.length - 1], // activeContext
-                                                selectedActionOption,   // סוג הפעולה שנבחרה
-                                                choiceFormData,         // תוכן ה-action החדש
-                                                contextStack.length > 0
-                                                ? [contextStack[contextStack.length - 1].choiceActionId, activeOptionIdInJunction]
-                                                : []  // path בתוך ה-flow
-                                            )}
+                                            onAddNewAction={(selectedOption, formValue, pathFromChild) => {
+                                                const fixedPath = [contextStack.at(-1).choiceActionId, activeOptionIdInJunction];
+                                            
+                                                return handleAddNewAction(
+                                                    selectedOption,
+                                                    formValue,
+                                                    fixedPath
+                                                );
+                                            }}
                                             onSelectOption={handleSelectActionOption}
                                             isComplete={isCurrentBranchComplete}
                                             contextTitle={branchContextTitle}

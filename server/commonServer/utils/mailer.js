@@ -4,30 +4,30 @@ require('dotenv').config();
 
 // Configure email transporter for GoDaddy SMTP
 // You may need to hide this transporter when running locally
-// const transporter = nodemailer.createTransport({
-//   host: 'smtpout.secureserver.net', // GoDaddy SMTP server
-//   port: 465, // or 587
-//   secure: true, // true for port 465, false for 587
-//   auth: {
-//     user: process.env.EMAIL_USER,
-//     pass: process.env.EMAIL_PASS,
-//   },
-//   logger: true,
-//   debug: true,
-// });
-
-// Alternative transporter configuration example:
-// For Gmail SMTP- You may need to show that transporter when running locally
-//when using Gmail, you might need to enable "Less secure app access" or use an App Password if 2FA is enabled
 const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com', // <-- change based on your provider
-  port: 587, // or 587 if using TLS
-  secure: false, // true for 465, false for 587
+  host: 'smtpout.secureserver.net', // GoDaddy SMTP server
+  port: 465, // or 587
+  secure: true, // true for port 465, false for 587
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
+  logger: true,
+  debug: true,
 });
+
+// Alternative transporter configuration example:
+// For Gmail SMTP- You may need to show that transporter when running locally
+//when using Gmail, you might need to enable "Less secure app access" or use an App Password if 2FA is enabled
+// const transporter = nodemailer.createTransport({
+//   host: 'smtp.gmail.com', // <-- change based on your provider
+//   port: 587, // or 587 if using TLS
+//   secure: false, // true for 465, false for 587
+//   auth: {
+//     user: process.env.EMAIL_USER,
+//     pass: process.env.EMAIL_PASS,
+//   },
+// });
 // Send an email
 
 const sendMail=(to, subject, { title, fullName, message1,message2, code, buttonText, buttonLink })=> {

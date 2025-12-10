@@ -12,7 +12,8 @@ const ActionEnum = { type: String, enum: ActionTypes, required: true };
 
 
 // Schema for action content (flexible structure based on action type)
-const ActionContentSchema = new mongoose.Schema({}, { strict: false });
+// _id disabled to avoid Mongo adding nested ObjectIds on every content object
+const ActionContentSchema = new mongoose.Schema({}, { strict: false, _id: false });
 
 // Schema for nested branch actions within choice options
 
