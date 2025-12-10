@@ -1,3 +1,79 @@
+Flow Builder (Trainer)
+======================
+
+Overview
+--------
+- UI for creating and editing conversation flows (tree of actions with choice branches).
+- Persists flows via trainer backend services (`flowService` → Mongo flow model).
+- Supports nested branching, option-level parent linkage, and mixed action types (choice, message, openQuestion, etc.).
+
+Key Concepts
+------------
+- Action: node with `id`, `type`, `content`, optional `branches`, and `parentId`.
+- Choice action: has `content.options[]`; each option also carries `parentId` of its owning choice.
+- Branch: actions under a specific choice option, identified by option `id`.
+- Path: `[choiceActionId, optionId]` used by UI/state to place new child actions.
+
+Core Files
+----------
+- `useFlowBuilderState.js`: orchestrates flow state, adds actions (`addActionToBranch`), saves to backend.
+- `utils/flowUtils.js`: tree mutation helpers (add child to branch).
+- `components/BranchEditor/*`: renders actions and creator for branches.
+- `components/NavigationSidebar/flowTreeUtils.js`: builds navigation tree for sidebar.
+- Server: `server/trainer/utils/flowNormalizer.js` (preserves `parentId`, normalizes branches), `server/commonServer/models/flowModel.js` (schema).
+
+Data Shape (simplified)
+-----------------------
+- Flow: `{ id, name, description, actions: Action[] }`
+- Action (non-choice): `{ id, type, content, parentId }`
+- Action (choice): `{ id, type: "choice", content: { question, options: [{ id, label, parentId: <choiceId> }] }, branches: { [optionId]: Action[] }, parentId }`
+
+Adding Actions (frontend)
+-------------------------
+1) `NewActionCreator` builds form data; choice options get `parentId` = new choice action id.
+2) `handleAddNewAction` in `useFlowBuilderState` builds `newAction` and calls `addActionToBranch(actions, path, newAction)`.
+3) `addActionToBranch` appends the child into `branches[optionId]` and sets `parentId` to the branch/option context.
+4) Updated flow is sent to backend via `saveFlowAction`.
+
+Persistence Pipeline (backend)
+------------------------------
+- Incoming flow actions are normalized by `normalizeActionsFromClient`: keeps provided `parentId`, converts branches to `Map`, re-injects `parentId` for deeper levels when missing.
+- Mongoose schemas store actions; `_id` is disabled on `content` to avoid extra ObjectIds; `parentId` is indexed on branch actions.
+
+Using conversationFlow in a chatbot
+-----------------------------------
+1) Load flow: fetch by `id` (trainer backend exposes getFlow).
+2) Start at top-level `actions[0]` (or whichever entry point you define).
+3) Render the current action by `type`:
+   - `choice`: show `content.question` and options list (`content.options`).
+   - `message`/`openQuestion`/others: render and collect user input as needed.
+4) On user selecting a choice option:
+   - Resolve the option by `id`.
+   - Move to the branch actions under `branches[optionId]` (array in order).
+5) Maintain a stack/path so you can traverse depth-first; each child action’s `parentId` can be used to verify or reconstruct the path.
+6) End the conversation when you hit an `endConversation` action or run out of branch actions.
+
+Minimal traversal pseudo-code
+-----------------------------
+- Load `flow.actions`.
+- For each step:
+  - If action.type === "choice":
+    - present `action.content.options`.
+    - on selection with `optionId`, set `queue = action.branches[optionId]`.
+  - Else handle the action and continue to next in current queue.
+  - If queue exhausts, pop/return as per your navigation strategy.
+
+Gotchas
+-------
+- Always use option `id` (not label) to pick the branch.
+- Choice options already have `parentId`; do not strip it server-side.
+- `branches` may be `Map` on the server; convert to plain object when needed (`Object.fromEntries`).
+- Ensure new choice actions initialize empty arrays for every option branch.
+
+Extending
+---------
+- Add new action types by updating allowed types in `flowModel` and renderer components.
+- For analytics/path reconstruction, rely on `parentId` chains plus the chosen option ids.
 # FlowBuilder: Architectural Documentation
 
 ## 1. Overview
