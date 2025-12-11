@@ -56,42 +56,37 @@ const BranchNavigator = ({
 
             <div className={styles.answersContainer}>
                 <div className={styles.title}>{t('answers')}</div>
-                {value.options?.map((option, index) => {
-                    // This logic determines if the current option should be highlighted
-                    const isActive = option.id === activeOptionId;
+                <div className={styles.optionsList}>
+                    {value.options?.map((option, index) => {
+                        const isActive = option.id === activeOptionId;
+                        const activeClassName = isActive
+                            ? (isDisabled ? styles.disabledActiveInput : styles.currentOptionInput)
+                            : '';
 
-                    // This logic selects the correct className based on the state
-                    const activeClassName = isActive
-                        ? (isDisabled ? styles.disabledActiveInput : styles.currentOptionInput)
-                        : '';
-
-                    return (
-                    
-                        
-                        <div
-                            key={option.id || index}
-                            className={`${styles.answerRow} ${isActive ? styles.activeOption : ''}`}
-                            // When a disabled option is clicked, it triggers navigation
-                            onClick={() => {
-                                if (isDisabled && onSelectOption) {
-                                    onSelectOption(option.id);
-                                }
-                            }}
-                            style={{ cursor: isDisabled ? 'pointer' : 'default' }}
-                        >
-                            
-                            <Input
-                                placeholder={t('answerPlaceholder', { number: index + 1 })}
-                                name={`answer-${index}`}
-                                type="text"
-                                value={option.label || ''}
-                                onChange={(name, val) => handleAnswerChange(index, val)}
-                                disabled={isDisabled}
-                                className={activeClassName}
-                            />
-                        </div>
-                    );
-                })}
+                        return (
+                            <div
+                                key={option.id || index}
+                                className={`${styles.answerRow} ${isActive ? styles.activeOption : ''}`}
+                                onClick={() => {
+                                    if (isDisabled && onSelectOption) {
+                                        onSelectOption(option.id);
+                                    }
+                                }}
+                                style={{ cursor: isDisabled ? 'pointer' : 'default' }}
+                            >
+                                <Input
+                                    placeholder={t('answerPlaceholder', { number: index + 1 })}
+                                    name={`answer-${index}`}
+                                    type="text"
+                                    value={option.label || ''}
+                                    onChange={(name, val) => handleAnswerChange(index, val)}
+                                    disabled={isDisabled}
+                                    className={activeClassName}
+                                />
+                            </div>
+                        );
+                    })}
+                </div>
 
                 {!isDisabled && (
                     <>

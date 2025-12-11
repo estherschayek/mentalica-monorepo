@@ -21,7 +21,7 @@
     border-right: 1px solid #e0e4e7;
     margin-top: 10px;
     padding: 14px 12px;
-    overflow-y: auto;
+    overflow: hidden; // contain inner scroll area
     gap: $spacing-md;
 
     &.disabled {
@@ -51,7 +51,17 @@
         flex-direction: column;
         gap: $spacing-md;
         width: 90%;
-        //TODO: set the exact width
+        max-height: calc(100vh - 300px); // leave room for question + buttons
+        padding-right: 6px; // breathing room for scrollbar
+
+        .optionsList{
+            display: flex;
+            flex-direction: column;
+            gap: $spacing-md;
+            overflow-y: auto; // scroll options only
+            max-height: calc(100vh - 320px); // leave more room for buttons
+            padding-right: 4px;
+        }
     }
 
     .addAnswerButton{
