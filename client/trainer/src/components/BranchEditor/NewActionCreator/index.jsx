@@ -84,12 +84,17 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
     };
 
     const handleSave = () => {
-           // path = [id של ה-choice action, id של option נבחר]
-    const path = [selectedOption?.parentId, selectedOption?.id]; 
-   debugger;
-    console.log("📌 formValue before add:", formValue);
-    console.log("📌 selectedOption before add:", selectedOption);
-    onAddNewAction(selectedOption, formValue, path);
+        if (!selectedOption || !formValue) return;
+        // path = [id של ה-choice action, id של option נבחר]
+        const path = [selectedOption?.parentId, selectedOption?.id];
+        debugger;
+        console.log("📌 formValue before add:", formValue);
+        console.log("📌 selectedOption before add:", selectedOption);
+        onAddNewAction(selectedOption, formValue, path);
+
+        // reset selection and form so user can add another action cleanly
+        onSelectOption && onSelectOption(null);
+        setFormValue(null);
     };
 
     const handleInputChange = (name, value) => {

@@ -26,6 +26,7 @@
 .newActionWrapper {
     /* This part is no longer sticky, it's just a flex item at the bottom. */
     padding: 16px 8px;
+    overflow-y: auto;
     // border-top: 1px solid #e0e0e0; /* Border is now on top */
     background-color: white;
 }
