@@ -16,6 +16,7 @@ const { register, metrics } = require("../metrics");
 
 const Message = require("../models/message");
 const template = require("../models/template");
+const logger = require("../logger/logger"); // <-- הוספתי
 
 let TYPES = [];
 try {
@@ -134,12 +135,14 @@ async function createMessage(req, res) {
         { _id: msg._id },
         { $set: { jobId, status: delay ? "scheduled" : "queued" } }
       );
+      logger.info("[createMessage] Message enqueued successfully", {jobId,delay,});
       msg.status = delay ? "scheduled" : "queued"; // לסנכרון תשובה
       msg.jobId = jobId;
     } else {
       // אין REDIS_URL -> נשאר כ-scheduled (כבר ברירת מחדל), זה בסדר לשלב 3
     }
   } catch (err) {
+    logger.error("[createMessage] Failed to enqueue message", {error: err.message,});
     await Message.updateOne(
       { _id: msg._id },
       { $set: { status: "failed", lastError: String(err) } }
@@ -153,7 +156,7 @@ async function createMessage(req, res) {
   }
 
   stop(); // סיום הטיימר   //metrics
-
+    logger.info("[createMessage] Finished successfully", {id: msg._id,status: msg.status,});
   res.status(201).json({
     id: msg._id,
     shortId: msg.shortId,
@@ -162,9 +165,14 @@ async function createMessage(req, res) {
   });
 }
 
+
 async function getMessageById(req, res) {
+  logger.debug("[getMessageById] Fetching message", { id: req.params.id });
   const msg = await Message.findById(req.params.id);
-  if (!msg) return res.status(404).json({ error: "not_found" });
+  if (!msg){
+     logger.warn("[getMessageById] Message not found", { id: req.params.id });
+     return res.status(404).json({ error: "not_found" });
+  }
   res.json(msg);
 }
 
@@ -413,14 +421,18 @@ async function getMetrics(_req, res) {
 // נקראת כשמגיע GET לכתובת /notifications/:id/status
 async function getNotificationStatus(req, res) {
   try {
+    logger.debug("[getNotificationStatus] Request received", {
+      id: req.params.id,
+    });
     // קורא את ה-id מה-URL
     const id = req.params.id;
     // שואל את ה-service מה הסטטוס של ההודעה
     const status = await getStatusById(id);
+    logger.info("[getNotificationStatus] Status fetched successfully", {id,status,});
     return res.json({ id, status });
   } catch (error) {
-    console.error("Error getting notification status:", error);
-    return res.status(500).json({ error: "Internal Server Error" });
+logger.error("[getNotificationStatus] Error getting status", {error: error.message,});    
+      return res.status(500).json({ error: "Internal Server Error" });
   }
 }
 
@@ -428,6 +440,7 @@ async function getNotificationStatus(req, res) {
 // נקראת כשמגיע POST לכתובת /notifications/feedback
 async function postFeedback(req, res) {
   try {
+        logger.info("[postFeedback] Incoming feedback", { body: req.body });
     const feedback = req.body || {};
 
     // Accept both messageId and notificationId from client
@@ -442,6 +455,7 @@ async function postFeedback(req, res) {
     if (feedback.rating === undefined || feedback.rating === null)
       missing.push("rating");
     if (missing.length) {
+      logger.warn("[postFeedback] Missing fields", { missing });
       return res.status(400).json({
         ok: false,
         error: "Missing required feedback fields: " + missing.join(", "),
@@ -449,18 +463,12 @@ async function postFeedback(req, res) {
     }
 
     const saved = await saveFeedback(feedback);
+        logger.info("[postFeedback] Feedback saved", { id: saved._id });
     return res.status(200).json({ ok: true, data: saved });
   } catch (error) {
-    console.error(
-      "postFeedback error:",
-      error && error.stack ? error.stack : error
-    );
-    // If service threw an error with statusCode, forward it
-    if (error && error.statusCode) {
-      return res
-        .status(error.statusCode)
-        .json({ ok: false, error: error.message });
-    }
+     logger.error("[postFeedback] Error saving feedback", {
+      error: error.message,
+    });
     return res
       .status(500)
       .json({ ok: false, error: "Failed to save feedback" });
@@ -470,19 +478,22 @@ async function postFeedback(req, res) {
 // פונקציה שה-Worker יכול לקרוא לה (דרך Webhook) כדי לעדכן סטטוס של הודעה
 async function webhookUpdateStatus(req, res) {
   try {
+    logger.info("[webhookUpdateStatus] Received webhook update", {
+      body: req.body,
+    });
     const { notificationId, status } = req.body;
 
     if (!notificationId || !status) {
-      return res
-        .status(400)
-        .json({ error: "notificationId and status are required" });
+            logger.warn("[webhookUpdateStatus] Missing parameters");
+         return res.status(400).json({ error: "notificationId and status are required" });
     }
 
     await updateNotificationStatus(notificationId, status);
+        logger.info("[webhookUpdateStatus] Status updated", { notificationId, status });
     return res.json({ status: "updated" });
   } catch (error) {
-    console.error("webhookUpdateStatus error:", error);
-    return res
+      logger.error("[webhookUpdateStatus] Failed to update status", {error: error.message,});
+        return res
       .status(500)
       .json({ error: "Failed to update notification status" });
   }
@@ -491,21 +502,21 @@ async function webhookUpdateStatus(req, res) {
 // מחזיר את כל ההודעות במסד הנתונים
 const getAllNotifications = async (req, res) => {
   try {
+        logger.debug("[getAllNotifications] Request received");
     // בדיקת חיבור למונגו
     if (mongoose.connection.readyState !== 1) {
-      console.error(
-        "getAllNotifications error: MongoDB not connected, readyState=",
-        mongoose.connection.readyState
-      );
+      logger.error("[getAllNotifications] MongoDB not connected", {
+        state: mongoose.connection.readyState,
+      });
       return res.status(503).json({ error: "MongoDB not connected" });
     }
     const notifications = await getAllNotificationsService(); // מחזיר את כל ההודעות
+        logger.info("[getAllNotifications] Notifications fetched", {count: notifications.length,});
     res.status(200).json(notifications);
   } catch (err) {
-    console.error(
-      "getAllNotifications error:",
-      err && err.stack ? err.stack : err
-    );
+   logger.error("[getAllNotifications] Error fetching notifications", {
+      error: err.message,
+    });
     res.status(500).json({ error: err.message });
   }
 };
@@ -513,11 +524,15 @@ const getAllNotifications = async (req, res) => {
 //פןנקציה שמחזירה את כל המשובים
 async function getAllFeedbacks(req, res) {
   try {
+        logger.debug("[getAllFeedbacks] Fetching feedbacks");
     const feedbacks = await getAllFeedbacksService();
+        logger.info("[getAllFeedbacks] Feedbacks fetched", {count: feedbacks.length,}); 
     res.status(200).json({ ok: true, data: feedbacks });
   } catch (error) {
-    console.error("getAllFeedbacks error:", error);
-    res.status(500).json({ ok: false, error: "Failed to get feedback list" });
+logger.error("[getAllFeedbacks] Failed to get feedbacks", {
+      error: error.message,
+    });
+        res.status(500).json({ ok: false, error: "Failed to get feedback list" });
   }
 }
 
