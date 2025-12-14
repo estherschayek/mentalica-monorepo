@@ -1,19 +1,41 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-export default function ParticipantVideo({ participant, isLocal, isDominant, isMain }) {
+export default function GroupParticipantVideo({ 
+  participant, 
+  isLocal, 
+  isSpeaking, 
+  isModerator,
+  isHandRaised,   
+  speakingTime,
+  remainingTime
+}) {
   const containerRef = useRef();
   const videoContainerRef = useRef();
+  const audioContainerRef = useRef();
   const [hasVideo, setHasVideo] = useState(false);
   const attachedTracksRef = useRef(new Set());
   const audioElementsRef = useRef([]);
+  const mountedRef = useRef(true);
+
+  function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!participant) return;
 
-    console.log('🎬 ParticipantVideo mount עבור:', participant.identity);
-
     function attachAudioTrack(track) {
-      console.log('🔊 מצמיד audio track');
+      if (!audioContainerRef.current) return null;
+      
       const audioElement = track.attach();
       audioElement.setAttribute('autoplay', '');
       audioElement.setAttribute('playsinline', '');
@@ -21,22 +43,17 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       audioElement.play().catch(err => {
         console.log('Audio autoplay נחסם:', err.name);
       });
-      document.body.appendChild(audioElement);
+      audioContainerRef.current.appendChild(audioElement);
       audioElementsRef.current.push({ track, element: audioElement });
       
       return audioElement;
     }
 
     function attachVideoTrack(track) {
-      if (!videoContainerRef.current) {
-        console.warn('⚠️ videoContainerRef לא זמין');
-        return;
-      }
-
-      console.log('📹 מצמיד video track:', track.name);
+      if (!videoContainerRef.current) return;
 
       attachedTracksRef.current.forEach(({ track: oldTrack, element }) => {
-        if (element.parentNode) {
+        if (mountedRef.current && element.parentNode) {
           oldTrack.detach(element);
         }
       });
@@ -52,35 +69,25 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
 
         element.setAttribute('autoplay', '');
         element.setAttribute('playsinline', '');
-        element.setAttribute('webkit-playsinline', '');
         element.muted = isLocal;
         element.style.cssText = 'width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;';
 
-        const playPromise = element.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(err => {
-            console.warn('⚠️ autoplay נכשל:', err.name);
-          });
-        }
+        element.play().catch(err => {
+          console.warn('⚠️ autoplay נכשל:', err.name);
+        });
 
-        // 🔧 תיקון קריטי: בדוק שה-container עדיין קיים לפני הוספה
         if (videoContainerRef.current) {
           videoContainerRef.current.appendChild(element);
-        } else {
-          console.warn('⚠️ videoContainerRef נעלם לפני הוספת element');
-          return;
         }
 
         const handleEnabled = () => {
-          console.log('✅ Video enabled');
           setHasVideo(true);
-            element.style.display = '';
+          element.style.display = '';
         };
 
         const handleDisabled = () => {
-          console.log('❌ Video disabled');
           setHasVideo(false);
-            element.style.display = 'none';
+          element.style.display = 'none';
         };
 
         track.on('enabled', handleEnabled);
@@ -92,8 +99,6 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
           handleEnabled,
           handleDisabled
         });
-
-        console.log('✅ Video track מוכן!');
       } catch (e) {
         console.error('❌ שגיאה ב-attachVideoTrack:', e);
       }
@@ -102,14 +107,12 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
     function processExistingTracks() {
       participant.audioTracks.forEach(publication => {
         if (publication.track) {
-          console.log('🔊 Audio track קיים נמצא');
           attachAudioTrack(publication.track);
         }
       });
 
       participant.videoTracks.forEach(publication => {
         if (publication.track && publication.track.name !== 'screen') {
-          console.log('✅ Video track קיים נמצא:', publication.trackName);
           attachVideoTrack(publication.track);
         }
       });
@@ -117,19 +120,15 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
 
     function handleTrackSubscribed(track) {
       if (track.kind === 'audio') {
-        console.log('🎧 Audio track חדש הגיע');
         attachAudioTrack(track);
       }
       
       if (track.kind === 'video' && track.name !== 'screen') {
-        console.log('📥 Video track חדש הגיע:', track.name);
         attachVideoTrack(track);
       }
     }
 
     function handleTrackUnsubscribed(track) {
-      console.log('📤 Track unsubscribed:', track.kind, track.name);
-      
       if (track.kind === 'video' && track.name !== 'screen') {
         let itemToRemove = null;
         attachedTracksRef.current.forEach((item) => {
@@ -144,9 +143,8 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
             if (handleEnabled) track.off('enabled', handleEnabled);
             if (handleDisabled) track.off('disabled', handleDisabled);
             
-            if (element.parentNode) {
+            if (mountedRef.current && element && element.parentNode) {
               track.detach(element);
-              console.log('✅ Track detached safely');
             }
             
             attachedTracksRef.current.delete(itemToRemove);
@@ -165,8 +163,6 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
     participant.on('trackUnsubscribed', handleTrackUnsubscribed);
 
     return () => {
-      console.log('🧹 ParticipantVideo cleanup עבור:', participant.identity);
-
       participant.off('trackSubscribed', handleTrackSubscribed);
       participant.off('trackUnsubscribed', handleTrackUnsubscribed);
       
@@ -175,9 +171,8 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
           if (handleEnabled) track.off('enabled', handleEnabled);
           if (handleDisabled) track.off('disabled', handleDisabled);
           
-          if (element.parentNode) {
+          if (mountedRef.current && element && element.parentNode) {
             track.detach(element);
-            console.log('✅ Video track detached in cleanup');
           }
         } catch (e) {
           console.warn('⚠️ שגיאה בניקוי track:', e);
@@ -185,85 +180,73 @@ export default function ParticipantVideo({ participant, isLocal, isDominant, isM
       });
       attachedTracksRef.current.clear();
       
-      // ניקוי audio elements
-     audioElementsRef.current.forEach(({ track, element }) => {
-  try {
-    if (element.parentNode) {
-      track.detach(element);
-    }
-  } catch (e) {
-    console.warn('⚠️ שגיאה בהסרת audio:', e);
-  }
-});
+      audioElementsRef.current.forEach(({ track, element }) => {
+        try {
+          if (mountedRef.current && element && element.parentNode) {
+            track.detach(element);
+          }
+        } catch (e) {
+          console.warn('⚠️ שגיאה בהסרת audio:', e);
+        }
+      });
       audioElementsRef.current = [];
     };
   }, [participant?.sid, isLocal]);
 
-  // ניקוי סופי בזמן unmount אמיתי
-  useEffect(() => {
-    return () => {
-      console.log('🗑️ Component unmounting');
-      
-      attachedTracksRef.current.forEach(({ track, element, handleEnabled, handleDisabled }) => {
-        try {
-          if (handleEnabled) track.off('enabled', handleEnabled);
-          if (handleDisabled) track.off('disabled', handleDisabled);
-          
-          if (element.parentNode) {
-            track.detach(element);
-          }
-        } catch (e) {
-          // שקט - unmount
-        }
-      });
-      attachedTracksRef.current.clear();
-    };
-  }, []);
-
   const displayName = isLocal ? 'את/ה' : (participant?.identity || 'משתתף');
+  
+  let frameClass = '';
+  if (isSpeaking) frameClass = 'speaker-frame-green';
+  else if (isModerator) frameClass = 'speaker-frame-gold';
+  else frameClass = 'speaker-frame-red';
+  
+  // ← הבהוב רק אם: (1) זמן בין -30 ל-30, ו-(2) הוא בפועל מדבר!
+  const isTimeWarning = 
+    remainingTime > -30 &&      // ← גדול מ-30- (עוד לא הגענו לעצירה)
+    remainingTime <= 30 &&      // ← קטן או שווה ל-30 (התחיל הבהוב)
+    isSpeaking;                 // ← והוא בפועל מדבר!
+    
+  //  ! הטקסט יהבהב רק בין 0:00 ל-30-
+  const isTimeCritical = remainingTime <= 0 && remainingTime > -30;
 
   return (
     <div
       ref={containerRef}
-      className={`participant-box ${isLocal ? 'local-video' : 'remote-video'} ${isDominant ? 'dominant-speaker' : ''} ${isMain ? 'main-video' : ''}`}
+      className={`participant-box ${frameClass} ${isTimeWarning ? 'time-warning' : ''}`}
     >
       <div 
         ref={videoContainerRef}
         className="video-thumb"
-        style={{ position: 'relative', width: '100%', height: '100%' }}
+      />
+      
+      <div 
+        ref={audioContainerRef}
+        style={{ display: 'none' }}
       />
       
       {!hasVideo && (
-        <div className="video-placeholder" style={{ 
-          position: 'absolute', 
-          top: 0, 
-          left: 0, 
-          width: '100%', 
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          background: 'rgba(0,0,0,0.7)',
-          zIndex: 1
-        }}>
-          <div className="placeholder-icon">📹❌</div>
+        <div className="video-placeholder">
+          <div className="placeholder-icon"></div>
           <div className="placeholder-name">{displayName}</div>
           <div className="placeholder-status">מצלמה כבויה</div>
         </div>
       )}
       
-      {hasVideo && (
-        <div className="participant-name-badge" style={{
-          position: 'absolute',
-          bottom: '10px',
-          left: '10px',
-          zIndex: 2
-        }}>
+      <div className="participant-info">
+        <div className="participant-name-display">
           {displayName}
-          {isDominant && ' 🎤'}
+          {isModerator && ' ⭐'}
+          {isSpeaking && ' 🟢'}
+          {isHandRaised && <span className="hand-raised-icon"> ✋</span>}
         </div>
-      )}
+        <div className="participant-times">
+          <span className={isTimeCritical ? 'time-critical' : ''}>
+            יתרה: {formatTime(Math.abs(remainingTime))}
+            {isTimeCritical && ' ⏰'}
+          </span>
+          <span>זמן דיבור: {formatTime(speakingTime)}</span>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+ //Developer: חדוי אלבז
 import { useState, useRef } from 'react';
 
 export function useGalleryRecording() {

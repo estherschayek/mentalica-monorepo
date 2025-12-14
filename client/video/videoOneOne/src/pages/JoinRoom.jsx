@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import EmojiPicker from 'emoji-picker-react';
-import Controls from '../components/Controls';
-import EmojiFloatContainer from '../components/EmojiFloatContainer';
-import ParticipantsList from '../components/ParticipantsList';
-import ParticipantVideo from '../components/ParticipantVideo';
-import ChatInput from '../components/ChatInput';
-import ErrorMessage from '../components/ErrorMessage';
-import LoadingSpinner from '../components/LoadingSpinner';
+import Controls from '../../../commonVideo/components/Controls';
+import EmojiFloatContainer from '../../../commonVideo/components/EmojiFloatContainer';
+import ParticipantsList from '../components/ParticipantsList'; 
+import ParticipantVideo from '../../../commonVideo/components/ParticipantVideo';
+import ChatInput from '../../../commonVideo/components/ChatInput';
+import ErrorMessage from '../../../commonVideo/components/ErrorMessage';
+import LoadingSpinner from '../../../commonVideo/components/LoadingSpinner';
 import { useRoom } from '../hooks/useRoom';
-import { useChat } from '../hooks/useChat';
-import { useEmoji } from '../hooks/useEmoji';
-import ScreenShareView from '../components/ScreenShareView';
-import { useGalleryRecording } from '../hooks/useGalleryRecording';
-import RecordingIndicator from '../components/RecordingIndicator';
+import { useChat } from '../../../commonVideo/Hook/useChat';
+import { useEmoji } from '../../../commonVideo/Hook/useEmoji';
+import ScreenShareView from '../../../commonVideo/components/ScreenShareView';
+import { useGalleryRecording } from '../../../commonVideo/Hook/useGalleryRecording';
+import RecordingIndicator from '../../../commonVideo/components/RecordingIndicator';
+
 
 export default function JoinRoom() {
   const [roomName, setRoomName] = useState(() => {
@@ -26,14 +27,14 @@ export default function JoinRoom() {
   const [chatOpen, setChatOpen] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
   const [screenSharingParticipant, setScreenSharingParticipant] = useState(null);
   
-  // 🆕 מצב נראות פס הבקרה
   const [controlsVisible, setControlsVisible] = useState(true);
   const [userActivity, setUserActivity] = useState(Date.now());
   
-  // 🆕 מצב תצוגה - דובר ראשי
   const [pinnedParticipant, setPinnedParticipant] = useState(null);
+  const lastMessageCountRef = React.useRef(0);
 
   const {
     room,
@@ -64,7 +65,6 @@ export default function JoinRoom() {
     formatTime
   } = useGalleryRecording();
 
-  // 🆕 לוגיקת הסתרה/הצגה של פס הבקרה
   useEffect(() => {
     if (!room) return;
 
@@ -74,7 +74,6 @@ export default function JoinRoom() {
       setControlsVisible(true);
       setUserActivity(Date.now());
       
-      // הסתר אחרי 3 שניות של חוסר פעילות - אבל רק אם הצ'אט סגור
       clearTimeout(hideTimer);
       if (!chatOpen && !participantsOpen) {
         hideTimer = setTimeout(() => {
@@ -84,27 +83,23 @@ export default function JoinRoom() {
     }
 
     function handleActivity(e) {
-      // 🆕 אל תגיב לפעילות בצ'אט או בפאנל משתתפים
       const isInChat = e.target.closest('.chat-sidebar');
       const isInChatInput = e.target.closest('.chat-input');
       const isInParticipants = e.target.closest('.participants-sidebar');
       
       if (isInChat || isInChatInput || isInParticipants) {
-        return; // אל תעשה כלום אם בתוך הצ'אט או משתתפים
+        return;
       }
       
       showControls();
     }
 
-    // הצג בקרה בטעינה ראשונית
     showControls();
 
-    // כשהצ'אט פתוח, תמיד הצג את הבקרה
     if (chatOpen || participantsOpen) {
       setControlsVisible(true);
     }
 
-    // האזנה לתנועת עכבר וקליקים
     window.addEventListener('mousemove', handleActivity);
     window.addEventListener('click', handleActivity);
     window.addEventListener('keydown', handleActivity);
@@ -119,11 +114,33 @@ export default function JoinRoom() {
     };
   }, [room, chatOpen, participantsOpen]);
 
-  // 🆕 קביעת דובר ראשי אוטומטית
+  // ספירת הודעות לא נקראות - לוגיקה מתוקנת
+  useEffect(() => {
+    if (chatOpen) {
+      // כשפותחים צ'אט - איפוס מוחלט!
+      setUnreadMessages(0);
+      lastMessageCountRef.current = messages.length;
+      return;
+    }
+
+    // בדוק אם יש הודעות חדשות
+    if (messages.length > lastMessageCountRef.current) {
+      const newMessages = messages.slice(lastMessageCountRef.current);
+      
+      // ספור רק הודעות מאחרים
+      const unreadCount = newMessages.filter(msg => msg.sender !== identity).length;
+      
+      if (unreadCount > 0) {
+        setUnreadMessages(prev => prev + unreadCount);
+      }
+      
+      lastMessageCountRef.current = messages.length;
+    }
+  }, [messages, chatOpen, identity]);
+
   useEffect(() => {
     if (!room || participants.length === 0) return;
 
-    // אם יש dominant speaker, הצג אותו בגדול
     if (dominantSpeakerSid && !pinnedParticipant) {
       const speaker = participants.find(p => p.sid === dominantSpeakerSid);
       if (speaker && speaker.sid !== room.localParticipant.sid) {
@@ -132,7 +149,6 @@ export default function JoinRoom() {
     }
   }, [dominantSpeakerSid, participants, room, pinnedParticipant]);
 
-  // האזנה לשיתוף מסך
   useEffect(() => {
     if (!room) return;
 
@@ -238,6 +254,10 @@ export default function JoinRoom() {
 
   async function handleJoin() {
     const success = await joinRoom(roomName, identity);
+    if (success) {
+      setUnreadMessages(0);
+      lastMessageCountRef.current = 0; // איפוס גם ה-ref!
+    }
     return success;
   }
 
@@ -296,19 +316,16 @@ export default function JoinRoom() {
     setShowEmojiPicker(false);
   }
 
-  // 🆕 החלפת משתתף ראשי
   function handlePinParticipant(participant) {
     setPinnedParticipant(prevPinned => 
       prevPinned?.sid === participant.sid ? null : participant
     );
   }
 
-  // 🆕 קביעת מי להציג בגדול
   const mainParticipant = screenSharingParticipant || pinnedParticipant || 
     (participants.length === 1 ? participants[0] : 
      participants.find(p => p.sid !== room?.localParticipant?.sid) || participants[0]);
 
-  // 🆕 משתתפים קטנים למעלה (כולם מלבד הראשי)
   const thumbnailParticipants = participants.filter(p => p.sid !== mainParticipant?.sid);
 
   return (
@@ -342,7 +359,7 @@ export default function JoinRoom() {
           <input 
             value={identity} 
             onChange={e => setIdentity(e.target.value)}
-            placeholder="מייל"
+            placeholder="שם מלא"
             disabled={isConnecting}
             onKeyDown={e => e.key === 'Enter' && !isConnecting && handleJoin()}
           />
@@ -355,7 +372,6 @@ export default function JoinRoom() {
         </div>
       ) : (
         <>
-          {/* תצוגת שיתוף מסך בגדול */}
           {screenSharingParticipant && (
             <div className="screen-share-overlay">
               <ScreenShareView participant={screenSharingParticipant} />
@@ -377,7 +393,6 @@ export default function JoinRoom() {
           )}
 
           <div className="video-area">
-            {/* משתתף ראשי - גדול */}
             <div className="main-participant-container">
               {mainParticipant && (
                 <ParticipantVideo
@@ -392,7 +407,6 @@ export default function JoinRoom() {
               <EmojiFloatContainer flyingEmojis={flyingEmojis} />
             </div>
 
-            {/* משתתפים קטנים למעלה */}
             {thumbnailParticipants.length > 0 && (
               <div className="thumbnails-strip">
                 {thumbnailParticipants.map(p => (
@@ -412,7 +426,6 @@ export default function JoinRoom() {
               </div>
             )}
 
-            {/* פס בקרה */}
             <Controls
               toggleVideo={handleToggleVideo}
               toggleAudio={handleToggleAudio}
@@ -434,9 +447,11 @@ export default function JoinRoom() {
               recordedBlob={recordedBlob}
               downloadRecording={downloadRecording}
               isVisible={controlsVisible}
+              showEmojiPicker={showEmojiPicker}
+              setShowEmojiPicker={setShowEmojiPicker}
+              unreadMessages={unreadMessages}
             />
 
-            {/* רשימת משתתפים */}
             {participantsOpen && (
               <div className="participants-sidebar">
                 <ParticipantsList 
@@ -447,7 +462,6 @@ export default function JoinRoom() {
             )}
           </div>
 
-          {/* צ'אט */}
           {chatOpen && (
             <div className="chat-sidebar">
               <div className="chat-header">
@@ -501,7 +515,6 @@ export default function JoinRoom() {
             </div>
           )}
 
-          {/* בורר אמוג'י */}
           {showEmojiPicker && (
             <div className="emoji-picker-overlay">
               <EmojiPicker

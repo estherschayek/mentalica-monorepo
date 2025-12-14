@@ -1,5 +1,5 @@
 // פונקציות עזר לטיפול בצ'אט ואמוג'י
-
+ //Developer: חדוי אלבז
 export function sendMessage(dataTrack, text, from) {
   if (!dataTrack || !text?.trim()) return false;
   
@@ -39,11 +39,8 @@ export function sendEmoji(dataTrack, emojiChar) {
 export function createInviteLink(roomName) {
   if (!roomName) return null;
   
-  const currentUrl = new URL(window.location.href);
-  
-  currentUrl.searchParams.set('room', roomName);
-  
-  return currentUrl.toString();
+  const baseUrl = window.location.origin + window.location.pathname;
+  return `${baseUrl}?room=${encodeURIComponent(roomName)}`;
 }
 // פונקציה להעתקת טקסט ללוח
 export function copyToClipboard(text) {

@@ -4,7 +4,7 @@
   "description": "React client for Twilio Video application",
   "private": true,
   "dependencies": {
-    "emoji-picker-react": "^4.5.0",
+    "emoji-picker-react": "^4.15.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "twilio-video": "^2.27.0"
