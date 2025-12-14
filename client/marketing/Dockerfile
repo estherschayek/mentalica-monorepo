@@ -49,8 +49,10 @@ COPY client/ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
 
 # --- Build commonVideo first (so dependencies exist) ---
-COPY client/video/commonVideo ./commonVideo/
-
+COPY client/video/commonVideo/package*.json ./commonVideo/
+RUN cd commonVideo && npm install
+COPY client/video/commonVideo ./commonVideo
+    
 
 # --- Build Video OneOne ---
 COPY client/video/videoOneOne/package*.json ./videoOneOne/
