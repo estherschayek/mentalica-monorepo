@@ -336,7 +336,7 @@ export default function GroupRoom() {
     }
 
     try {
-      const res = await fetch('/api/moderator/verify', {
+      const res = await fetch('/api/videoGroup/moderator/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password, roomName })

@@ -288,7 +288,7 @@ export function useGroupRoom() {
       validTracks.push(dataTrackRef.current);
 
       // קבלת טוקן
-      const tokenUrl = `/api/token?identity=${encodeURIComponent(identity)}&room=${encodeURIComponent(roomName)}&role=${role}`;
+      const tokenUrl = `/api/videoGroup/token?identity=${encodeURIComponent(identity)}&room=${encodeURIComponent(roomName)}&role=${role}`;
       const res = await fetch(tokenUrl);
       if (!res.ok) throw new Error(`שגיאת שרת: ${res.status}`);
       const data = await res.json();

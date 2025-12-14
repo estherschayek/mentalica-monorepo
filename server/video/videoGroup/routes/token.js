@@ -30,9 +30,10 @@ router.get('/', async (req, res) => {
       role,
       token: token.toJwt()
     });
+    console.log(`✅ Token generated for identity: ${identity}, room: ${room}, role: ${role}`);
     
   } catch (error) {
-    console.error('Error:', error);
+    console.error('❌Error:', error);
     res.status(500).json({ error: 'Failed to generate token' });
   }
 });

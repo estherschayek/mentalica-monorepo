@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const Moderator = require('../models/Moderator');
-const connectDB = require('../config/database');
+const {connectDB} = require('../config/database');
+require('dotenv').config();
 
 // אימות מנחה
 router.post('/verify', async (req, res) => {
@@ -43,8 +44,8 @@ router.post('/verify', async (req, res) => {
     }
 
     // ניסיון 2: Fallback למשתמש ברירת מחדל
-    const DEFAULT_USERNAME = 'admin';
-    const DEFAULT_PASSWORD = 'admin123';
+    const DEFAULT_USERNAME = process.env.DEFAULT_USERNAME;
+    const DEFAULT_PASSWORD = process.env.DEFAULT_PASSWORD;
 
     if (username === DEFAULT_USERNAME && password === DEFAULT_PASSWORD) {
       console.log('✅ אימות הצליח דרך fallback:', username);
@@ -66,8 +67,8 @@ router.post('/verify', async (req, res) => {
     console.error('❌ שגיאה באימות מנחה:', error);
     
     // גם במקרה של שגיאה, ננסה את ה-fallback
-    const DEFAULT_USERNAME = 'admin';
-    const DEFAULT_PASSWORD = 'admin123';
+    const DEFAULT_USERNAME = process.env.DEFAULT_USERNAME;
+    const DEFAULT_PASSWORD = process.env.DEFAULT_PASSWORD;
     
     const { username, password } = req.body;
     

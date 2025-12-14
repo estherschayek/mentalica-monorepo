@@ -48,14 +48,23 @@ RUN cd ai-agent-gen && npm install
 COPY client/ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
 
+# --- Build commonVideo first (so dependencies exist) ---
+COPY client/video/commonVideo ./commonVideo/
 
-# --- Build Video ---
+
+# --- Build Video OneOne ---
 COPY client/video/videoOneOne/package*.json ./videoOneOne/
 RUN cd videoOneOne && npm install
 COPY client/video/videoOneOne ./videoOneOne
 RUN cd videoOneOne && npm run build
 
-# --- Build Video ---
+# --- Build Video Group ---
+COPY client/video/videoGroup/package*.json ./videoGroup/
+RUN cd videoGroup && npm install
+COPY client/video/videoGroup ./videoGroup
+RUN cd videoGroup && npm run build
+
+# --- Build Admin ---
 COPY client/admin/package*.json ./admin/
 RUN cd admin && npm install
 COPY client/admin ./admin
@@ -69,6 +78,7 @@ WORKDIR /app/marketing
 RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
 RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
 RUN mkdir -p dist/videoOneOne && cp -r ../videoOneOne/dist/* dist/videoOneOne
+RUN mkdir -p dist/videoGroup && cp -r ../videoGroup/dist/* dist/videoGroup
 RUN mkdir -p dist/admin && cp -r ../admin/dist/* dist/admin
 
 # ---------------------------
