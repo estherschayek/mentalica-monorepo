@@ -3,10 +3,12 @@
     "version": "1.0.0",
     "private": true,
     "dependencies": {
-      "react": "^18.2.0",
       "emoji-picker-react": "^4.15.2",
-      "react-dom": "^18.2.0",
       "twilio-video": "^2.27.0"
-    }
+    },
+    "peerDependencies": {
+        "react": "^18.2.0",
+        "react-dom": "^18.2.0"
+      }
   }
   
