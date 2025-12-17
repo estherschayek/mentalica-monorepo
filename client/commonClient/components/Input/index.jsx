@@ -72,7 +72,7 @@ const Input = ({
 
   return (
     <div className={styles.inputWrapper}>
-      {label && (
+      {label && !value &&(
         <label>
           {label}
           {tooltip && <Tooltip content={tooltip} />}

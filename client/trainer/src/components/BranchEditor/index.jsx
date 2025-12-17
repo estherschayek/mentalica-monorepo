@@ -18,7 +18,9 @@ const BranchEditor = ({
     // Create a ref for the scrolling container
     const scrollContainerRef = useRef(null);
     const { t } = useTranslation();
-    
+    debugger;
+    console.log('🧩 branch actions:', actions);
+
     console.log("%c🔥 FLOW EDITOR REMOUNT", "color: red; font-size: 20px");
     // This effect runs every time the 'actions' array changes
     useEffect(() => {
