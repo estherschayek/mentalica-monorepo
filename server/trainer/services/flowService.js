@@ -88,7 +88,7 @@ async function getAllUserFlows(userId) {
     return { message: 'Flows נמצאו בהצלחה', flows: userFlows };
 }
 
-async function getAllFlowsService(page = 1, limit = 10) {
+async function getAllFlowsService(page = 1, limit = 20) {
     const pageNum = Math.max(1, parseInt(page));
     const limitNum = Math.min(50, Math.max(1, parseInt(limit)));
     const skip = (pageNum - 1) * limitNum;

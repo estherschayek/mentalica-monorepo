@@ -13,12 +13,19 @@ const BranchEditor = ({
     onSelectOption,
     isComplete,
     contextTitle,
-    willCompleteFlow = false
+    willCompleteFlow = false,
+    editingActionId,
+    onStartEditAction,
+    onCancelEditAction,
+    onUpdateAction,
+    onDeleteAction,
+    path
 }) => {
     // Create a ref for the scrolling container
     const scrollContainerRef = useRef(null);
     const { t } = useTranslation();
-    
+    console.log('🧩 branch actions:', actions);
+
     console.log("%c🔥 FLOW EDITOR REMOUNT", "color: red; font-size: 20px");
     // This effect runs every time the 'actions' array changes
     useEffect(() => {
@@ -35,6 +42,12 @@ const BranchEditor = ({
             <div ref={scrollContainerRef} className={styles.actionListWrapper}>
                 <ActionList
                     actions={Array.isArray(actions) ? actions : Object.values(actions)}
+                    editingActionId={editingActionId}
+                    onStartEdit={onStartEditAction}
+                    onCancelEdit={onCancelEditAction}
+                    onUpdateAction={onUpdateAction}
+                    onDeleteAction={onDeleteAction}
+                    path={path}
                     />
             </div>
 

@@ -18,7 +18,7 @@ const transporter = nodemailer.createTransport({
 
 // Alternative transporter configuration example:
 // For Gmail SMTP- You may need to show that transporter when running locally
-//when using Gmail, you might need to enable "Less secure app access" or use an App Password if 2FA is enabled
+// when using Gmail, you might need to enable "Less secure app access" or use an App Password if 2FA is enabled
 // const transporter = nodemailer.createTransport({
 //   host: 'smtp.gmail.com', // <-- change based on your provider
 //   port: 587, // or 587 if using TLS

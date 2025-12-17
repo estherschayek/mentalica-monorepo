@@ -46,7 +46,7 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
             case 'ADD_OPTION':
                 setFormValue(prev => ({
                     ...prev,
-                    options: [...prev.options, { id: uuid(), label: 'אפשרות חדשה' }]
+                    options: [...prev.options, { id: uuid() }]
                 }));
                 break;
             case 'UPDATE_CONTENT':
