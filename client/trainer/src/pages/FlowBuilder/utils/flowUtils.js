@@ -66,6 +66,149 @@ export function addActionToBranch(actions, path, newAction) {
       };
     });
   }
+
+// Helper function to recursively update an action within a branch array
+function updateActionInBranchArray(branchActions, actionId, updatedContent) {
+  return branchActions.map(branchAction => {
+    if (branchAction.id === actionId) {
+      return {
+        ...branchAction,
+        content: updatedContent
+      };
+    }
+    // If this action has branches, recursively update nested actions in all its branches
+    if (branchAction.branches) {
+      const isMap = branchAction.branches instanceof Map;
+      const branchesObj = isMap ? Object.fromEntries(branchAction.branches) : (branchAction.branches || {});
+      const updatedBranches = {};
+      let foundInNested = false;
+      
+      for (const [bId, nestedActions] of Object.entries(branchesObj)) {
+        const updatedNested = updateActionInBranchArray(nestedActions, actionId, updatedContent);
+        updatedBranches[bId] = updatedNested;
+        // Check if the action was found in this nested branch
+        if (updatedNested.length !== nestedActions.length || 
+            updatedNested.some(a => a.id === actionId && a.content === updatedContent)) {
+          foundInNested = true;
+        }
+      }
+      
+      return {
+        ...branchAction,
+        branches: isMap ? new Map(Object.entries(updatedBranches)) : updatedBranches
+      };
+    }
+    return branchAction;
+  });
+}
+
+// Update an existing action in a branch
+export function updateActionInBranch(actions, path, actionId, updatedContent) {
+  const [parentActionId, branchId] = path;
+
+  return actions.map(action => {
+    // אם זה האקשן שהילדים שלו צריכים לעדכן
+    if (action.id === parentActionId) {
+      const isMap = action.branches instanceof Map;
+      const existingBranches = isMap ? new Map(action.branches) : { ...(action.branches || {}) };
+      const currentBranchActions = isMap
+        ? existingBranches.get(branchId) || []
+        : existingBranches[branchId] || [];
+
+      // Find and update the action recursively within this branch
+      const updatedBranch = updateActionInBranchArray(currentBranchActions, actionId, updatedContent);
+
+      if (isMap) {
+        existingBranches.set(branchId, updatedBranch);
+      } else {
+        existingBranches[branchId] = updatedBranch;
+      }
+
+      return {
+        ...action,
+        branches: existingBranches
+      };
+    }
+
+    // אחרת ממשיכים ברקורסיה לכל הענפים כדי למצוא את ה-parent action
+    const branchesObj = action.branches instanceof Map ? Object.fromEntries(action.branches) : (action.branches || {});
+    const updatedEntries = Object.entries(branchesObj).map(([bId, childActions]) => [
+      bId,
+      updateActionInBranch(childActions, path, actionId, updatedContent)
+    ]);
+
+    return {
+      ...action,
+      branches: action.branches instanceof Map ? new Map(updatedEntries) : Object.fromEntries(updatedEntries)
+    };
+  });
+}
+
+// Helper function to recursively delete an action from a branch array
+function deleteActionFromBranchArray(branchActions, actionId) {
+  return branchActions
+    .filter(branchAction => branchAction.id !== actionId)
+    .map(branchAction => {
+      // If this action has branches, recursively delete from nested actions in all its branches
+      if (branchAction.branches) {
+        const isMap = branchAction.branches instanceof Map;
+        const branchesObj = isMap ? Object.fromEntries(branchAction.branches) : (branchAction.branches || {});
+        const updatedBranches = {};
+        
+        for (const [bId, nestedActions] of Object.entries(branchesObj)) {
+          updatedBranches[bId] = deleteActionFromBranchArray(nestedActions, actionId);
+        }
+        
+        return {
+          ...branchAction,
+          branches: isMap ? new Map(Object.entries(updatedBranches)) : updatedBranches
+        };
+      }
+      return branchAction;
+    });
+}
+
+// Delete an action from a branch
+export function deleteActionFromBranch(actions, path, actionId) {
+  const [parentActionId, branchId] = path;
+
+  return actions.map(action => {
+    // אם זה האקשן שהילדים שלו צריכים למחוק
+    if (action.id === parentActionId) {
+      const isMap = action.branches instanceof Map;
+      const existingBranches = isMap ? new Map(action.branches) : { ...(action.branches || {}) };
+      const currentBranchActions = isMap
+        ? existingBranches.get(branchId) || []
+        : existingBranches[branchId] || [];
+
+      // Filter out the action to delete recursively within this branch
+      const updatedBranch = deleteActionFromBranchArray(currentBranchActions, actionId);
+
+      if (isMap) {
+        existingBranches.set(branchId, updatedBranch);
+      } else {
+        existingBranches[branchId] = updatedBranch;
+      }
+
+      return {
+        ...action,
+        branches: existingBranches
+      };
+    }
+
+    // אחרת ממשיכים ברקורסיה לכל הענפים כדי למצוא את ה-parent action
+    const branchesObj = action.branches instanceof Map ? Object.fromEntries(action.branches) : (action.branches || {});
+    const updatedEntries = Object.entries(branchesObj).map(([bId, childActions]) => [
+      bId,
+      deleteActionFromBranch(childActions, path, actionId)
+    ]);
+
+    return {
+      ...action,
+      branches: action.branches instanceof Map ? new Map(updatedEntries) : Object.fromEntries(updatedEntries)
+    };
+  });
+}
   
 
 
@@ -188,6 +331,111 @@ export const printFlowTree = (actions, level = 0, parentPath = 'ROOT') => {
         }
     });
 };
+
+// Update a choice action (junction) in the flow
+export function updateChoiceAction(actions, choiceActionId, updatedContent) {
+  return actions.map(action => {
+    if (action.id === choiceActionId && action.type === 'choice') {
+      // Preserve branches when updating content
+      return {
+        ...action,
+        content: updatedContent,
+        // Ensure branches structure is maintained
+        branches: action.branches || updatedContent.options.reduce((acc, opt) => {
+          acc[opt.id] = action.branches?.[opt.id] || [];
+          return acc;
+        }, {})
+      };
+    }
+    
+    // Recursively search in nested branches
+    if (action.branches) {
+      const isMap = action.branches instanceof Map;
+      const branchesObj = isMap ? Object.fromEntries(action.branches) : (action.branches || {});
+      const updatedEntries = Object.entries(branchesObj).map(([bId, childActions]) => [
+        bId,
+        updateChoiceAction(childActions, choiceActionId, updatedContent)
+      ]);
+      
+      return {
+        ...action,
+        branches: isMap ? new Map(updatedEntries) : Object.fromEntries(updatedEntries)
+      };
+    }
+    
+    return action;
+  });
+}
+
+// Delete a choice action (junction) from the flow
+export function deleteChoiceAction(actions, choiceActionId) {
+  return actions
+    .filter(action => action.id !== choiceActionId)
+    .map(action => {
+      // Recursively delete from nested branches
+      if (action.branches) {
+        const isMap = action.branches instanceof Map;
+        const branchesObj = isMap ? Object.fromEntries(action.branches) : (action.branches || {});
+        const updatedEntries = Object.entries(branchesObj).map(([bId, childActions]) => [
+          bId,
+          deleteChoiceAction(childActions, choiceActionId)
+        ]);
+        
+        return {
+          ...action,
+          branches: isMap ? new Map(updatedEntries) : Object.fromEntries(updatedEntries)
+        };
+      }
+      
+      return action;
+    });
+}
+
+// Delete an option (branch) from a choice action
+export function deleteOptionFromChoice(actions, choiceActionId, optionId) {
+  return actions.map(action => {
+    if (action.id === choiceActionId && action.type === 'choice') {
+      // Remove the option from content.options
+      const updatedOptions = (action.content?.options || []).filter(opt => opt.id !== optionId);
+      
+      // Remove the branch from branches
+      const isMap = action.branches instanceof Map;
+      const existingBranches = isMap ? new Map(action.branches) : { ...(action.branches || {}) };
+      
+      if (isMap) {
+        existingBranches.delete(optionId);
+      } else {
+        delete existingBranches[optionId];
+      }
+      
+      return {
+        ...action,
+        content: {
+          ...action.content,
+          options: updatedOptions
+        },
+        branches: isMap ? existingBranches : existingBranches
+      };
+    }
+    
+    // Recursively search in nested branches
+    if (action.branches) {
+      const isMap = action.branches instanceof Map;
+      const branchesObj = isMap ? Object.fromEntries(action.branches) : (action.branches || {});
+      const updatedEntries = Object.entries(branchesObj).map(([bId, childActions]) => [
+        bId,
+        deleteOptionFromChoice(childActions, choiceActionId, optionId)
+      ]);
+      
+      return {
+        ...action,
+        branches: isMap ? new Map(updatedEntries) : Object.fromEntries(updatedEntries)
+      };
+    }
+    
+    return action;
+  });
+}
 
 // Helper function to describe current position in the flow
 export const getCurrentPositionDescription = (contextStack, conversationFlow) => {

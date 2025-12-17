@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { v4 as uuid } from 'uuid';
 import { useTranslation } from 'react-i18next';
 import { useFlowActions } from '../../../actions/useFlowActions';
-import { findChoiceActionById, addActionToBranch, areAllBranchesComplete, computeNextContextAfterEnd, getCurrentPositionDescription, isEntireFlowComplete } from '../utils/flowUtils';
+import { findChoiceActionById, addActionToBranch, updateActionInBranch, deleteActionFromBranch, updateChoiceAction, deleteChoiceAction, deleteOptionFromChoice, areAllBranchesComplete, computeNextContextAfterEnd, getCurrentPositionDescription, isEntireFlowComplete } from '../utils/flowUtils';
 import { getActionTypeLabel } from '../../../i18n/actionTypeLabel';
 
 
@@ -45,6 +45,8 @@ export const useFlowBuilderState = () => {
     const [selectedActionOption, setSelectedActionOption] = useState(null);
     const [isFlowComplete, setIsFlowComplete] = useState(false);
     const [showSideBar, setShowSideBar] = useState(false); // For mobile sidebar 
+    const [editingActionId, setEditingActionId] = useState(null); // Track which action is being edited
+    const [editingChoiceId, setEditingChoiceId] = useState(null); // Track which choice action (junction) is being edited
 
 
     useEffect(() => {
@@ -231,6 +233,74 @@ console.log("🛠️ Updated actions after insertion:", updatedActions);
     return updatedActions;
 };
 
+const handleUpdateAction = (actionId, updatedContent, path = []) => {
+    if (!conversationFlow) return;
+    
+    console.log("✏️ Updating action:", actionId, "with content:", updatedContent, "at path:", path);
+    
+    const updatedActions = updateActionInBranch(
+        conversationFlow.actions,
+        path,
+        actionId,
+        updatedContent
+    );
+    
+    const updatedFlow = {
+        ...conversationFlow,
+        actions: updatedActions
+    };
+    
+    setConversationFlow(updatedFlow);
+    setEditingActionId(null); // Exit edit mode after saving
+    console.log("🟢 Saving updated Flow to DB...", updatedFlow);
+    
+    saveFlowAction(updatedFlow)
+        .then(saved => console.log("✅ Flow updated successfully:", saved?.data))
+        .catch(err => console.error("🔴 Failed to save flow:", err));
+    
+    return updatedActions;
+};
+
+const handleStartEditingAction = (actionId) => {
+    setEditingActionId(actionId);
+};
+
+const handleCancelEditingAction = () => {
+    setEditingActionId(null);
+};
+
+const handleDeleteAction = (actionId, path = []) => {
+    if (!conversationFlow) return;
+    
+    // Confirm deletion
+    if (!window.confirm(t('confirmDeleteAction') || 'Are you sure you want to delete this action?')) {
+        return;
+    }
+    
+    console.log("🗑️ Deleting action:", actionId, "at path:", path);
+    
+    const updatedActions = deleteActionFromBranch(
+        conversationFlow.actions,
+        path,
+        actionId
+    );
+    
+    const updatedFlow = {
+        ...conversationFlow,
+        actions: updatedActions
+    };
+    
+    setConversationFlow(updatedFlow);
+    setEditingActionId(null); // Exit edit mode if deleting the action being edited
+    console.log("🟢 Saving Flow after deletion to DB...", updatedFlow);
+    
+    saveFlowAction(updatedFlow)
+        .then(saved => console.log("✅ Flow updated successfully after deletion:", saved?.data))
+        .catch(err => console.error("🔴 Failed to save flow:", err));
+    
+    return updatedActions;
+};
+
 const handleSaveChoice = async () => {
     if (!conversationFlow) return;
 
@@ -262,6 +332,7 @@ const handleSaveChoice = async () => {
 
     const updatedFlow = { ...conversationFlow, actions: updatedActions };
     setConversationFlow(structuredClone(updatedFlow));
+    setEditingChoiceId(null); // Exit edit mode after saving
 
     try {
         const saved = await saveFlowAction(updatedFlow);
@@ -279,6 +350,158 @@ function updateBranchInFlow(actions, path, updatedBranch) {
         return action;
     });
 }
+
+// Handler for updating a choice action (junction)
+const handleUpdateChoice = (choiceActionId, updatedContent) => {
+    if (!conversationFlow) return;
+    
+    console.log("✏️ Updating choice action:", choiceActionId, "with content:", updatedContent);
+    
+    const updatedActions = updateChoiceAction(
+        conversationFlow.actions,
+        choiceActionId,
+        updatedContent
+    );
+    
+    const updatedFlow = {
+        ...conversationFlow,
+        actions: updatedActions
+    };
+    
+    setConversationFlow(updatedFlow);
+    setEditingChoiceId(null); // Exit edit mode after saving
+    console.log("🟢 Saving updated Flow to DB...", updatedFlow);
+    
+    saveFlowAction(updatedFlow)
+        .then(saved => {
+            console.log("✅ Flow updated successfully:", saved?.data);
+            if (saved?.data) setConversationFlow(saved.data);
+        })
+        .catch(err => console.error("🔴 Failed to save flow:", err));
+    
+    return updatedActions;
+};
+
+// Handler for deleting a choice action (junction)
+const handleDeleteChoice = (choiceActionId) => {
+    if (!conversationFlow) return;
+    
+    // Confirm deletion
+    if (!window.confirm(t('confirmDeleteChoice') || 'Are you sure you want to delete this junction? This will also delete all its branches.')) {
+        return;
+    }
+    
+    console.log("🗑️ Deleting choice action:", choiceActionId);
+    
+    const updatedActions = deleteChoiceAction(
+        conversationFlow.actions,
+        choiceActionId
+    );
+    
+    const updatedFlow = {
+        ...conversationFlow,
+        actions: updatedActions
+    };
+    
+    setConversationFlow(updatedFlow);
+    setEditingChoiceId(null); // Exit edit mode if deleting the choice being edited
+    setContextStack([]); // Clear context stack if we deleted the current choice
+    
+    console.log("🟢 Saving Flow after deletion to DB...", updatedFlow);
+    
+    saveFlowAction(updatedFlow)
+        .then(saved => {
+            console.log("✅ Flow updated successfully after deletion:", saved?.data);
+            if (saved?.data) setConversationFlow(saved.data);
+        })
+        .catch(err => console.error("🔴 Failed to save flow:", err));
+    
+    return updatedActions;
+};
+
+// Handler for starting to edit a choice action
+const handleStartEditingChoice = (choiceActionId) => {
+    setEditingChoiceId(choiceActionId);
+    // Load the choice data into the form
+    const choiceAction = findChoiceActionById(conversationFlow.actions || [], choiceActionId);
+    if (choiceAction && choiceAction.content) {
+        setChoiceFormData(choiceAction.content);
+    }
+};
+
+// Handler for canceling choice editing
+const handleCancelEditingChoice = () => {
+    setEditingChoiceId(null);
+    // Reset form data if needed
+};
+
+// Handler for deleting an option (branch) from a choice action
+const handleDeleteOption = (choiceActionId, optionId) => {
+    if (!conversationFlow) return;
+    
+    // Find the choice action to check how many options it has
+    const choiceAction = findChoiceActionById(conversationFlow.actions || [], choiceActionId);
+    if (!choiceAction || !choiceAction.content?.options) return;
+    
+    // Prevent deleting if there's only one option left
+    if (choiceAction.content.options.length <= 1) {
+        alert(t('cannotDeleteLastOption') || 'Cannot delete the last option. A choice must have at least one option.');
+        return;
+    }
+    
+    // Confirm deletion
+    const optionLabel = choiceAction.content.options.find(opt => opt.id === optionId)?.label || 'this option';
+    if (!window.confirm(t('confirmDeleteOption', { option: optionLabel }) || `Are you sure you want to delete "${optionLabel}"? This will also delete all actions in this branch.`)) {
+        return;
+    }
+    
+    console.log("🗑️ Deleting option:", optionId, "from choice:", choiceActionId);
+    
+    const updatedActions = deleteOptionFromChoice(
+        conversationFlow.actions,
+        choiceActionId,
+        optionId
+    );
+    
+    const updatedFlow = {
+        ...conversationFlow,
+        actions: updatedActions
+    };
+    
+    setConversationFlow(updatedFlow);
+    
+    // If we deleted the currently active option, switch to the first remaining option
+    if (contextStack.length > 0) {
+        const activeContext = contextStack[contextStack.length - 1];
+        if (activeContext.choiceActionId === choiceActionId && activeContext.activeOptionId === optionId) {
+            const updatedChoice = findChoiceActionById(updatedActions, choiceActionId);
+            if (updatedChoice && updatedChoice.content?.options?.length > 0) {
+                const newActiveOptionId = updatedChoice.content.options[0].id;
+                setContextStack(prevStack => {
+                    const newStack = [...prevStack];
+                    if (newStack.length > 0) {
+                        newStack[newStack.length - 1] = {
+                            ...newStack[newStack.length - 1],
+                            activeOptionId: newActiveOptionId
+                        };
+                    }
+                    return newStack;
+                });
+            }
+        }
+    }
+    
+    console.log("🟢 Saving Flow after option deletion to DB...", updatedFlow);
+    
+    saveFlowAction(updatedFlow)
+        .then(saved => {
+            console.log("✅ Flow updated successfully after option deletion:", saved?.data);
+            if (saved?.data) setConversationFlow(saved.data);
+        })
+        .catch(err => console.error("🔴 Failed to save flow:", err));
+    
+    return updatedActions;
+};
 
     // Handler for selecting an action option
     const handleSelectActionOption = (option) => setSelectedActionOption(option);
@@ -365,6 +588,15 @@ const handleSaveFlow = async () => {
     };
 
     
+    // Helper function to safely get branch actions from either Map or plain object
+    const getBranchActions = (branches, optionId) => {
+        if (!branches || typeof branches !== 'object') return [];
+        if (branches instanceof Map) {
+            return Array.isArray(branches.get(optionId)) ? branches.get(optionId) : [];
+        }
+        return Array.isArray(branches[optionId]) ? branches[optionId] : [];
+    };
+
     // -- DERIVED STATE & SELECTORS --
     const derivedState = useMemo(() => {
         console.log("🔄 Computing derived state, conversationFlow:", conversationFlow, "contextStack:", contextStack);
@@ -381,16 +613,14 @@ const handleSaveFlow = async () => {
             const foundJunction = findChoiceActionById(conversationFlow.actions || [], activeContext.choiceActionId);
             if (foundJunction) {
                 junctionToDisplay = foundJunction;
-                const branchesMap = foundJunction.branches && typeof foundJunction.branches === 'object' ? foundJunction.branches : {};
-                branchToDisplay = Array.isArray(branchesMap[activeContext.activeOptionId]) ? branchesMap[activeContext.activeOptionId] : [];
+                branchToDisplay = getBranchActions(foundJunction.branches, activeContext.activeOptionId);
                 activeOptionIdInJunction = activeContext.activeOptionId;
             }
         } else if (hasRootChoice) {
             junctionToDisplay = conversationFlow.actions[0];
             const optionsArray = junctionToDisplay?.content?.options || [];
             const firstOptionId = optionsArray[0]?.id;
-            const rootBranchesMap = junctionToDisplay && junctionToDisplay.branches && typeof junctionToDisplay.branches === 'object' ? junctionToDisplay.branches : {};
-            branchToDisplay = Array.isArray(rootBranchesMap[firstOptionId]) ? rootBranchesMap[firstOptionId] : [];
+            branchToDisplay = getBranchActions(junctionToDisplay?.branches, firstOptionId);
             activeOptionIdInJunction = firstOptionId;
         }
 
@@ -400,8 +630,7 @@ const handleSaveFlow = async () => {
             const activeContext = contextStack[contextStack.length - 1];
             const parentJunction = findChoiceActionById(conversationFlow.actions || [], activeContext.choiceActionId);
             if (parentJunction) {
-                const parentBranches = parentJunction && parentJunction.branches && typeof parentJunction.branches === 'object' ? parentJunction.branches : {};
-                const currentBranch = Array.isArray(parentBranches[activeContext.activeOptionId]) ? parentBranches[activeContext.activeOptionId] : [];
+                const currentBranch = getBranchActions(parentJunction.branches, activeContext.activeOptionId);
                 const hasNextJunctionInBranch = currentBranch.some(action => action.type === 'choice');
                 const currentOptionIndex = parentJunction.content.options.findIndex(opt => opt.id === activeContext.activeOptionId);
                 const hasNextSibling = currentOptionIndex + 1 < parentJunction.content.options.length;
@@ -459,6 +688,8 @@ const handleSaveFlow = async () => {
         showSideBar,
         actionOptions,
         initialStateMap,
+        editingActionId,
+        editingChoiceId,
 
         // Derived state
         ...derivedState,
@@ -471,6 +702,15 @@ const handleSaveFlow = async () => {
         handleSelectSiblingBranch,
         handleSidebarNavigate,
         handleAddNewAction,
+        handleUpdateAction,
+        handleDeleteAction,
+        handleStartEditingAction,
+        handleCancelEditingAction,
+        handleUpdateChoice,
+        handleDeleteChoice,
+        handleStartEditingChoice,
+        handleCancelEditingChoice,
+        handleDeleteOption,
         navigateUp,
         navigateToNextJunction,
         handleSaveFlow,
