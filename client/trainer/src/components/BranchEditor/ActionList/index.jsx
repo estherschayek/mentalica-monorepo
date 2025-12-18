@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid';
 import ActionRenderer from '../../ActionRenderer/Index';
 import styles from '../style.module.scss'; // Import styles from the parent
 import { getActionTypeLabel } from '../../../i18n/actionTypeLabel';
-
+import { confirmAction } from '../../../pages/FlowBuilder/utils/confirmAction';
 const ActionList = ({ 
     actions, 
     editingActionId, 
@@ -114,10 +114,10 @@ const ActionList = ({
         onCancelEdit();
     };
 
-    const handleDelete = (actionId) => {
-        if (window.confirm(t('confirmDeleteAction') || 'Are you sure you want to delete this action?')) {
+    const handleDelete = async (actionId) => {
+    
             onDeleteAction(actionId, path);
-        }
+       
     };
 
     return (
