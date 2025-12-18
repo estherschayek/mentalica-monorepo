@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { useFlowActions } from '../../../actions/useFlowActions';
 import { findChoiceActionById, addActionToBranch, updateActionInBranch, deleteActionFromBranch, updateChoiceAction, deleteChoiceAction, deleteOptionFromChoice, areAllBranchesComplete, computeNextContextAfterEnd, getCurrentPositionDescription, isEntireFlowComplete } from '../utils/flowUtils';
 import { getActionTypeLabel } from '../../../i18n/actionTypeLabel';
+import { confirmAction, deleteWarning } from '../utils/confirmAction'
+
 
 
 const createInitialChoiceState = () => ({
@@ -269,14 +271,19 @@ const handleCancelEditingAction = () => {
     setEditingActionId(null);
 };
 
-const handleDeleteAction = (actionId, path = []) => {
+const handleDeleteAction = async(actionId, path = []) => {
     if (!conversationFlow) return;
     
     // Confirm deletion
-    if (!window.confirm(t('confirmDeleteAction') || 'Are you sure you want to delete this action?')) {
-        return;
-    }
-    
+    const confirmed = await confirmAction({
+        title: `${t('confirmDeleteTitle')} ${actionToDelete}`,
+        message: t('confirmDeleteAction'),
+        confirmText: t('delete'),
+        cancelText: t('cancel'),
+        successMessage: t('actionDeleted')
+    });
+
+    if (!confirmed) return;
     console.log("🗑️ Deleting action:", actionId, "at path:", path);
     
     const updatedActions = deleteActionFromBranch(
@@ -383,14 +390,19 @@ const handleUpdateChoice = (choiceActionId, updatedContent) => {
 };
 
 // Handler for deleting a choice action (junction)
-const handleDeleteChoice = (choiceActionId) => {
+const handleDeleteChoice = async (choiceActionId) => {
     if (!conversationFlow) return;
-    
-    // Confirm deletion
-    if (!window.confirm(t('confirmDeleteChoice') || 'Are you sure you want to delete this junction? This will also delete all its branches.')) {
-        return;
-    }
-    
+
+    const confirmed = await confirmAction({
+        title: t('confirmDeleteTitle') ,
+        message: t('confirmDeleteChoice'),
+        confirmText: t('delete'),
+        cancelText: t('cancel'),
+        successMessage: t('choiceDeleted')
+    });
+
+    if (!confirmed) return;
+     
     console.log("🗑️ Deleting choice action:", choiceActionId);
     
     const updatedActions = deleteChoiceAction(
@@ -436,7 +448,7 @@ const handleCancelEditingChoice = () => {
 };
 
 // Handler for deleting an option (branch) from a choice action
-const handleDeleteOption = (choiceActionId, optionId) => {
+const handleDeleteOption = async (choiceActionId, optionId) => {
     if (!conversationFlow) return;
     
     // Find the choice action to check how many options it has
@@ -445,15 +457,21 @@ const handleDeleteOption = (choiceActionId, optionId) => {
     
     // Prevent deleting if there's only one option left
     if (choiceAction.content.options.length <= 1) {
-        alert(t('cannotDeleteLastOption') || 'Cannot delete the last option. A choice must have at least one option.');
+        await deleteWarning(t('cannotDeleteLastOptionTitle'),t('cannotDeleteLastOption'),t('ok'));
         return;
     }
-    
+
     // Confirm deletion
     const optionLabel = choiceAction.content.options.find(opt => opt.id === optionId)?.label || 'this option';
-    if (!window.confirm(t('confirmDeleteOption', { option: optionLabel }) || `Are you sure you want to delete "${optionLabel}"? This will also delete all actions in this branch.`)) {
-        return;
-    }
+    const confirmed = await confirmAction({
+        title: `${t('confirmDeleteTitle')} ${optionLabel}`,
+        message: t('confirmDeleteOption'),
+        confirmText: t('delete'),
+        cancelText: t('cancel'),
+        successMessage: t('optionDeleted')
+    });
+
+    if (!confirmed) return;
     
     console.log("🗑️ Deleting option:", optionId, "from choice:", choiceActionId);
     

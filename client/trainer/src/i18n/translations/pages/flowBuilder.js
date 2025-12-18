@@ -89,7 +89,24 @@ export const flowBuilderTranslations = {
     previous: 'הקודם',
     canGoBack: 'אפשר לחזור',
     canGoForward: 'אפשר להמשיך',
-    hasConversationEnded: 'השיחה הסתיימה'
+    hasConversationEnded: 'השיחה הסתיימה',
+
+    // swall alert
+    cannotDeleteLastOptionTitle:'פעולה לא אפשרית',
+    cannotDeleteLastOption: 'לא ניתן למחוק את האפשרות האחרונה. חייבת להיות לפחות אפשרות אחת.',
+    ok: 'אישור',
+    confirmDeleteTitle: 'אישור מחיקה',
+    confirmDeleteOption:`האם את בטוחה שברצונך למחוק את הענף  ? פעולה זו תמחק גם את כל הפעולות בענף.`,
+    delete: 'מחק',
+    cancel: 'ביטול',
+    confirmDeleteAction:`האם את בטוחה שברצונך למחוק את הפעולה הזו? פעולה זו תמחק גם את כל הפעולות התלויות בה.`,
+    confirmDeleteChoice:`האם את בטוחה שברצונך למחוק את אפשרות הבחירה הזו? פעולה זו תמחק גם את כל הפעולות התלויות בה.`,
+    choiceDeleted: 'אפשרות הבחירה נמחקה בהצלחה.',
+    optionDeleted: 'האפשרות נמחקה בהצלחה.',
+    actionDeleted: 'הפעולה נמחקה בהצלחה.'
+    
+
+
   },
   en: {
     // Flow details
@@ -181,6 +198,22 @@ export const flowBuilderTranslations = {
     previous: 'Previous',
     canGoBack: 'Can Go Back',
     canGoForward: 'Can Go Forward',
-    hasConversationEnded: 'Conversation Has Ended'
+    hasConversationEnded: 'Conversation Has Ended',
+
+    // swal alert
+cannotDeleteLastOptionTitle: 'Action Not Possible',
+cannotDeleteLastOption: 'The last option cannot be deleted. There must be at least one option.',
+ok: 'OK',
+confirmDeleteTitle: 'Delete Confirmation',
+confirmDeleteOption: 'Are you sure you want to delete this branch? This action will also delete all actions within the branch.',
+delete: 'Delete',
+cancel: 'Cancel',
+confirmDeleteAction: 'Are you sure you want to delete this action? This action will also delete all actions that depend on it.',
+confirmDeleteChoice: 'Are you sure you want to delete this choice option? This action will also delete all actions that depend on it.',
+choiceDeleted: 'The choice option was deleted successfully.',
+optionDeleted: 'The option was deleted successfully.',
+actionDeleted: 'The action was deleted successfully.'
   }
+
+  
 }; 
