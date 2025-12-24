@@ -1,6 +1,6 @@
 // Middleware to verify JWT token from cookies and extract user ID
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const User = require('../../commonServer/models/User');
 
 async function authMiddleware(req, res, next) {
   const token = req.cookies.auth_token;

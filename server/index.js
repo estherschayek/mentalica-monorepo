@@ -5,10 +5,10 @@ const cors = require("cors");
 const morgan = require("morgan");
 const http = require("http");
 
-require("../commonServer/db");
+require("./commonServer/db");
 
 const { createGateway } = require("./gateway");
-const notificationsRoutes = require("./routes/notificationRouter");
+const notificationsRoutes = require("./notificationCenter/src/routes/notifications");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
