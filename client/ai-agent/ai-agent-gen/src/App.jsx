@@ -4,7 +4,7 @@ import './App.css';
 import { LuHeartHandshake } from "react-icons/lu";
 import { FaUserCircle } from "react-icons/fa";
 import { IconContext } from "react-icons";
-import PromptForm from '../../promptGenerator/components/PromptForm';
+import PromptForm from './components/PromptForm';
 
 
 
@@ -134,26 +134,39 @@ const App = () => {
 
     // שליחת הודעה לסוכן, הצגת שם הסוכן, ושמירת אובייקט השיחה המלא בלוג
     const sendMessage = async (msgFromForm = null) => {
-        // 2. קובעים את הטקסט לשליחה: או מהטופס (אם נשלח), או מהסטייט (שורת הקלט)
-        const message = (typeof msgFromForm === 'string') ? msgFromForm : message;
-        // 3. בודקים שיש טקסט (על המשתנה החדש textToSend)
-        if (!message.trim()) return;
+
+        let userMessage = "";   // מה שיוצג בצ'אט (הטקסט הנקי)
+        let messageToAI = "";   // מה שיישלח לשרת (הפרומפט או הטקסט)
+
+        // 1. בדיקה: האם קיבלנו את האובייקט החכם מה-PromptForm?
+        if (msgFromForm && typeof msgFromForm === 'object' && msgFromForm.mode === 'smart-prompt') {
+            messageToAI = msgFromForm.promptForAI; // הפרומפט המלא והחכם
+            userMessage = msgFromForm.textForDB;   // הטקסט המקורי ("מה שלומך")
+        }
+        // 2. אחרת: זו הודעה רגילה (מהשורה או לחיצה רגילה)
+        else {
+            const text = (typeof msgFromForm === 'string') ? msgFromForm : message;
+            if (!text || !text.trim()) return;
+
+            userMessage = text;
+            messageToAI = text;
+        }
         setIsLoading(true);
-        // 4. משתמשים בטקסט הנכון
-        const userMessage = message;
         setMessage('');
+
         // לוג לפני שליחה
         console.log('[CLIENT] שולח הודעה:', {
             userId,
-            userMessage,
-            currentConversationId
+            userMessage, 
+            currentConversationId,
+            messageToAI
         });
 
-        // הצגת הודעת המשתמש מיד עם שליחה, עם אינדיקציה שהסוכן "חושב"
+                // הצגת הודעת המשתמש מיד עם שליחה, עם אינדיקציה שהסוכן "חושב"
         setHistory(prev => [
             ...prev,
             {
-                user: userMessage,
+                user: userMessage, 
                 ai: null, // תשובת הסוכן עדיין לא התקבלה
                 agentName: null,
                 timestamp: new Date(),
@@ -176,7 +189,10 @@ const App = () => {
             console.log('[CLIENT] API endpoint:', endpoint);
 
             // שליחת ההודעה לשרת
-            const res = await axios.post(endpoint, { userId, message: userMessage });
+            const res = await axios.post(endpoint, {userId, 
+                message: messageToAI,    // זה ל-AI (פרומפט מלא)
+                rawUserText: userMessage // זה ל-DB (טקסט נקי)
+            });
             // לוג תגובת שרת
             if (res.data.success) {
                 console.log('[CLIENT] תגובת שרת:', res.data);
@@ -345,66 +361,7 @@ const App = () => {
     const toggleForm = () => {
         setShowForm(prevShowForm => !prevShowForm); // הפוך את מצב הצגת הטופס
     };
-    // const lastAiMsg = [...history].reverse().find(m => m.ai !== null);
-    // const lastUserMsg = [...history].reverse().find(m => m.user !== null);
 
-
-
-    // const preparedFormData = {
-    //     userId: userId,
-    //     gender: summaryObj?.gender || '',
-    //     age: summaryObj?.age || 0,
-    //     birthYear: 0,
-    //     distressField: summaryObj?.mainTopic || '',
-    //     distressDescription: summaryObj?.currentIssue?.primaryProblem || summaryObj?.collectedInfo || '',
-    //     previousConversationContext: summaryObj?.advice || '',
-    //     // כאן נכנסת השאלה של הבוט
-    //     openQuestion: lastAiMsg ? lastAiMsg.ai : '',
-    //     // אם יש משהו ב-message (שורת הקלט), הוא ייכנס. אחרת - ההודעה האחרונה בהיסטוריה
-    //     userAnswer: message ? message : (lastUserMsg ? lastUserMsg.user : '')
-    // };
-    // // --- פונקציה שמקבלת את הנתונים מהטופס כשהמשתמש לוחץ שמור ---
-    // // --- פונקציה שמקבלת את הנתונים מהטופס כשהמשתמש לוחץ שמור ---
-    // // --- פונקציה שמקבלת את הנתונים מהטופס כשהמשתמש לוחץ שמור ---
-    // const handleFormSubmit = async (dataFromForm) => {
-    //     // 1. סוגרים את הטופס
-    //     toggleForm();
-
-    //     // 2. הכנת המידע לשליחה לשרת
-    //     // חשוב מאוד: כאן אנחנו מגדירים את ה"מפתח" לטבלת הכללים ב-DB
-    //     const payload = {
-    //         ...dataFromForm, // כל המידע מהטופס (גיל, מגדר, וכו')
-
-    //         // שם הנתב חייב להיות זהה ב-100% למה שמופיע אצלך ב-MongoDB (מהצילום מסך)
-    //         flowRouteName: "נתב שיחה בנושא בריאות הנפש",
-
-    //         // הרגש שעל פיו נבחר את הכלל.
-    //         // כאן אנחנו לוקחים אותו מהשדה "תחום מצוקה" בטופס, או ברירת מחדל "אשמה" אם הוא ריק
-    //         emotionPattern: dataFromForm.distressField || "אשמה"
-    //     };
-
-    //     try {
-    //         setIsLoading(true); // סימון שהמערכת טוענת
-
-    //         // 3. שליחה לנקודת הקצה החדשה בשרת
-    //         // ודא שהפורט (3008) תואם לשרת שלך
-    //         const response = await axios.post('http://localhost:3008/api/prompts/generate-full', payload);
-
-    //         if (response.data.success && response.data.prompt) {
-    //             // 4. השרת החזיר פרומפט מוכן! שולחים אותו לצ'אט
-    //             console.log('[CLIENT] קיבלתי פרומפט מהשרת:', response.data.prompt);
-    //             sendMessage(response.data.prompt);
-    //         } else {
-    //             console.error('השרת לא החזיר פרומפט תקין');
-    //         }
-
-    //     } catch (error) {
-    //         console.error('Error fetching prompt from server:', error);
-    //         alert('שגיאה ביצירת הפרומפט מול השרת');
-    //     } finally {
-    //         setIsLoading(false);
-    //     }
-    // };
     console.log('history:', history);
     console.log('agentDecisions:', agentDecisions);
 
@@ -420,18 +377,17 @@ const App = () => {
                             </button>
                             {showForm && (
                                 <PromptForm
-                                    // מעבירים את הנתונים הגולמיים
                                     history={history}
                                     summary={summaryObj}
-                                    currentInput={message} // מה שכתוב בשורת הקלט כרגע
+                                    currentInput={message}
                                     userId={userId}
-
-                                    // פונקציות פעולה
-                                    onSend={sendMessage}
+                                    onSend={(promptText) => {
+                                        sendMessage(promptText); 
+                                        toggleForm();
+                                    }}
                                     onClose={toggleForm}
                                 />
-                            )}
-                        </div>
+                            )}                  </div>
                         <p>לתמיכה נפשית AI סוכנת</p>
                         {/* שדה לשינוי מזהה משתמש */}
                         <div className="user-input-section">

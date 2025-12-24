@@ -1,6 +1,6 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose'; // 1. שינוי ל-import
 
-// סכמה פנימית עבור חוק בודד (מה שנמצא בתוך מערך ה-rules)
+// סכמה פנימית עבור חוק בודד
 const ruleSchema = new mongoose.Schema({
   ruleId: { type: String },
   emotionPattern: { type: String, required: true }, 
@@ -22,4 +22,8 @@ const agentFlowSchema = new mongoose.Schema({
   rules: [ruleSchema] 
 }, { timestamps: true }); 
 
-module.exports = mongoose.model('AgentFlow', agentFlowSchema, 'guidancetables');
+// 2. יצירת המודל (שמירה על שם הקולקציה המקורי 'guidancetables')
+const AgentFlow = mongoose.model('AgentFlow', agentFlowSchema, 'guidancetables');
+
+// 3. ייצוא בשיטה החדשה
+export default AgentFlow;

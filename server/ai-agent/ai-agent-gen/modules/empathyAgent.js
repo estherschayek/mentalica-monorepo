@@ -469,7 +469,8 @@ import { createInvestigatorResponse } from './InvestigatorAgent.js';
 import { createAdvisorResponse } from './AdvisorAgent.js';
 import { getConversationStep } from './contextAwareAgent.js';
 
-export async function createEmpathicResponse(userId, userMessage, conversationId = null) {
+// rawTextToSave = null הוספת 
+export async function createEmpathicResponse(userId, userMessage, conversationId = null, rawTextToSave = null) {
     const startTime = Date.now();
     // ולידציה קשיחה
     if (!userId || typeof userId !== 'string' || userId.trim() === '' || userId === 'unknown') {
@@ -481,6 +482,9 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         throw new Error('מזהה שיחה לא תקין');
     }
 
+    ///הוספת ההגדרות למניעת נפילה
+let currentConversationId = conversationId;
+const realContent = rawTextToSave || userMessage;
     try {
         // שלב 1: קביעת מצב השיחה
         let currentConversationId = conversationId;
@@ -500,7 +504,8 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
 
         // שלב 2: ניתוח רגשי
         console.log('[AGENT] מתחיל ניתוח רגשי...');
-        const emotionAnalysis = await analyzeEmotion(userMessage);
+        // realContent ל userMessage שינוי 
+        const emotionAnalysis = await analyzeEmotion(realContent);
         console.log('[AGENT] ניתוח רגשי הושלם:', emotionAnalysis ? `רגש: ${emotionAnalysis.dominant_emotion}, נושאים: ${emotionAnalysis.topics ? emotionAnalysis.topics.join(',') : 'ללא'}` : 'NULL');
 
         // שלב 3: קבלת קונטקסט אישי, תקציר שיחות קודמות, וכל השיחה הנוכחית
@@ -644,7 +649,9 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         // בונה את האובייקט המלא של הודעת המשתמש כפי שנשמר במסד
         const userMessageObj = {
             type: 'user',
-            content: userMessage,
+   // realContent ל userMessage שינוי 
+
+            content: realContent,
             emotion: emotionAnalysis.dominant_emotion,
             topics: emotionAnalysis.topics,
             processingTime: 0,

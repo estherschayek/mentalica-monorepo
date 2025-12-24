@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import chatRoutes from './routes/chat.js';
 import agentDecisionRoutes from './routes/agentDecisionRoutes.js';
+import promptRoutes from './routes/prompts.js';
 import { initializeAdvancedSystem } from './modules/empathyAgent.js';
 import { existsSync } from 'fs';
 
@@ -31,6 +32,7 @@ app.use(express.json());
 // Routes
 app.use('/api/chat', chatRoutes);
 app.use('/api/chat/agent-decisions', agentDecisionRoutes);
+app.use('/api/chat/prompts', promptRoutes);
 
 // Health check
 app.get('/health', async (req, res) => {

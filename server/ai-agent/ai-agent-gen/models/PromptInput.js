@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const promptInputSchema = new mongoose.Schema({
   gender: { type: String, default: '' },
@@ -15,4 +15,4 @@ const promptInputSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
-module.exports = mongoose.model('PromptInput', promptInputSchema);
+export default mongoose.model('PromptInput', promptInputSchema);
