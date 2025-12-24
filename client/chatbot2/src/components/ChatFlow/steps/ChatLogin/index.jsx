@@ -1,248 +1,89 @@
-import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import styles from './style.module.scss';
-import Button from '@commonClient/components/Button/Button';
-import ProgressStatus from '@commonClient/components/ProgressStatus';
-import AssistantBubble from '../../../AssistantBubble';
-import EmailStep from './steps/EmailStep';
-import CodeStep from './steps/CodeStep';
-import SetupStep from './steps/SetupStep';
-import useChatStore from '../../../../stores/chatStore';
+// ChatMessagesContainer.jsx
+import React, { useEffect, useState } from "react";
+import styles from "./style.module.scss";
+import MessagesList from "../MessagesList";
+import Input from "@commonClient/components/Input";
+import Button from "@commonClient/components/Button/Button";
+import useChatStore from "../../stores/chatStore";
+import { startConversation, sendMessage } from "../../api/chatApi";
+import { initAuth, generateUUID, sendUUIDByEmail, loginWithUUID, completeProfile, updateProfile } from "../api/authApi";
 
-const ChatLogin = ({ onLoginSuccess, onBack, onSubStepChange }) => {
-  const { t } = useTranslation();
-  const { 
-    setEmail: setStoreEmail, 
-    setUserData: setStoreUserData, 
-    getUserData, 
-    setUserId 
-  } = useChatStore();
-  
-  const [email, setEmail] = useState('');
+const ChatMessagesContainer = ({ chatId: chatIdProp, userId: userIdProp }) => {
+  const { getUserData, setUserData } = useChatStore();
+  const userData = getUserData();
+
+  const [message, setMessage] = useState("");
+  const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState('email');
-  const [error, setError] = useState('');
 
-  // Setup step state variables
-  const [userData, setUserData] = useState({
-    username: '',
-    gender: '',
-    birthYear: '',
-    chatLanguage: ''
-  });
+  const chatId = chatIdProp || userData.chatId;
+  const userId = userIdProp || userData.userId;
 
-  //ChatLogin steps for ProgressStatus
-  const chatLoginSteps = [
-    { label: t('stepEmailInput') },
-    { label: t('stepCodeInput') },
-    { label: t('stepSetup') }
-  ];
-
-  // Notify parent component when substep changes for unified progress display
-  // When used within ChatFlow, this updates the unified progress bar
+  // ✅ מתחילים שיחה אם אין chatId
   useEffect(() => {
-    if (onSubStepChange) {
-      const stepIndex = step === 'email' ? 0 : step === 'code' ? 1 : 2;
-      onSubStepChange(stepIndex);
-    }
-  }, [step, onSubStepChange]);
+    (async () => {
+      if (!userId) return;
+      if (chatId) return;
 
-  const handleEmailChange = (name, value) => {
-    setEmail(value);
-    setStoreEmail(value); // Save to store
-    if (error) setError('');
-  };
-
-  const handleUserDataChange = (name, value) => {
-    setUserData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-    setStoreUserData({ [name]: value }); // Save to store
-    if (error) setError('');
-  };
-
-  const handleSendCode = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      // TODO: Replace with actual API call to send SMS/email OTP code
-      // TODO: Validate email format before sending
-      // TODO: Handle rate limiting and resend functionality
-      console.log('Sending code to:', email);
-      
-      // Simulation - remove when implementing real API
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setStep('code');
-    } catch (error) {
-      console.error('Error sending code:', error);
-      // TODO: Handle different error types (network, validation, server errors)
-      setError(t('sendCodeFailed') || 'Code sending failed. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleCodeVerification = async (code) => {
-    setLoading(true);
-    setError('');
-    try {
-      // TODO: Replace with actual API call to verify OTP code
-      // TODO: Handle code expiration and invalid attempts
-      // TODO: Store authentication token/session after successful verification
-      console.log('Verifying code:', code);
-      
-      // Simulation - remove when implementing real API
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      setStep('setup');
-    } catch (error) {
-      console.error('Error verifying code:', error);
-      // TODO: Handle specific error types (expired, invalid, too many attempts)
-      setError(t('codeVerificationFailed') || 'Code verification failed. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleStartChat = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      // TODO: Save user profile data to backend
-      // TODO: Create user session and chat room
-      // TODO: Validate all required fields are filled
-      // TODO: Handle data privacy and GDPR compliance
-      
-      // Generate mock userId (in real app, this comes from MongoDB)
-      const mockUserId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      setUserId(mockUserId);
-      
-      console.log('Starting chat with data:', {
-        email,
-        ...userData,
-        userId: mockUserId
-      });
-      
-      // Simulation - remove when implementing real API
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // TODO: Pass user data and session info to chat component
-      if (onLoginSuccess) {
-        onLoginSuccess();
+      try {
+        setLoading(true);
+        const res = await startConversation({ userId, topic: userData.selectedTopic || null });
+        if (res?.success && res?.chatId) {
+          setUserData({ chatId: res.chatId });
+        }
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.error('Error starting chat:', error);
-      // TODO: Handle different error types (validation, server, network)
-      setError(t('startChatFailed') || 'Failed to start chat. Please try again.');
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  const onSend = async () => {
+    const text = message.trim();
+    if (!text || !userId) return;
+
+    const cid = chatIdProp || userData.chatId;
+    if (!cid) return;
+
+    setMessages((prev) => [...prev, { sender: "user", message: text, id: `u-${Date.now()}` }]);
+    setMessage("");
+
+    try {
+      setLoading(true);
+
+      const res = await sendMessage({ chatId: cid, message: text });
+
+      const botText =
+        res?.reply ||
+        res?.botMessage ||
+        res?.message ||
+        "קיבלתי, תודה. אפשר להמשיך.";
+
+      setMessages((prev) => [...prev, { sender: "bot", message: botText, id: `b-${Date.now()}` }]);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleBack = () => {
-    setError('');
-    if (step === 'setup') {
-      setStep('code');
-    } else if (step === 'code') {
-      setStep('email');
-    } else if (onBack) {
-      onBack();
-    }
-  };
-
-  // Get bubble message based on current step
-  const getBubbleMessage = () => {
-    switch (step) {
-      case 'email':
-        return t('chatLoginMessage');
-      case 'code':
-        return t('chatLoginMessage');
-      case 'setup':
-        return 'שלב אחרון לפני תחילת השיחה, אנא בחר/י שם משתמש נעים ומכבד ומלא/י את הנתונים להתאמת השיחה';
-      default:
-        return t('chatLoginMessage');
-    }
-  };
-
-  // Render current step
-  const renderStep = () => {
-    switch (step) {
-      case 'email':
-        return (
-          <EmailStep
-            email={email}
-            onEmailChange={handleEmailChange}
-            onSendCode={handleSendCode}
-            loading={loading}
-            error={error}
-          />
-        );
-      case 'code':
-        return (
-          <CodeStep
-            onCodeVerification={handleCodeVerification}
-            email={email}
-            loading={loading}
-            error={error}
-          />
-        );
-      case 'setup':
-        return (
-          <SetupStep
-            userData={userData}
-            onDataChange={handleUserDataChange}
-            onStartChat={handleStartChat}
-            loading={loading}
-            error={error}
-          />
-        );
-      default:
-        return null;
     }
   };
 
   return (
-    <div className={styles.chatLogin}>
-      {/* ProgressStatus - only show when standalone, not when used as substep in ChatFlow */}
-      {!onSubStepChange && (
-        <ProgressStatus 
-          steps={chatLoginSteps} 
-          currentStep={step === 'email' ? 0 : step === 'code' ? 1 : 2}
-          className={styles.progressStatus}
+    <div className={styles.chatContainer}>
+      <MessagesList messages={messages} />
+
+      <div className={styles.inputContainer}>
+        <Input
+          value={message}
+          onChange={(name, value) => setMessage(value || "")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onSend();
+          }}
+          placeholder={loading ? "שולח..." : "הקלד/י הודעה"}
         />
-      )}
-
-      {/* ChatLogin assistant message */}
-      <AssistantBubble 
-        message={getBubbleMessage()}
-        className={styles.assistantBubble}
-      />
-
-      {/* Main Content - step components */}
-      <div className={styles.mainContent}>
-        {renderStep()}
+        <Button className={styles.sendButton} variant="primary" onClick={onSend} disabled={loading || !message.trim()}>
+          שלח
+        </Button>
       </div>
-
-      {/* Back Button */}
-      {/* <Button 
-        variant="outline" 
-        onClick={handleBack}
-        className={styles.backButton}
-      >
-        {step === 'setup' ? 'חזרה לאימות קוד' : step === 'code' ? t('backToEmail') : t('backToTopics')}
-      </Button> */}
-      
-      {/* Privacy Notice - only show in code step */}
-      {step === 'code' && (
-        <div className={styles.privacyNotice}>
-          {t('privacyNotice')}
-        </div>
-      )}
     </div>
   );
 };
 
-
-
-export default ChatLogin; 
+export default ChatMessagesContainer;

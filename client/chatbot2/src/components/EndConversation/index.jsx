@@ -1,7 +1,40 @@
+// import React from "react";
+// import styles from "./style.module.scss";
+
+// const EndConversation = ({ onComplete }) => {
+//   return (
+//     <div className={styles.endConversationContainer}>
+//       <div className={styles.endMessage}>
+//         <div className={styles.icon}>💙</div>
+//         <h2 className={styles.title}>תודה על השיחה</h2>
+//         <p className={styles.message}>
+//           אני כאן בשבילך. אם תרצה/י, אפשר להתחיל שיחה חדשה בכל זמן.
+//         </p>
+//       </div>
+
+//       <div className={styles.requestConfirmation}>
+//         <button onClick={onComplete} className={`${styles.button} ${styles.buttonPrimary}`}>
+//           סיום
+//         </button>
+//       </div>
+
+//       <div className={styles.footer}>
+//         <p className={styles.footerText}>
+//           שמור/י על עצמך 💙
+//         </p>
+//       </div>
+//     </div>
+//   );
+// };
+
+// export default EndConversation;
+
+
 import React, { useState } from 'react';
 import { requestTherapist } from '../../api/chatApi';
 import useChatStore from '../../stores/chatStore';
 import styles from './style.module.scss';
+import { initAuth, generateUUID, sendUUIDByEmail, loginWithUUID, completeProfile, updateProfile } from "../api/authApi";
 
 /**
  * EndConversation Component

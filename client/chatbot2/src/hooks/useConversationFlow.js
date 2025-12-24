@@ -6,6 +6,7 @@ import {
   getAIResponse 
 } from '../api/chatApi';
 import useChatStore from '../stores/chatStore';
+import { initAuth, generateUUID, sendUUIDByEmail, loginWithUUID, completeProfile, updateProfile } from "../api/authApi";
 
 /**
  * Custom hook for managing conversation flow with backend integration
