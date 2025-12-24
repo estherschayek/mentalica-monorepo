@@ -27,7 +27,7 @@ const GuidanceTablePage = () => {
     const handleBackToConversations = () => {
         setCurrentView('conversations');
         setSelectedConversation(null);
-    };
+    };    
 
     // Render conversations list view
     if (currentView === 'conversations') {

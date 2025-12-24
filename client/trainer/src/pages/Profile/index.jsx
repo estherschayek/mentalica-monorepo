@@ -12,7 +12,10 @@ const Profile = () => {
   const navigate = useNavigate();
 
   const displayName = user?.fullName || user?.name || user?.email || '';
-  const avatarSrc = user?.profileImage || taliImage;
+  // Check if profileImage is BASE64 (starts with data:image/) or use default
+  const avatarSrc = user?.profileImage && typeof user.profileImage === 'string' && user.profileImage.startsWith('data:image/') 
+    ? user.profileImage 
+    : (user?.profileImage || taliImage);
 
   const personalFields = [
     { label: t('nameLabel'), value: displayName },

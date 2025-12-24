@@ -6,7 +6,6 @@ import Input from '@commonClient/components/Input';
 import FileUpload from '@commonClient/components/FileUpload';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
-import { uploadService } from '@commonClient/api/uploadApi';
 import { authService } from '@commonClient/api/authApi';
 import useAuthStore from '../../stores/authStore';
 
@@ -34,8 +33,10 @@ const UpdateProfile = () => {
     profileImage: user?.profileImage || null
   });
 
-  const [selectedImage, setSelectedImage] = useState(user?.profileImage || null);
-  const [imageUrl, setImageUrl] = useState(user?.profileImage || null);
+  // Initialize with existing BASE64 image if available
+  const existingImageIsBase64 = user?.profileImage && typeof user.profileImage === 'string' && user.profileImage.startsWith('data:image/');
+  const [selectedImage, setSelectedImage] = useState(null); // File object for new uploads
+  const [imageUrl, setImageUrl] = useState(user?.profileImage || null); // BASE64 string for display and saving
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -137,15 +138,25 @@ const UpdateProfile = () => {
     }));
   };
 
+  // Convert file to BASE64
+  const fileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleImageSelect = async file => {
     setUploadingImage(true);
     setUploadError(null);
     try {
-      const result = await uploadService.uploadImage(file);
+      const base64String = await fileToBase64(file);
       setSelectedImage(file);
-      setImageUrl(result.fileUrl);
+      setImageUrl(base64String);
     } catch (error) {
-      setUploadError(error.message);
+      setUploadError(error.message || 'Failed to process image');
       setSelectedImage(null);
       setImageUrl(null);
     } finally {
@@ -179,7 +190,7 @@ const UpdateProfile = () => {
         fullSessionPrice: formData.fullSessionPrice,
         shortSessionPrice: formData.shortSessionPrice,
         videoConsulting: formData.videoConsulting,
-        profileImage: imageUrl
+        profileImage: imageUrl || null // Send null if no image
       };
       await updateProfile(data);
       navigate('/profile');
@@ -262,7 +273,33 @@ const UpdateProfile = () => {
               <Input type="number" label={t('shortSessionPrice')} value={formData.shortSessionPrice} onChange={handleInputChange} name="shortSessionPrice" placeholder={user?.shortSessionPrice || ''} />
               <Input type="checkbox" label={t('videoConsulting')} checked={formData.videoConsulting} onChange={handleInputChange} name="videoConsulting" />
 
-              <FileUpload onFileSelect={handleImageSelect} type="image" accept="image/*" label={uploadingImage ? t('loading') : t('profileImage')} disabled={uploadingImage} showPreview selectedFile={selectedImage} onRemove={handleRemoveImage} />
+              {/* Show existing BASE64 image if available and no new file selected */}
+              {imageUrl && !selectedImage && typeof imageUrl === 'string' && imageUrl.startsWith('data:image/') && (
+                <div style={{ marginBottom: '16px' }}>
+                  <img 
+                    src={imageUrl} 
+                    alt="Profile preview" 
+                    style={{ maxWidth: '200px', maxHeight: '200px', borderRadius: '8px', border: '1px solid #ddd' }}
+                  />
+                  <button 
+                    type="button" 
+                    onClick={handleRemoveImage}
+                    style={{ marginTop: '8px', padding: '4px 8px', cursor: 'pointer' }}
+                  >
+                    {t('removeImage') || 'הסר תמונה'}
+                  </button>
+                </div>
+              )}
+              <FileUpload 
+                onFileSelect={handleImageSelect} 
+                type="image" 
+                accept="image/*" 
+                label={uploadingImage ? t('loading') : t('profileImage')} 
+                disabled={uploadingImage} 
+                showPreview 
+                selectedFile={selectedImage} 
+                onRemove={handleRemoveImage} 
+              />
               {uploadError && <div className={styles.errorText}>{uploadError}</div>}
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? t('saving') : t('saveChanges')}
