@@ -1,8 +1,12 @@
 const Need = require("../models/Need");
+const { removeCodeIndexOnce } = require("../utils/indexUtils");
 
 class NeedRepository {
   async create(data) {
     try {
+      // Remove old code index if it exists (only runs once, then cached)
+      await removeCodeIndexOnce(Need, 'Need');
+      
       return await Need.create(data);
     } catch (error) {
       if (error.code === 11000) {

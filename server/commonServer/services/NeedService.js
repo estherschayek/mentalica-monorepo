@@ -19,7 +19,7 @@ class NeedService {
 
   async addNeed(data) {
     try {
-      if (!data.code || !data.nameHeb) {
+      if (!data.nameHeb) {
         throw new Error("נדרשים שדות חובה: קוד ושם בעברית");
       }
       return await NeedRepository.create(data);

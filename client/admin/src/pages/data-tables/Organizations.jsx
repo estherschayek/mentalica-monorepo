@@ -18,10 +18,8 @@ const Organizations = () => {
   const [validationErrors, setValidationErrors] = useState({});
   const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState({
-    code: '',
     nameHeb: '',
     nameEng: '',
-    lastActivity: '',
     membersRegistered: 0,
     membersInactiveYear: 0
   });
@@ -50,11 +48,7 @@ const Organizations = () => {
   const validateForm = () => {
     const errors = {};
     
-    if (!formData.code.trim()) {
-      errors.code = 'קוד ארגון נדרש';
-    } else if (formData.code.length < 2) {
-      errors.code = 'קוד חייב להכיל לפחות 2 תווים';
-    }
+
     
     if (!formData.nameHeb.trim()) {
       errors.nameHeb = 'שם בעברית נדרש';
@@ -70,14 +64,6 @@ const Organizations = () => {
       errors.membersInactiveYear = 'מספר חברים לא פעילים לא יכול להיות שלילי';
     }
 
-    if (formData.lastActivity && new Date(formData.lastActivity) > new Date()) {
-      errors.lastActivity = 'תאריך פעילות אחרונה לא יכול להיות בעתיד';
-    }
-
-    // בדיקת קוד כפול
-    if (!editing && organizations.some(item => item.code === formData.code.trim())) {
-      errors.code = 'קוד זה כבר קיים במערכת';
-    }
 
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
@@ -85,10 +71,8 @@ const Organizations = () => {
 
   const resetForm = () => {
     setFormData({
-      code: '',
       nameHeb: '',
       nameEng: '',
-      lastActivity: '',
       membersRegistered: 0,
       membersInactiveYear: 0
     });
@@ -112,12 +96,11 @@ const Organizations = () => {
 
     try {
       const dataToSend = {
-        code: formData.code.trim(),
+
         nameHeb: formData.nameHeb.trim(),
         nameEng: formData.nameEng.trim() || '',
         membersRegistered: parseInt(formData.membersRegistered) || 0,
         membersInactiveYear: parseInt(formData.membersInactiveYear) || 0,
-        lastActivity: formData.lastActivity ? new Date(formData.lastActivity).toISOString() : null
       };
 
       if (editing) {
@@ -141,10 +124,8 @@ const Organizations = () => {
 
   const handleEdit = (organization) => {
     setFormData({
-      code: organization.code,
       nameHeb: organization.nameHeb,
       nameEng: organization.nameEng || '',
-      lastActivity: organization.lastActivity ? new Date(organization.lastActivity).toISOString().split('T')[0] : '',
       membersRegistered: organization.membersRegistered || 0,
       membersInactiveYear: organization.membersInactiveYear || 0
     });
@@ -194,7 +175,6 @@ const Organizations = () => {
 
   // סינון וחיפוש
   const filteredOrganizations = organizations.filter(org => 
-    org.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
     org.nameHeb.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (org.nameEng && org.nameEng.toLowerCase().includes(searchTerm.toLowerCase()))
   );
@@ -244,22 +224,7 @@ const Organizations = () => {
             
             <form onSubmit={handleSubmit}>
               <div className="form-grid">
-                <div className="form-group">
-                  <label className="form-label">קוד ארגון *</label>
-                  <input
-                    type="text"
-                    name="code"
-                    value={formData.code}
-                    onChange={handleChange}
-                    className={`form-input ${validationErrors.code ? 'form-input--error' : ''}`}
-                    placeholder="הכנס קוד ארגון"
-                    disabled={submitting}
-                    required
-                  />
-                  {validationErrors.code && (
-                    <span className="form-error">{validationErrors.code}</span>
-                  )}
-                </div>
+          
 
                 <div className="form-group">
                   <label className="form-label">שם בעברית *</label>
@@ -291,21 +256,6 @@ const Organizations = () => {
                   />
                 </div>
 
-                <div className="form-group">
-                  <label className="form-label">תאריך פעילות אחרונה</label>
-                  <input
-                    type="date"
-                    name="lastActivity"
-                    value={formData.lastActivity}
-                    onChange={handleChange}
-                    className={`form-input ${validationErrors.lastActivity ? 'form-input--error' : ''}`}
-                    disabled={submitting}
-                    max={new Date().toISOString().split('T')[0]}
-                  />
-                  {validationErrors.lastActivity && (
-                    <span className="form-error">{validationErrors.lastActivity}</span>
-                  )}
-                </div>
 
                 <div className="form-group">
                   <label className="form-label">כמות משויכים שנרשמו</label>
@@ -430,10 +380,10 @@ const Organizations = () => {
                     <tbody>
                       {currentItems.map((org) => (
                         <tr key={org._id} className="table-row">
-                          <td className="table-cell table-cell--code">{org.code}</td>
+                          <td className="table-cell table-cell--code">{org._id}</td>
                           <td className="table-cell">{org.nameHeb}</td>
                           <td className="table-cell">{org.nameEng || '-'}</td>
-                          <td className="table-cell">{formatDate(org.lastActivity)}</td>
+                          <td className="table-cell">{formatDate(org.updatedAt)}</td>
                           <td className="table-cell table-cell--center table-cell--number">{org.membersRegistered || 0}</td>
                           <td className="table-cell table-cell--center table-cell--number">{org.membersInactiveYear || 0}</td>
                           <td className="table-cell table-cell--center">

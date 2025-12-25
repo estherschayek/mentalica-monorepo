@@ -42,7 +42,7 @@ const Dashboard = () => {
     <Layout>
       <div className="admin-page">
         <header className="page-header">
-          <h1 className="page-title">דשבורד ניהול Mentalica</h1>
+          <h1 className="page-title">מערכת ניהול Mentalica</h1>
           <p className="page-subtitle">מערכת ניהול מטפלים וארגונים בתחום הבריאות הנפשית</p>
         </header>
 
@@ -69,7 +69,7 @@ const Dashboard = () => {
             <h3>טקסטים קבועים</h3>
             <p>ניהול טקסטים המופיעים במערכת</p>
             <button
-              onClick={() => navigate('/fixed-texts')}
+              onClick={() => navigate('/text-overview')}
               className="btn btn--danger"
             >
               ערוך טקסטים

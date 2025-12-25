@@ -1,8 +1,12 @@
 const Gender = require("../models/Gender");
+const { removeCodeIndexOnce } = require("../utils/indexUtils");
 
 class GenderRepository {
   async create(data) {
     try {
+        // Remove old code index if it exists (only runs once, then cached)
+      await removeCodeIndexOnce(Gender, 'Gender');
+      
       return await Gender.create(data);
     } catch (error) {
       if (error.code === 11000) {

@@ -1,8 +1,12 @@
 const Emotion = require("../models/Emotion");
+const { removeCodeIndexOnce } = require("../utils/indexUtils");
 
 class EmotionRepository {
   async create(data) {
     try {
+      // Remove old code index if it exists (only runs once, then cached)
+      await removeCodeIndexOnce(Emotion, 'Emotion');
+      
       return await Emotion.create(data);
     } catch (error) {
       if (error.code === 11000) {

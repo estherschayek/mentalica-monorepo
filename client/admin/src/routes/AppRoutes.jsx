@@ -10,12 +10,13 @@ import Languages from '../pages/data-tables/Languages';
 import Genders from '../pages/data-tables/Genders';
 import CancelReasons from '../pages/data-tables/CancelReasons';
 import OrgUsers from '../pages/data-tables/OrgUsers';
-import FixedTexts from '../pages/texts/FixedTexts';
 import Statistics from '../pages/stats/Statistics';
 import ConsultingMethods from '../pages/data-tables/ConsultingMethods';
 import Emotions from '../pages/data-tables/Emotions';
 import Traits from '../pages/data-tables/Traits';
 import Needs from '../pages/data-tables/Needs';
+import ChatBotInitializes from '../pages/texts/ChatBotInitializes';
+import FixTextOverview from '../pages/FixTextOverview';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -42,6 +43,14 @@ const AppRoutes = () => {
           <DataOverview />
         </ProtectedRoute>
       } />
+
+      {/* Text Overview Route */}
+        <Route path="/text-overview" element={
+          <ProtectedRoute>
+            <FixTextOverview />
+          </ProtectedRoute>
+        } />
+    
       
       {/* Data Tables Routes */}
       <Route path="/therapists" element={
@@ -106,13 +115,12 @@ const AppRoutes = () => {
           <Needs />
         </ProtectedRoute>
       } />
-      
-      {/* Texts Route */}
-      <Route path="/fixed-texts" element={
+      <Route path="/chatBotInitializes" element={
         <ProtectedRoute>
-          <FixedTexts />
+          <ChatBotInitializes />
         </ProtectedRoute>
       } />
+   
       
       {/* Statistics Route */}
       <Route path="/statistics" element={

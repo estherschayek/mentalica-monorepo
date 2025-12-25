@@ -1,6 +1,10 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 
+// Disable mongoose buffering globally to prevent timeout issues
+// This must be set before any models are loaded
+mongoose.set('bufferCommands', false);
+
 const connectToDB= async() => {
   try {
 
@@ -19,7 +23,8 @@ const connectToDB= async() => {
       // useNewUrlParser: true,
       // useUnifiedTopology: true,
       serverSelectionTimeoutMS: 30000, // give Mongo more time to become available
-      bufferTimeoutMS: 30000,
+      bufferCommands: false, // Don't buffer commands - fail immediately if not connected
+      maxPoolSize: 10, // Maintain up to 10 socket connections
     });
     console.log('✅ MongoDB connected successfully');
 
