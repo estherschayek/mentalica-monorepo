@@ -412,7 +412,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                                                 {conversation.name}
                                             </h4>
                                             <span className={styles.conversationDate}>
-                                                {new Date(conversation.lastUpdated).toLocaleDateString('he-IL')}
+                                                {new Date(conversation.updatedAt).toLocaleDateString('he-IL')}
                                             </span>
                                         </div>
                                         <p className={styles.conversationDescription}>

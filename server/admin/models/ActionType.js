@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const {mongoose} = require("../../commonServer/db");
 
 const ActionTypeSchema = new mongoose.Schema({
   code: { type: String, required: true, unique: true },

@@ -22,7 +22,7 @@ class EmotionService {
 
   async addEmotion(data) {
     try {
-      if (!data.code || !data.nameHeb) {
+      if (!data.nameHeb) {
         throw new Error("נדרשים שדות חובה: קוד ושם בעברית");
       }
       return await EmotionRepository.create(data);

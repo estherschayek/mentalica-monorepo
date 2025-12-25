@@ -20,4 +20,22 @@ router.post("/", async (req, res, next) => {
   }
 });
 
+router.put("/:id", async (req, res, next) => {
+  try {
+    const updatedGender = await GenderService.updateGender(req.params.id, req.body);
+    res.json({ success: true, data: updatedGender, message: 'מגדר עודכן בהצלחה' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete("/:id", async (req, res, next) => {
+  try {
+    const deletedGender = await GenderService.deleteGender(req.params.id);
+    res.json({ success: true, data: deletedGender, message: 'מגדר נמחק בהצלחה' });
+  } catch (error) {
+    next(error);
+  }
+});
+
 module.exports = router;

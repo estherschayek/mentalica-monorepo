@@ -11,7 +11,6 @@ import Button from '@commonClient/components/Button/Button';
 import eyeOpen from '@commonClient/assets/eyeOpen.svg';
 import eyeClosed from '@commonClient/assets/eyeClosed.svg';
 import FileUpload from '@commonClient/components/FileUpload';
-import { uploadService } from '@commonClient/api/uploadApi';
 
 const SignUp = ({ onToggleForm }) => {
     const { t } = useTranslation();
@@ -162,16 +161,26 @@ const SignUp = ({ onToggleForm }) => {
         }));
     };
 
-    // Image upload
+    // Convert file to BASE64
+    const fileToBase64 = (file) => {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    };
+
+    // Image upload - convert to BASE64
     const handleImageSelect = async (file) => {
         setUploadingImage(true);
         setUploadError(null);
         try {
-            const result = await uploadService.uploadImage(file);
+            const base64String = await fileToBase64(file);
             setSelectedImage(file);
-            setImageUrl(result.fileUrl);
+            setImageUrl(base64String);
         } catch (error) {
-            setUploadError(error.message);
+            setUploadError(error.message || 'Failed to process image');
             setSelectedImage(null);
             setImageUrl(null);
         } finally {

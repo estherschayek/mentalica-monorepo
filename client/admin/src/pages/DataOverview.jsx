@@ -53,14 +53,14 @@ const DataOverview = () => {
       description: 'ניהול משתמשים ארגוניים וקהילתיים',
       path: '/org-users',
       icon: '👤',
-      color: 'contrast'
+      color: 'indigo'
     },
     {
       title: 'שיטות ייעוץ',
       description: 'ניהול שיטות הייעוץ הזמינות',
       path: '/consultingMethods',
       icon: '💬',
-      color: 'help'
+      color: 'teal'
     },
     {
       title: 'רגשות',
@@ -68,7 +68,6 @@ const DataOverview = () => {
       path: '/emotions',
       icon: '😊',
       color: 'pink'
-
     },
     {
       title: 'תכונות',
@@ -82,7 +81,14 @@ const DataOverview = () => {
       description: 'ניהול רשימת הצרכים',
       path: '/needs',
       icon: '📋',
-      color: 'teel'
+      color: 'orange'
+    },
+    {
+      title: 'אתחולי צ\'אטבוט',
+      description: 'ניהול אתחולי צ\'אטבוט',
+      path: '/chatBotInitializes',
+      icon: '🤖',
+      color: 'cyan'
     }
   ];
 

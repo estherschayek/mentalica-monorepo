@@ -13,13 +13,13 @@ export const MENU_ITEMS = [
       { title: 'רגשות', path: '/emotions' },
       { title: 'תכונות', path: '/traits' },
       { title: 'צרכים', path: '/needs' },
-      
+
     ]
   },
   {
     title: 'טקסטים קבועים',
     children: [
-      { title: 'ניהול טקסטים', path: '/fixed-texts' },
+      {title: 'אתחולי צ\'אטבוט', path: '/chatBotInitializes' },
     ]
   },
   {

@@ -108,11 +108,6 @@ const Login = () => {
           </button>
         </form>
         
-        <div className="login-demo">
-          <strong>להדגמה:</strong>
-          שם משתמש: admin<br />
-          סיסמה: admin123
-        </div>
       </div>
     </div>
   );

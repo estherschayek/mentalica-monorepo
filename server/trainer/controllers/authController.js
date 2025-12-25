@@ -183,16 +183,13 @@ exports.register = async (req, res) => {
       }
     }
 
-    // Upload profile image
-
-  if (req.file) try{
-    const filePath = req.file.path; // הנתיב של הקובץ
-    console.log(`🟦 [${reqId}] Profile image uploaded:`, filePath);
-    profileImage = filePath; // שמירת הנתיב במסד הנתונים
-    res.status(200).send("Profile image uploaded successfully");
-  } catch (err) {
-    res.status(500).send("Error uploading profile image");
-  }
+    // Handle profile image (BASE64 string from client)
+    if (profileImage && typeof profileImage === 'string' && profileImage.startsWith('data:image/')) {
+      console.log(`🟦 [${reqId}] Profile image received as BASE64 string`);
+      // profileImage is already set from req.body, will be saved to DB as BASE64 string
+    } else if (profileImage) {
+      console.log(`🟦 [${reqId}] Profile image received (format: ${typeof profileImage})`);
+    }
 
     // Check if user already exists
      // 1) בדיקה אם המשתמש קיים
@@ -430,19 +427,16 @@ exports.updateProfile = async (req, res) => {
     delete updateData._id;
     delete updateData.createdAt;
 
-    // Handle profile image upload if provided
-    if (req.file) {
-      try {
-        const filePath = req.file.path;
-        console.log(`🟦 [${reqId}] Profile image uploaded:`, filePath);
-        updateData.profileImage = filePath;
-      } catch (err) {
-        console.error(`❌ [${reqId}] Error uploading profile image:`, err);
-        return res.status(500).json({
-          success: false,
-          message: "Error uploading profile image",
-        });
-      }
+    // Handle profile image (BASE64 string from client)
+    if (updateData.profileImage && typeof updateData.profileImage === 'string' && updateData.profileImage.startsWith('data:image/')) {
+      console.log(`🟦 [${reqId}] Profile image received as BASE64 string`);
+      // profileImage is already in updateData from req.body, will be saved to DB as BASE64 string
+    } else if (updateData.profileImage === null || updateData.profileImage === '') {
+      // Allow removing profile image by setting to null
+      updateData.profileImage = null;
+      console.log(`🟦 [${reqId}] Profile image removed`);
+    } else if (updateData.profileImage) {
+      console.log(`🟦 [${reqId}] Profile image received (format: ${typeof updateData.profileImage})`);
     }
 
     // Validate email format if provided
