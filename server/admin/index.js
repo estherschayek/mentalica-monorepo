@@ -105,7 +105,7 @@ const connectDB = async () => {
   // Connect with timeout options to prevent buffering issues
   // bufferCommands: false prevents operations from queuing when not connected
   await mongoose.connect(mongoURI, {
-    serverSelectionTimeoutMS: 30000, // 30 seconds to select server
+    serverSelectionTimeoutMS: 50000, // 30 seconds to select server
     socketTimeoutMS: 45000, // 45 seconds for socket operations
     bufferCommands: false, // Don't buffer commands - fail immediately if not connected
     maxPoolSize: 10, // Maintain up to 10 socket connections

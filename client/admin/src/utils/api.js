@@ -3,7 +3,7 @@ import axios from 'axios';
 // קריאת משתני סביבה מקובץ .env
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/admin/v1';
 // Increased timeout for local development where DB connection might take longer
-const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT) || 30000; // 30 seconds instead of 10
+const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT) || 50000; // 30 seconds instead of 10
 const TOKEN_KEY = import.meta.env.VITE_TOKEN_KEY || 'access_token';
 const RETRY_ATTEMPTS = parseInt(import.meta.env.VITE_API_RETRY_ATTEMPTS) || 3;
 

@@ -1,4 +1,4 @@
-const ChatBotInitialize = require('../models/chatBotInitialize');
+const ChatBotInitialize = require('../models/ChatBotInitialize');
 
 class ChatBotInitializeRepository {
   async create(data) {
