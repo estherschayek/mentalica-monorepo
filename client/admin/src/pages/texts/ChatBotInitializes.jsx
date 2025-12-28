@@ -358,6 +358,7 @@ const ChatBotInitializes = () => {
                     <span className="form-error">{validationErrors.languageExplanation}</span>
                   )}
                 </div>
+                
               </div>
               
               <div className="form-actions">
@@ -414,6 +415,8 @@ const ChatBotInitializes = () => {
                       <th className="table-cell table-cell--head">הסבר תאריך לידה</th>
                       <th className="table-cell table-cell--head">הסבר מגדר</th>
                       <th className="table-cell table-cell--head">הסבר שפה</th>
+                      <th className="table-cell table-cell--head">תאריך יצירה</th>
+                      <th className="table-cell table-cell--head">תאריך עדכון אחרון</th>
                       <th className="table-cell table-cell--head table-cell--center">פעולות</th>
                     </tr>
                   </thead>
@@ -446,6 +449,12 @@ const ChatBotInitializes = () => {
                         <td className="table-cell">
                           {init.languageExplanation?.substring(0, 150)}
                           {init.languageExplanation?.length > 150 ? '...' : ''}
+                        </td>
+                        <td className="table-cell">
+                          {new Date(init.createdAt).toLocaleString("he-IL")}
+                        </td>
+                        <td className="table-cell">
+                          {new Date(init.updatedAt).toLocaleString("he-IL")}
                         </td>
                         <td className="table-cell table-cell--center">
                           <div className="table-actions">

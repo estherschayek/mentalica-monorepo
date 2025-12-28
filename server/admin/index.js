@@ -15,6 +15,7 @@ const organizationRoutes = require("../commonServer/routes/organizationRoutes");
 const actionTypeRoutes = require("./routes/actionTypeRoutes");
 const languageRoutes = require("../commonServer/routes/languageRoutes");
 const genderRoutes = require("../commonServer/routes/genderRoutes");
+const ageRoutes = require("../commonServer/routes/ageRoutes");
 const cancelReasonRoutes = require("./routes/cancelReasonRoutes");
 const orgUserRoutes = require("./routes/orgUserRoutes");
 const fixedTextRoutes = require("./routes/fixedTextRoutes");
@@ -23,6 +24,8 @@ const consultingMethodRoutes = require("../commonServer/routes/consultingMethodR
 const emotionRoutes = require("../commonServer/routes/emotionRoutes");
 const traitRoutes = require("../commonServer/routes/traitRoutes");
 const needRoutes = require("../commonServer/routes/needRoutes");
+const topicRoutes = require("../commonServer/routes/topicRoutes");
+const specializationRoutes = require("../commonServer/routes/specializationRoutes");
 const chatBotInitializeRoutes = require("../commonServer/routes/chatBotInitializeRoutes");
 
 // בדיקת משתני סביבה נדרשים
@@ -210,6 +213,7 @@ function startServer() {
   app.use(`${apiPrefix}/action-types`, actionTypeRoutes);
   app.use(`${apiPrefix}/languages`, languageRoutes);
   app.use(`${apiPrefix}/genders`, genderRoutes);
+  app.use(`${apiPrefix}/ages`, ageRoutes);
   app.use(`${apiPrefix}/cancel-reasons`, cancelReasonRoutes);
   app.use(`${apiPrefix}/org-users`, orgUserRoutes);
   app.use(`${apiPrefix}/fixed-texts`, fixedTextRoutes);
@@ -218,6 +222,8 @@ function startServer() {
   app.use(`${apiPrefix}/emotions`, emotionRoutes);
   app.use(`${apiPrefix}/traits`, traitRoutes);
   app.use(`${apiPrefix}/needs`, needRoutes);
+  app.use(`${apiPrefix}/topics`, topicRoutes);
+  app.use(`${apiPrefix}/specializations`, specializationRoutes);
   app.use(`${apiPrefix}/chatBotInitializes`, chatBotInitializeRoutes);
 
   // Health check endpoint (works before DB connection)
@@ -263,6 +269,7 @@ function startServer() {
         `${apiPrefix}/action-types`,
         `${apiPrefix}/languages`,
         `${apiPrefix}/genders`,
+        `${apiPrefix}/ages`,
         `${apiPrefix}/cancel-reasons`,
         `${apiPrefix}/org-users`,
         `${apiPrefix}/fixed-texts`,
@@ -271,8 +278,22 @@ function startServer() {
         `${apiPrefix}/emotions`,
         `${apiPrefix}/traits`,
         `${apiPrefix}/needs`,
+        `${apiPrefix}/topics`,
+        `${apiPrefix}/specializations`,
         `${apiPrefix}/chatBotInitializes`
       ]
+    });
+  });
+
+  // Error handler middleware (must be after all routes)
+  app.use((err, req, res, next) => {
+    if (process.env.ENABLE_LOGS === 'true') {
+      console.error('Global Error:', err);
+    }
+    res.status(err.status || 500).json({
+      success: false,
+      message: err.message || 'שגיאה פנימית בשרת',
+      error: process.env.NODE_ENV === 'development' ? err.stack : undefined
     });
   });
 

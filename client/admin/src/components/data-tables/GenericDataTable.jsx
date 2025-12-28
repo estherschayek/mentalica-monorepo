@@ -54,7 +54,16 @@ const GenericDataTable = ({
   const [formData, setFormData] = useState(() => {
     const initial = {};
     fields.forEach(field => {
-      initial[field.name] = '';
+      initial[field.name] = field.type === 'array' ? [] : '';
+    });
+    return initial;
+  });
+  const [arrayFieldInputs, setArrayFieldInputs] = useState(() => {
+    const initial = {};
+    fields.forEach(field => {
+      if (field.type === 'array') {
+        initial[field.name] = '';
+      }
     });
     return initial;
   });
@@ -81,17 +90,25 @@ const GenericDataTable = ({
     fields.forEach(field => {
       const value = formData[field.name];
       
-      if (field.required && !value?.trim()) {
-        errors[field.name] = `${field.label} נדרש`;
-      } else if (value?.trim() && value.trim().length < 2) {
-        errors[field.name] = `${field.label} חייב להכיל לפחות 2 תווים`;
-      }
-      
-      // Custom validation if provided
-      if (field.validate && value?.trim()) {
-        const customError = field.validate(value.trim(), formData);
-        if (customError) {
-          errors[field.name] = customError;
+      if (field.type === 'array') {
+        // Array fields: check if required and empty
+        if (field.required && (!Array.isArray(value) || value.length === 0)) {
+          errors[field.name] = `${field.label} נדרש - יש להוסיף לפחות פריט אחד`;
+        }
+      } else {
+        // Regular fields
+        if (field.required && !value?.trim()) {
+          errors[field.name] = `${field.label} נדרש`;
+        } else if (value?.trim() && value.trim().length < 2) {
+          errors[field.name] = `${field.label} חייב להכיל לפחות 2 תווים`;
+        }
+        
+        // Custom validation if provided
+        if (field.validate && value?.trim()) {
+          const customError = field.validate(value.trim(), formData);
+          if (customError) {
+            errors[field.name] = customError;
+          }
         }
       }
     });
@@ -108,10 +125,17 @@ const GenericDataTable = ({
 
   const resetForm = () => {
     const initial = {};
+    const arrayInputs = {};
     fields.forEach(field => {
-      initial[field.name] = '';
+      if (field.type === 'array') {
+        initial[field.name] = [];
+        arrayInputs[field.name] = '';
+      } else {
+        initial[field.name] = '';
+      }
     });
     setFormData(initial);
+    setArrayFieldInputs(arrayInputs);
     setEditing(null);
     setValidationErrors({});
     setError('');
@@ -134,7 +158,11 @@ const GenericDataTable = ({
       let dataToSend = {};
       fields.forEach(field => {
         const value = formData[field.name];
-        dataToSend[field.name] = value?.trim() || '';
+        if (field.type === 'array') {
+          dataToSend[field.name] = Array.isArray(value) ? value.filter(item => item && item.trim()).map(item => item.trim()) : [];
+        } else {
+          dataToSend[field.name] = value?.trim() || '';
+        }
       });
 
       // Transform data if custom function provided
@@ -162,10 +190,17 @@ const GenericDataTable = ({
 
   const handleEdit = (item) => {
     const editData = {};
+    const arrayInputs = {};
     fields.forEach(field => {
-      editData[field.name] = item[field.name] || '';
+      if (field.type === 'array') {
+        editData[field.name] = Array.isArray(item[field.name]) ? [...item[field.name]] : [];
+        arrayInputs[field.name] = '';
+      } else {
+        editData[field.name] = item[field.name] || '';
+      }
     });
     setFormData(editData);
+    setArrayFieldInputs(arrayInputs);
     setEditing(item);
     setValidationErrors({});
     setError('');
@@ -199,6 +234,40 @@ const GenericDataTable = ({
         ...prev,
         [name]: ''
       }));
+    }
+  };
+
+  const handleAddArrayItem = (fieldName) => {
+    const inputValue = arrayFieldInputs[fieldName]?.trim();
+    if (inputValue) {
+      setFormData(prev => ({
+        ...prev,
+        [fieldName]: [...(prev[fieldName] || []), inputValue]
+      }));
+      setArrayFieldInputs(prev => ({
+        ...prev,
+        [fieldName]: ''
+      }));
+      if (validationErrors[fieldName]) {
+        setValidationErrors(prev => ({
+          ...prev,
+          [fieldName]: ''
+        }));
+      }
+    }
+  };
+
+  const handleRemoveArrayItem = (fieldName, index) => {
+    setFormData(prev => ({
+      ...prev,
+      [fieldName]: prev[fieldName].filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleArrayInputKeyPress = (e, fieldName) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddArrayItem(fieldName);
     }
   };
 
@@ -243,22 +312,104 @@ const GenericDataTable = ({
             <form onSubmit={handleSubmit}>
               <div className="form-grid">
                 {fields.map((field) => (
-                  <div key={field.name} className="form-group">
+                  <div 
+                    key={field.name} 
+                    className="form-group"
+                    style={field.type === 'array' ? { gridColumn: '1 / -1' } : {}}
+                  >
                     <label className="form-label">
                       {field.label} {field.required && '*'}
                     </label>
-                    <input 
-                      type={field.type || 'text'}
-                      name={field.name}
-                      value={formData[field.name] || ''}
-                      onChange={handleChange}
-                      className={`form-input ${validationErrors[field.name] ? 'form-input--error' : ''}`}
-                      placeholder={field.placeholder || ''}
-                      disabled={submitting || (field.disabledOnEdit && editing)}
-                      required={field.required}
-                    />
-                    {validationErrors[field.name] && (
-                      <span className="form-error">{validationErrors[field.name]}</span>
+                    {field.type === 'array' ? (
+                      <>
+                        <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
+                          <input 
+                            type="text"
+                            value={arrayFieldInputs[field.name] || ''}
+                            onChange={(e) => setArrayFieldInputs(prev => ({
+                              ...prev,
+                              [field.name]: e.target.value
+                            }))}
+                            onKeyPress={(e) => handleArrayInputKeyPress(e, field.name)}
+                            className="form-input"
+                            placeholder={field.placeholder || 'הזן פריט ולחץ Enter או לחץ על הוסף'}
+                            disabled={submitting}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleAddArrayItem(field.name)}
+                            className="btn btn--secondary"
+                            disabled={submitting || !arrayFieldInputs[field.name]?.trim()}
+                          >
+                            הוסף
+                          </button>
+                        </div>
+                        {Array.isArray(formData[field.name]) && formData[field.name].length > 0 && (
+                          <div style={{ 
+                            display: 'flex', 
+                            flexWrap: 'wrap', 
+                            gap: '8px',
+                            marginTop: '8px',
+                            padding: '12px',
+                            backgroundColor: '#f5f5f5',
+                            borderRadius: '4px'
+                          }}>
+                            {formData[field.name].map((item, index) => (
+                              <span
+                                key={index}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '6px 12px',
+                                  backgroundColor: '#fff',
+                                  border: '1px solid #ddd',
+                                  borderRadius: '4px',
+                                  fontSize: '14px'
+                                }}
+                              >
+                                {item}
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveArrayItem(field.name, index)}
+                                  disabled={submitting}
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    color: '#dc3545',
+                                    cursor: 'pointer',
+                                    fontSize: '16px',
+                                    padding: '0',
+                                    lineHeight: '1'
+                                  }}
+                                  title="הסר"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {validationErrors[field.name] && (
+                          <span className="form-error">{validationErrors[field.name]}</span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <input 
+                          type={field.type || 'text'}
+                          name={field.name}
+                          value={formData[field.name] || ''}
+                          onChange={handleChange}
+                          className={`form-input ${validationErrors[field.name] ? 'form-input--error' : ''}`}
+                          placeholder={field.placeholder || ''}
+                          disabled={submitting || (field.disabledOnEdit && editing)}
+                          required={field.required}
+                        />
+                        {validationErrors[field.name] && (
+                          <span className="form-error">{validationErrors[field.name]}</span>
+                        )}
+                      </>
                     )}
                   </div>
                 ))}

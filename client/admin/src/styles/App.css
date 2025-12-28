@@ -2012,7 +2012,7 @@ code {
 
 .data-overview-card--primary::before { background-color: #3498db; }
 .data-overview-card--success::before { background-color: #27ae60; }
-.data-overview-card--warning::before { background-color: #f39c12; }
+.data-overview-card--warning::before { background-color: #f35d12; }
 .data-overview-card--danger::before { background-color: #e74c3c; }
 .data-overview-card--info::before { background-color: #b5b817; }
 .data-overview-card--secondary::before { background-color: #6c757d; }
@@ -2022,7 +2022,9 @@ code {
 .data-overview-card--purple::before { background-color: #9c27b0; }
 .data-overview-card--orange::before { background-color: #ff9800; }
 .data-overview-card--cyan::before { background-color: #00bcd4; }
-
+.data-overview-card--gold::before { background-color: #ffd700; }
+.data-overview-card--red::before { background-color: #f09898; }
+.data-overview-card--green::before { background-color: #81c784; }
 .data-overview-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);

@@ -41,6 +41,13 @@ const DataOverview = () => {
       icon: '👥',
       color: 'secondary'
     },
+   {
+    title: 'טווחי גילאים',
+    description: 'ניהול רשימת הטווחי גילאים',
+    path: '/ages',
+    icon: '🎢',
+    color: 'gold'
+   },
     {
       title: 'סיבות ביטול',
       description: 'ניהול סיבות ביטול שיחות',
@@ -84,11 +91,18 @@ const DataOverview = () => {
       color: 'orange'
     },
     {
-      title: 'אתחולי צ\'אטבוט',
-      description: 'ניהול אתחולי צ\'אטבוט',
-      path: '/chatBotInitializes',
-      icon: '🤖',
-      color: 'cyan'
+      title: 'נושאים ותת-נושאים',
+      description: 'ניהול רשימת הנושאים ותת-נושאים',
+      path: '/topics',
+      icon: '📚',
+      color: 'red'
+    },
+    {
+      title: 'התמחויות ראשיות ותתיות',
+      description: 'ניהול רשימת התמחויות ראשיות ותתיות',
+      path: '/specializations',
+      icon: '🎯',
+      color: 'green'
     }
   ];
 
