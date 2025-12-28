@@ -5,6 +5,7 @@ export const API_ENDPOINTS = {
   ACTION_TYPES: '/action-types',
   LANGUAGES: '/languages',
   GENDERS: '/genders',
+  AGES: '/ages',
   CANCEL_REASONS: '/cancel-reasons',
   ORG_USERS: '/org-users',
   FIXED_TEXTS: '/fixed-texts',
@@ -13,7 +14,9 @@ export const API_ENDPOINTS = {
   EMOTIONS: '/emotions',
   TRAITS: '/traits',
   NEEDS: '/needs',
+  TOPICS: '/topics',
   CHAT_BOT_INITIALIZES: '/chatBotInitializes',
+  SPECIALIZATIONS: '/specializations',
 };
 
 // Navigation Menu Items
@@ -32,6 +35,9 @@ export const MENU_ITEMS = [
       { title: 'רגשות', path: '/emotions' },
       { title: 'תכונות', path: '/traits' },
       { title: 'צרכים', path: '/needs' },
+      { title: 'טווחי גילאים', path: '/ages' },
+      { title: 'נושאים ותת-נושאים', path: '/topics' },
+      { title: 'התמחויות ראשיות ותתיות', path: '/specializations' },
      
     ]
   },
