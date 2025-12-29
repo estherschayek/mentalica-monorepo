@@ -1,0 +1,87 @@
+import axios from "axios";
+
+const API_ROOT =
+  import.meta.env.VITE_CHATBOT_API_URL || "http://localhost:3004";
+
+// helper אחיד (כמו שיש לך)
+const unwrap = async (promise) => {
+  try {
+    const { data } = await promise;
+    return data;
+  } catch (err) {
+    const status = err?.response?.status;
+    const data = err?.response?.data;
+
+    return {
+      success: false,
+      status,
+      ...data,
+      error: data?.error || err?.message || "Request failed",
+    };
+  }
+};
+
+// ======================
+// AUTH / USER
+// ======================
+
+// 1️⃣ זיהוי לפי UUID (או משתמש חדש)
+export const initAuth = async (uuid) => {
+  return unwrap(
+    axios.post(`${API_ROOT}/api/auth/init`, { uuid })
+  );
+};
+
+export const identifyUUID = async (uuid) => {
+  return unwrap(
+    axios.post(`${API_ROOT}/api/auth/identify-uuid`, { uuid })
+  );
+};
+
+// 2️⃣ יצירת UUID חדש
+export const generateUUID = async (ipAddress) => {
+  return unwrap(
+    axios.post(
+      `${API_ROOT}/api/auth/generate-uuid`,
+      ipAddress ? { ipAddress } : {}
+    )
+  );
+};
+
+// 3️⃣ שליחת UUID למייל
+export const sendUUIDByEmail = async ({ email, uuid }) => {
+  return unwrap(
+    axios.post(`${API_ROOT}/api/auth/send-uuid`, {
+      email,
+      uuid,
+    })
+  );
+};
+
+// 4️⃣ התחברות עם UUID קיים
+export const loginWithUUID = async (uuid) => {
+  return unwrap(
+    axios.post(`${API_ROOT}/api/auth/login-with-uuid`, { uuid })
+  );
+};
+
+// 5️⃣ השלמת פרופיל (כינוי / מגדר / שנת לידה / שפה)
+export const completeProfile = async (payload) => {
+  return unwrap(
+    axios.post(`${API_ROOT}/api/auth/complete-profile`, payload)
+  );
+};
+
+// 6️⃣ עדכון פרופיל (חלון קופץ)
+export const updateProfile = async (payload) => {
+  return unwrap(
+    axios.post(`${API_ROOT}/api/auth/update-profile`, payload)
+  );
+};
+
+// 7️⃣ קבלת פרופיל
+export const getProfile = async (uuid) => {
+  return unwrap(
+    axios.post(`${API_ROOT}/api/auth/get-profile`, { uuid })
+  );
+};

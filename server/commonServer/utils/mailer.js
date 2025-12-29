@@ -1,16 +1,18 @@
-// Utility for sending emails using nodemailer
-const nodemailer = require('nodemailer');
-require('dotenv').config();
+// commonServer/utils/mailer.js
+require("dotenv").config();
+const nodemailer = require("nodemailer");
 
-// Configure email transporter for GoDaddy SMTP
-// You may need to hide this transporter when running locally
+/**
+ * SMTP transporter
+ * עובד עם Brevo / Gmail / GoDaddy – לפי משתני סביבה
+ */
 const transporter = nodemailer.createTransport({
-  host: 'smtpout.secureserver.net', // GoDaddy SMTP server
-  port: 465, // or 587
-  secure: true, // true for port 465, false for 587
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT || 587),
+  secure: false, // true רק אם את על 465
   auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
   },
   logger: true,
   debug: true,
@@ -29,41 +31,105 @@ const transporter = nodemailer.createTransport({
 //   },
 // });
 // Send an email
+// בדיקת חיבור – מומלץ לפיתוח
+transporter.verify((err) => {
+  if (err) {
+    console.error("❌ SMTP verify failed:", err.message);
+  } else {
+    console.log("✅ SMTP ready");
+  }
+});
 
-const sendMail=(to, subject, { title, fullName, message1,message2, code, buttonText, buttonLink })=> {
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; text-align: center; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-      <h1 style="color: #333; margin-bottom: 20px;">${title}</h1>
-      <h2>Hello,${fullName}</h2>
-      <p style="font-size: 16px; color: #555;">${message1}</p>
-      <p style="font-size: 16px; color: #555;">${message2}</p>
-      ${
-        code
-          ? `<div style="display: inline-block; background-color: #f0f4ff; color: #2c3e50; font-size: 28px; font-weight: bold; padding: 12px 24px; border-radius: 6px; margin: 20px 0;">
-               ${code}
-             </div>`
-          : ''
-      }
-      ${
-        buttonText && buttonLink
-          ? `<a href="${buttonLink}" 
-               style="display: inline-block; background-color: #4CAF50; color: white; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 6px; text-decoration: none; margin-top: 20px;">
-               ${buttonText}
-             </a>`
-          : ''
-      }
-      <p style="font-size: 14px; color: #888; margin-top: 20px;">
-        This is an automated message. Please do not reply.
-      </p>
-    </div>
+/**
+ * בניית HTML למייל
+ */
+function buildHtml({
+  title,
+  fullName,
+  message1,
+  message2,
+  code,
+  buttonText,
+  buttonLink,
+}) {
+  return `
+  <div dir="rtl" style="
+    font-family: Arial, sans-serif;
+    max-width: 600px;
+    margin: auto;
+    text-align: center;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+  ">
+    ${title ? `<h2 style="color:#333;margin-bottom:10px;">${title}</h2>` : ""}
+
+    ${fullName ? `<p style="font-size:16px;">שלום ${fullName}</p>` : ""}
+
+    ${message1 ? `<p style="font-size:16px;color:#555;">${message1}</p>` : ""}
+    ${message2 ? `<p style="font-size:16px;color:#555;">${message2}</p>` : ""}
+
+    ${
+      code
+        ? `
+      <div style="
+        display:inline-block;
+        background:#f0f4ff;
+        color:#2c3e50;
+        font-size:28px;
+        font-weight:bold;
+        padding:12px 24px;
+        border-radius:6px;
+        margin:18px 0;
+        letter-spacing:2px;
+      ">
+        ${code}
+      </div>
+    `
+        : ""
+    }
+
+    ${
+      buttonText && buttonLink
+        ? `
+      <div style="margin-top:16px;">
+        <a href="${buttonLink}" style="
+          display:inline-block;
+          background:#4CAF50;
+          color:#fff;
+          padding:12px 24px;
+          font-size:16px;
+          font-weight:bold;
+          border-radius:6px;
+          text-decoration:none;
+        ">
+          ${buttonText}
+        </a>
+      </div>
+    `
+        : ""
+    }
+
+    <p style="font-size:12px;color:#999;margin-top:24px;">
+      הודעה אוטומטית – אין להשיב למייל זה
+    </p>
+  </div>
   `;
+}
+
+/**
+ * שליחת מייל כללית
+ * @param {string} to
+ * @param {string} subject
+ * @param {object} payload - מועבר ל-buildHtml
+ */
+module.exports = async function sendMail(to, subject, payload = {}) {
+  const html = buildHtml(payload);
 
   return transporter.sendMail({
-    from: process.env.EMAIL_USER,
+    from: process.env.SMTP_FROM || process.env.SMTP_USER,
     to,
     subject,
     html,
   });
-}
-
-module.exports = sendMail;
+};
