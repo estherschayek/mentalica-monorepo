@@ -126,6 +126,20 @@ export const flowService = {
       throw new Error(error.response?.data?.error || 'Error searching conversations');
     }
   },
+
+    // Get form data for flow link and flow creation (topics, subTopics, genders, ages)
+    async getFlowLinkFormData() {
+      console.log('GET FORM DATA: Fetching flow form data');
+      try {
+        const response = await api.get('/form-data/flow-route-form-data');
+        console.log('GET FORM DATA: Response:', response.data);
+        return response.data;
+      } catch (error) {
+        console.error('GET FORM DATA ERROR:', error.response?.data || error.message);
+        throw new Error(error.response?.data?.message || error.message || 'Failed to fetch form data');
+      }
+    },
+  
 };
 
 export default api; 

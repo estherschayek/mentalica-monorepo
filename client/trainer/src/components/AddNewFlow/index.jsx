@@ -41,6 +41,15 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
     const [loadingConversations, setLoadingConversations] = useState(false);
     const [conversationsError, setConversationsError] = useState(null);
     
+    // State for form data from database
+    const [formDataFromDB, setFormDataFromDB] = useState({
+        topics: [],
+        genders: [],
+        ages: []
+    });
+    const [loadingFormData, setLoadingFormData] = useState(true);
+    const [formDataError, setFormDataError] = useState(null);
+    
     // State for managing dropdown visibility
     const [dropdownState, setDropdownState] = useState({
         createNewFlow: true,
@@ -54,6 +63,33 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
             [key]: !prev[key]
         }));
     };
+
+    // Load form data (topics, genders, ages) from database when component mounts
+    useEffect(() => {
+        const loadFormData = async () => {
+            setLoadingFormData(true);
+            setFormDataError(null);
+            try {
+                const response = await flowService.getFlowLinkFormData();
+                if (response.success && response.data) {
+                    setFormDataFromDB({
+                        topics: response.data.topics || [],
+                        genders: response.data.genders || [],
+                        ages: response.data.ages || []
+                    });
+                } else {
+                    setFormDataError('שגיאה בטעינת נתוני הטופס');
+                }
+            } catch (error) {
+                console.error('Error loading form data:', error);
+                setFormDataError('שגיאה בטעינת נתוני הטופס');
+            } finally {
+                setLoadingFormData(false);
+            }
+        };
+
+        loadFormData();
+    }, []);
 
     // Load user conversations when component mounts
     useEffect(() => {
@@ -84,89 +120,26 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
         }
     };
 
-    const mainTopics = [
-        t('topics.psychology'),
-        t('topics.personalTraining'),
-        t('topics.alternativeTherapy'),
-        t('topics.nutritionConsulting'),
-        t('topics.professionalConsulting'),
-        t('topics.organizationalConsulting'),
-        t('topics.topicNotFound')
-    ];
+    // Get main topics from database
+    const mainTopics = formDataFromDB.topics.map(topic => topic.topic);
 
+    // Get sub-topics for a selected main topic
     const getSubTopics = (mainTopic) => {
-        const subTopicsMap = {
-            [t('topics.psychology')]: [
-                t('subTopics.psychology.anxiety'),
-                t('subTopics.psychology.depression'),
-                t('subTopics.psychology.stress'),
-                t('subTopics.psychology.trauma'),
-                t('subTopics.psychology.therapy'),
-                t('subTopics.psychology.personalDevelopment')
-            ],
-            [t('topics.personalTraining')]: [
-                t('subTopics.personalTraining.fitness'),
-                t('subTopics.personalTraining.nutrition'),
-                t('subTopics.personalTraining.motivation'),
-                t('subTopics.personalTraining.goalSetting'),
-                t('subTopics.personalTraining.lifestyle'),
-                t('subTopics.personalTraining.sports')
-            ],
-            [t('topics.alternativeTherapy')]: [
-                t('subTopics.alternativeTherapy.acupuncture'),
-                t('subTopics.alternativeTherapy.massage'),
-                t('subTopics.alternativeTherapy.herbs'),
-                t('subTopics.alternativeTherapy.meditation'),
-                t('subTopics.alternativeTherapy.energy'),
-                t('subTopics.alternativeTherapy.holistic')
-            ],
-            [t('topics.nutritionConsulting')]: [
-                t('subTopics.nutritionConsulting.dietPlanning'),
-                t('subTopics.nutritionConsulting.weightLoss'),
-                t('subTopics.nutritionConsulting.healthyEating'),
-                t('subTopics.nutritionConsulting.supplements'),
-                t('subTopics.nutritionConsulting.allergies'),
-                t('subTopics.nutritionConsulting.sportsNutrition')
-            ],
-            [t('topics.professionalConsulting')]: [
-                t('subTopics.professionalConsulting.careerDevelopment'),
-                t('subTopics.professionalConsulting.jobSearch'),
-                t('subTopics.professionalConsulting.interviews'),
-                t('subTopics.professionalConsulting.skills'),
-                t('subTopics.professionalConsulting.leadership'),
-                t('subTopics.professionalConsulting.workLifeBalance')
-            ],
-            [t('topics.organizationalConsulting')]: [
-                t('subTopics.organizationalConsulting.management'),
-                t('subTopics.organizationalConsulting.teamBuilding'),
-                t('subTopics.organizationalConsulting.processes'),
-                t('subTopics.organizationalConsulting.strategy'),
-                t('subTopics.organizationalConsulting.communication'),
-                t('subTopics.organizationalConsulting.change')
-            ],
-            [t('topics.topicNotFound')]: [
-                // No sub-topics for "topic not found" option
-            ]
-        };
-        return subTopicsMap[mainTopic] || [];
+        if (!mainTopic || !formDataFromDB.topics || formDataFromDB.topics.length === 0) {
+            return [];
+        }
+        const selectedTopic = formDataFromDB.topics.find(t => t.topic === mainTopic);
+        if (!selectedTopic || !selectedTopic.subTopics) {
+            return [];
+        }
+        return Array.isArray(selectedTopic.subTopics) ? selectedTopic.subTopics : [];
     };
 
-    const genderOptions = [
-        t('genderOptions.male'),
-        t('genderOptions.female'),
-        t('genderOptions.other'),
-        t('genderOptions.preferNotToSay')
-    ];
+    // Get gender options from database
+    const genderOptions = formDataFromDB.genders.map(gender => gender.nameHeb);
 
-    const ageRangeOptions = [
-        t('ageRanges.under18'),
-        t('ageRanges.18-25'),
-        t('ageRanges.26-35'),
-        t('ageRanges.36-45'),
-        t('ageRanges.46-55'),
-        t('ageRanges.56-65'),
-        t('ageRanges.over65')
-    ];
+    // Get age range options from database
+    const ageRangeOptions = formDataFromDB.ages.map(age => age.range);
 
     // No longer need useFlowActions here - flow creation moved to FlowBuilder
 
@@ -177,12 +150,14 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                                 formData.gender.trim() !== '' &&
                                 formData.ageRange.trim() !== '';
         
-        // Special case: if "topic not found" is selected, don't require sub-topic
-        if (formData.mainTopic === t('topics.topicNotFound')) {
+        // For all topics, require sub-topic as well (if sub-topics exist for the topic)
+        const subTopicsForTopic = getSubTopics(formData.mainTopic);
+        if (subTopicsForTopic.length === 0) {
+            // If no sub-topics exist for this topic, don't require sub-topic
             return isBasicInfoValid;
         }
         
-        // For regular topics, require sub-topic as well
+        // For topics with sub-topics, require sub-topic as well
         return isBasicInfoValid && formData.subTopic.trim() !== '';
     };
 
@@ -300,7 +275,17 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                     open={dropdownState.createNewFlow}
                     onToggle={() => toggleDropdown('createNewFlow')}
                 >
-                    <div className={styles.inputGroup}>
+                    {loadingFormData ? (
+                        <div className={styles.loadingMessage}>
+                            <p>טוען נתוני טופס...</p>
+                        </div>
+                    ) : formDataError ? (
+                        <div className={styles.errorMessage}>
+                            <p>{formDataError}</p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className={styles.inputGroup}>
                         <Input
                             type="text"
                             label={t('conversationName')}
@@ -332,12 +317,12 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                             placeholder={
                                 !selectedMainTopic 
                                     ? t('selectMainTopicFirst') 
-                                    : selectedMainTopic === t('topics.topicNotFound')
-                                        ? 'לא רלוונטי עבור אופציה זו'
+                                    : getSubTopics(selectedMainTopic).length === 0
+                                        ? 'לא קיימים תת-נושאים עבור נושא זה'
                                         : t('subTopic')
                             }
                             icon={circleIcon}
-                            disabled={!selectedMainTopic || selectedMainTopic === t('topics.topicNotFound')}
+                            disabled={!selectedMainTopic || getSubTopics(selectedMainTopic).length === 0}
                         />
 
                         <Input
@@ -378,11 +363,13 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                             variant="primary" 
                             onClick={handleSubmit}
                             className={styles.submitButton}
-                            disabled={!isFormValid()}
+                            disabled={!isFormValid() || loadingFormData}
                         >
                             {t('createConversation')}
                         </Button>
                     </div>
+                        </>
+                    )}
                 </DropDown>
 
                 <DropDown 
@@ -467,6 +454,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                             options={mainTopics}
                             placeholder={t('selectMainTopic')}
                             icon={circleIcon}
+                            disabled={loadingFormData}
                         />
 
                         <Input
@@ -478,7 +466,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                             options={getSubTopics(selectedSearchMainTopic)}
                             placeholder={selectedSearchMainTopic ? t('selectSubTopic') : t('selectMainTopicFirst')}
                             icon={circleIcon}
-                            disabled={!selectedSearchMainTopic}
+                            disabled={!selectedSearchMainTopic || loadingFormData}
                         />
 
                         <div className={styles.sectionTitle}>{t('targetAudienceSection')}</div>
@@ -492,6 +480,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                             options={genderOptions}
                             placeholder={t('selectGender')}
                             icon={circleIcon}
+                            disabled={loadingFormData}
                         />
 
                         <Input
@@ -503,6 +492,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
                             options={ageRangeOptions}
                             placeholder={t('selectAgeRange')}
                             icon={circleIcon}
+                            disabled={loadingFormData}
                         />
                     </div>
 

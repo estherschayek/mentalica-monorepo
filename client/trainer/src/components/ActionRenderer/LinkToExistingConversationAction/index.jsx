@@ -1,26 +1,32 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Input from '@commonClient/components/Input';
 import Button from '@commonClient/components/Button/Button';
 import { flowService } from '@commonClient/api/flowApi';
 import styles from './style.module.scss';
 
-const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialData = null }) => {
+const LinkToExistingConversationAction = ({ isDisabled = false, onSave, value, onChange, isReadOnly = false }) => {
     const { t } = useTranslation();
     
-    // initialize with existing data if in disabled mode
+    // Form data state
+    const [formData, setFormData] = useState({
+        topics: [],
+        genders: [],
+        ages: []
+    });
+    const [loadingFormData, setLoadingFormData] = useState(true);
+
+    // Initialize with existing data if available
     const [conversationFilter, setConversationFilter] = useState(() => {
-        if (initialData) {
+        if (value) {
             return {
-                searchTerm: initialData.searchTerm || '',
-                mainTopic: initialData.mainTopic || '',
-                subTopic: initialData.subTopic || '',
-                gender: initialData.gender || '',
-                age: initialData.age || ''
+                mainTopic: value.mainTopic || value.topic || '',
+                subTopic: value.subTopic || value.subtopic || '',
+                gender: value.gender || '',
+                age: value.age || ''
             };
         }
         return {
-            searchTerm: '',
             mainTopic: '',
             subTopic: '',
             gender: '',
@@ -28,100 +34,196 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
         };
     });
 
-    // state for search results and loading
+    // Load linked flow details
+    const loadLinkedFlow = async (flowId) => {
+        try {
+            setLoadingLinkedFlow(true);
+            const flow = await flowService.getFlow(flowId);
+            setLinkedFlow(flow.data);
+        } catch (error) {
+            console.error('Error loading linked flow:', error);
+            setLinkedFlow(null);
+        } finally {
+            setLoadingLinkedFlow(false);
+        }
+    };
+
+    // Sync with value prop when it changes
+    useEffect(() => {
+        if (value) {
+            setConversationFilter({
+                mainTopic: value.mainTopic || value.topic || '',
+                subTopic: value.subTopic || value.subtopic || '',
+                gender: value.gender || '',
+                age: value.age || ''
+            });
+            
+            // If we have a flowId, load the flow details for display
+            if (value.flowId && isReadOnly) {
+                loadLinkedFlow(value.flowId);
+            } else if (value.flowId) {
+                // In edit mode, we might already have the flow info
+                setSelectedFlow({ id: value.flowId, name: value.flowName || '' });
+                // Also set viewMode to show the selected flow
+                setViewMode('results');
+                setSearchResults([{ id: value.flowId, name: value.flowName, ...value }]);
+            }
+        }
+    }, [value, isReadOnly]);
+
+    // State for search results and loading
     const [searchResults, setSearchResults] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [hasSearched, setHasSearched] = useState(false);
-    const [selectedConversation, setSelectedConversation] = useState(null);
+    const [selectedFlow, setSelectedFlow] = useState(null);
+    const [linkedFlow, setLinkedFlow] = useState(null);
+    const [loadingLinkedFlow, setLoadingLinkedFlow] = useState(false);
     const [viewMode, setViewMode] = useState('search'); // 'search' or 'results'
 
-    // update search term
-    const handleSearchChange = (name, value) => {
-        if (!isDisabled) {
-            setConversationFilter(prev => ({
-                ...prev,
-                searchTerm: value
-            }));
+    // Fetch form data on mount
+    useEffect(() => {
+        const fetchFormData = async () => {
+            try {
+                setLoadingFormData(true);
+                const response = await flowService.getFlowLinkFormData();
+                if (response.success && response.data) {
+                    setFormData({
+                        topics: response.data.topics || [],
+                        genders: response.data.genders || [],
+                        ages: response.data.ages || []
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching form data:', error);
+            } finally {
+                setLoadingFormData(false);
+            }
+        };
+        fetchFormData();
+    }, []);
+
+    // Get subTopics for selected main topic
+    const getSubTopicsForTopic = () => {
+        if (!conversationFilter.mainTopic || !formData.topics || formData.topics.length === 0) {
+            return [];
         }
+        const selectedTopic = formData.topics.find(t => t.topic === conversationFilter.mainTopic);
+        if (!selectedTopic) return [];
+        return Array.isArray(selectedTopic.subTopics) ? selectedTopic.subTopics : [];
     };
 
-    // update main topic dropdown
+    // Update main topic dropdown
     const handleMainTopicChange = (name, value) => {
         if (!isDisabled) {
-            setConversationFilter(prev => ({
-                ...prev,
-                mainTopic: value
-            }));
+            const updatedFilter = {
+                ...conversationFilter,
+                mainTopic: value,
+                subTopic: '' // Reset subTopic when main topic changes
+            };
+            setConversationFilter(updatedFilter);
+            if (onChange) {
+                onChange({
+                    type: 'UPDATE_CONTENT',
+                    payload: updatedFilter
+                });
+            }
         }
     };
 
-    // update sub topic dropdown
+    // Update sub topic dropdown
     const handleSubTopicChange = (name, value) => {
         if (!isDisabled) {
-            setConversationFilter(prev => ({
-                ...prev,
+            const updatedFilter = {
+                ...conversationFilter,
                 subTopic: value
-            }));
+            };
+            setConversationFilter(updatedFilter);
+            if (onChange) {
+                onChange({
+                    type: 'UPDATE_CONTENT',
+                    payload: updatedFilter
+                });
+            }
         }
     };
 
-    // update gender dropdown
+    // Update gender dropdown
     const handleGenderChange = (name, value) => {
         if (!isDisabled) {
-            setConversationFilter(prev => ({
-                ...prev,
+            const updatedFilter = {
+                ...conversationFilter,
                 gender: value
-            }));
+            };
+            setConversationFilter(updatedFilter);
+            if (onChange) {
+                onChange({
+                    type: 'UPDATE_CONTENT',
+                    payload: updatedFilter
+                });
+            }
         }
     };
 
-    // update age dropdown
+    // Update age dropdown
     const handleAgeChange = (name, value) => {
         if (!isDisabled) {
-            setConversationFilter(prev => ({
-                ...prev,
+            const updatedFilter = {
+                ...conversationFilter,
                 age: value
-            }));
+            };
+            setConversationFilter(updatedFilter);
+            if (onChange) {
+                onChange({
+                    type: 'UPDATE_CONTENT',
+                    payload: updatedFilter
+                });
+            }
         }
     };
 
     // handle reset filter action
     const handleResetFilter = () => {
         if (!isDisabled) {
-            setConversationFilter({
-                searchTerm: '',
+            const resetFilter = {
                 mainTopic: '',
                 subTopic: '',
                 gender: '',
                 age: ''
-            });
+            };
+            setConversationFilter(resetFilter);
             setSearchResults([]);
             setHasSearched(false);
-            setSelectedConversation(null);
+            setSelectedFlow(null);
             setViewMode('search');
-            console.log('Filter reset');
+            if (onChange) {
+                onChange({
+                    type: 'UPDATE_CONTENT',
+                    payload: resetFilter
+                });
+            }
         }
     };
 
-    // handle search in conversation action
-    const handleSearchInConversation = async () => {
+    // handle search flows action
+    const handleSearchFlows = async () => {
         if (!isDisabled) {
-            // Basic validation
-            if (!conversationFilter.searchTerm.trim()) {
-                alert(t('enterSearchTerm'));
-                return;
-            }
-            
             setIsLoading(true);
             try {
-                // TODO: Server needs to support search parameter for flows
-                // Currently using the existing getAllFlows endpoint
-                const response = await flowService.searchFlows({
-                    searchTerm: conversationFilter.searchTerm,
-                    limit: 20 // TODO: Add pagination controls
-                });
+                const searchParams = {
+                    topic: conversationFilter.mainTopic,
+                    subTopic: conversationFilter.subTopic,
+                    gender: conversationFilter.gender,
+                    age: conversationFilter.age
+                };
                 
-                setSearchResults(response.data?.flows || []);
+                // Remove empty fields
+                Object.keys(searchParams).forEach(key => {
+                    if (!searchParams[key]) delete searchParams[key];
+                });
+
+                const response = await flowService.searchFlows(searchParams);
+                
+                setSearchResults(response.data?.flows || response.data || []);
                 setHasSearched(true);
                 setViewMode('results');
                 console.log('Search completed:', response.data);
@@ -135,28 +237,87 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
         }
     };
 
-    // handle conversation selection
-    const handleConversationSelect = (conversation) => {
+    // handle flow selection
+    const handleFlowSelect = (flow) => {
         if (!isDisabled) {
-            setSelectedConversation(conversation);
-            console.log('Selected conversation:', conversation);
+            setSelectedFlow(flow);
+            console.log('Selected flow:', flow);
         }
     };
 
     // handle save and continue
     const handleSaveAndContinue = () => {
-        if (!isDisabled && selectedConversation) {
-            if (onSave) {
-                onSave({
-                    type: 'linkToExistingConversation',
-                    conversationId: selectedConversation.id,
-                    conversationName: selectedConversation.name,
-                    searchFilter: conversationFilter
+        if (!isDisabled && selectedFlow) {
+            // Extract gender and age from the selected flow's audience or use filter values
+            // The flow's audience is a string that may contain gender and age information
+            const flowId = selectedFlow.id || selectedFlow._id;
+            const flowName = selectedFlow.name || '';
+            const flowTopic = selectedFlow.topic || '';
+            const flowSubTopic = selectedFlow.subTopic || '';
+            const flowAudience = selectedFlow.audience || '';
+            
+            // Try to extract gender and age from audience string if not provided in filter
+            let flowGender = conversationFilter.gender || '';
+            let flowAge = conversationFilter.age || '';
+            
+            // If gender/age not in filter, try to extract from audience string
+            if (!flowGender && flowAudience) {
+                // Check if any gender from formData is in the audience
+                const genderMatch = formData.genders.find(g => 
+                    flowAudience.includes(g.nameHeb) || flowAudience.includes(g.nameEng)
+                );
+                if (genderMatch) {
+                    flowGender = genderMatch.nameHeb;
+                }
+            }
+            
+            if (!flowAge && flowAudience) {
+                // Check if any age range from formData is in the audience
+                const ageMatch = formData.ages.find(a => 
+                    flowAudience.includes(a.range)
+                );
+                if (ageMatch) {
+                    flowAge = ageMatch.range;
+                }
+            }
+            
+            // Save complete flow information
+            const saveData = {
+                flowId: flowId,
+                flowName: flowName,
+                topic: flowTopic, // Use flow's actual topic
+                subTopic: flowSubTopic, // Use flow's actual subTopic
+                gender: flowGender,
+                age: flowAge,
+                // Keep filter values for reference (mainTopic is the filter, topic is the flow's topic)
+                mainTopic: conversationFilter.mainTopic,
+                // Store the full flow data for display purposes
+                flowData: {
+                    id: flowId,
+                    name: flowName,
+                    topic: flowTopic,
+                    subTopic: flowSubTopic,
+                    audience: flowAudience,
+                    description: selectedFlow.description || ''
+                }
+            };
+            
+            // In edit mode (when onChange is provided), update via onChange
+            if (onChange) {
+                onChange({
+                    type: 'UPDATE_CONTENT',
+                    payload: saveData
                 });
             }
-            console.log('Saved conversation link:', selectedConversation);
+            
+            // If onSave is provided (new action creation), call it
+            if (onSave) {
+                onSave(saveData);
+            }
+            
+            console.log('✅ Saved flow link with complete information:', saveData);
         } else {
-            alert(t('selectConversation'));
+            alert(t('selectConversation') || 'יש לבחור נתב');
         }
     };
 
@@ -164,32 +325,59 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
     const handleSearchAgain = () => {
         if (!isDisabled) {
             setViewMode('search');
-            setSelectedConversation(null);
+            setSelectedFlow(null);
         }
     };
 
-    // TODO: Replace with real data from server
-    const mainTopicOptions = [t('todoMainTopics')];
-    const subTopicOptions = [t('todoSubTopics')];
-    const genderOptions = [t('todoGenderOptions')];
-    const ageOptions = [t('todoAgeRanges')];
+    // Prepare dropdown options
+    const mainTopicOptions = formData.topics.map(topic => topic.topic);
+    const subTopicOptions = getSubTopicsForTopic();
+    const genderOptions = formData.genders.map(g => g.nameHeb);
+    const ageOptions = formData.ages.map(a => a.range);
+
+    // Debug logging
+    console.log('LinkToExistingConversationAction - conversationFilter:', conversationFilter);
+    console.log('LinkToExistingConversationAction - subTopicOptions:', subTopicOptions);
+    console.log('LinkToExistingConversationAction - mainTopicOptions:', mainTopicOptions);
+
+    if (loadingFormData) {
+        return <div className={styles.loading}>טוען נתונים...</div>;
+    }
+
+    // Read-only mode: show saved flow information
+    if (isReadOnly && value?.flowId) {
+        // Use saved values or fallback to loaded flow data
+        const displayName = value.flowName || linkedFlow?.name || 'ללא שם';
+        const displayTopic = value.topic || linkedFlow?.topic || 'לא צוין';
+        const displaySubTopic = value.subTopic || linkedFlow?.subTopic || 'לא צוין';
+        const displayGender = value.gender || 'לא צוין';
+        const displayAge = value.age || 'לא צוין';
+        
+        return (
+            <div className={`${styles.formContainer} ${styles.readOnly}`}>
+                {loadingLinkedFlow ? (
+                    <div className={styles.loading}>טוען פרטי נתב...</div>
+                ) : (
+                    <div className={styles.readOnlyInfo}>
+                        <p><strong>נתב מקושר:</strong> {displayName}</p>
+                        <p><strong>ID:</strong> {value.flowId}</p>
+                        <p><strong>נושא:</strong> {displayTopic}</p>
+                        <p><strong>תת נושא:</strong> {displaySubTopic}</p>
+                        <p><strong>מגדר:</strong> {displayGender}</p>
+                        <p><strong>גיל:</strong> {displayAge}</p>
+                        {linkedFlow?.description && <p><strong>תיאור:</strong> {linkedFlow.description}</p>}
+                        {linkedFlow?.audience && <p><strong>קהל יעד:</strong> {linkedFlow.audience}</p>}
+                    </div>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className={`${styles.formContainer} ${isDisabled ? styles.disabled : ''}`}>
             {viewMode === 'search' ? (
                 // Search Form Mode
                 <>
-                    {/* General search field */}
-                    <Input
-                        label={t('conversationSubject')}
-                        name="searchTerm"
-                        type="text"
-                        value={conversationFilter.searchTerm}
-                        onChange={handleSearchChange}
-                        disabled={isDisabled}
-                        placeholder={t('searchPlaceholder')}
-                    />
-
                     {/* Main Topic Dropdown */}
                     <Input
                         label={t('filterByMainTopic')}
@@ -202,7 +390,7 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
                         placeholder={t('selectMainTopic')}
                     />
                     
-                    {/* Sub Topic Dropdown */}
+                    {/* Sub Topic Dropdown - always show, but disabled if no main topic */}
                     <Input
                         label={t('filterBySubTopic')}
                         name="subTopic"
@@ -210,8 +398,8 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
                         value={conversationFilter.subTopic}
                         onChange={handleSubTopicChange}
                         options={subTopicOptions}
-                        disabled={isDisabled}
-                        placeholder={t('selectSubTopic')}
+                        disabled={isDisabled || !conversationFilter.mainTopic}
+                        placeholder={conversationFilter.mainTopic ? t('selectSubTopic') : t('selectMainTopicFirst') || 'בחר נושא ראשי תחילה'}
                     />
 
                     <div className={styles.sectionTitle}>{t('targetAudienceSection')}</div>
@@ -250,7 +438,7 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
                                 {t('resetFilter')}
                             </Button>
                             <Button 
-                                onClick={handleSearchInConversation}
+                                onClick={handleSearchFlows}
                                 disabled={isLoading}
                             >
                                 {isLoading ? t('searching') : t('searchConversation')}
@@ -271,26 +459,31 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
                         </div>
                     ) : (
                         <div className={styles.conversationsList}>
-                            {searchResults.map((conversation) => (
+                            {searchResults.map((flow) => (
                                 <div 
-                                    key={conversation.id}
+                                    key={flow.id || flow._id}
                                     className={`${styles.conversationItem} ${
-                                        selectedConversation?.id === conversation.id ? styles.selected : ''
+                                        selectedFlow?.id === flow.id || selectedFlow?._id === flow._id ? styles.selected : ''
                                     }`}
-                                    onClick={() => handleConversationSelect(conversation)}
+                                    onClick={() => handleFlowSelect(flow)}
                                 >
                                     <div className={styles.conversationName}>
-                                        {conversation.name}
+                                        {flow.name}
                                     </div>
                                     <div className={styles.conversationDetails}>
-                                        <span>{conversation.topic} | {conversation.subTopic}</span>
-                                        <span className={styles.audience}>{t('targetAudience')}: {conversation.audience}</span>
+                                        <span>{flow.topic} {flow.subTopic ? `| ${flow.subTopic}` : ''}</span>
+                                        {flow.audience && (
+                                            <span className={styles.audience}>{t('targetAudience')}: {flow.audience}</span>
+                                        )}
                                     </div>
-                                    {conversation.description && (
+                                    {flow.description && (
                                         <div className={styles.conversationDescription}>
-                                            {conversation.description}
+                                            {flow.description}
                                         </div>
                                     )}
+                                    <div className={styles.flowId}>
+                                        ID: {flow.id || flow._id}
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -307,9 +500,9 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
                             </Button>
                             <Button 
                                 onClick={handleSaveAndContinue}
-                                disabled={!selectedConversation}
+                                disabled={!selectedFlow}
                             >
-                                {t('saveAndContinue')}
+                                {isReadOnly ? (t('update') || 'עדכן') : t('saveAndContinue')}
                             </Button>
                         </div>
                     )}
@@ -319,4 +512,4 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, initialD
     );
 };
 
-export default LinkToExistingConversationAction; 
+export default LinkToExistingConversationAction;

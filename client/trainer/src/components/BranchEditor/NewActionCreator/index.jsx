@@ -50,7 +50,12 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
                 }));
                 break;
             case 'UPDATE_CONTENT':
-                setFormValue(prev => ({ ...prev, content: payload }));
+                // For linkToExistingConversation, payload is the filter object itself
+                if (selectedOption?.value === 'linkToExistingConversation') {
+                    setFormValue(prev => ({ ...prev, ...payload }));
+                } else {
+                    setFormValue(prev => ({ ...prev, content: payload }));
+                }
                 break;
             case 'UPDATE_END_MESSAGE':
                 setFormValue(prev => ({ ...prev, endMessage: payload }));
@@ -83,14 +88,21 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
         }
     };
 
-    const handleSave = () => {
-        if (!selectedOption || !formValue) return;
+    const handleSave = (saveData = null) => {
+        if (!selectedOption) return;
+        
+        // Use saveData from onSave callback if provided, otherwise use formValue
+        // This is important for actions like linkToExistingConversation that pass complete data via onSave
+        const dataToSave = saveData || formValue;
+        
+        if (!dataToSave) return;
+        
         // path = [id של ה-choice action, id של option נבחר]
         const path = [selectedOption?.parentId, selectedOption?.id];
         debugger;
-        console.log("📌 formValue before add:", formValue);
+        console.log("📌 dataToSave before add:", dataToSave);
         console.log("📌 selectedOption before add:", selectedOption);
-        onAddNewAction(selectedOption, formValue, path);
+        onAddNewAction(selectedOption, dataToSave, path);
 
         // reset selection and form so user can add another action cleanly
         onSelectOption && onSelectOption(null);

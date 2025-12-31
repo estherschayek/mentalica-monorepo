@@ -20,7 +20,7 @@ const initialChatGPTState = { question: '', response: '', hasResponse: false };
 const initialUploadImageState = { selectedFile: null, caption: '', hasImage: false, imageUrl: null };
 const initialUploadFileState = { selectedFile: null, description: '', hasFile: false, fileUrl: null };
 const initialLinkState = { text: '', url: '' };
-const initialLinkToExistingConversationState = { conversationId: '', title: '', description: '' };
+const initialLinkToExistingConversationState = { flowId: '', mainTopic: '', subTopic: '', gender: '', age: '' };
 
 const initialStateMap = {
     choice: createInitialChoiceState(),
@@ -271,12 +271,40 @@ const handleCancelEditingAction = () => {
     setEditingActionId(null);
 };
 
+// Helper function to find an action by ID in the flow tree
+const findActionById = (actions, actionId) => {
+    if (!actions || !Array.isArray(actions)) return null;
+    
+    for (const action of actions) {
+        if (action.id === actionId) {
+            return action;
+        }
+        
+        // Search in branches
+        if (action.branches) {
+            const isMap = action.branches instanceof Map;
+            const branchesObj = isMap ? Object.fromEntries(action.branches) : action.branches;
+            
+            for (const branchActions of Object.values(branchesObj)) {
+                const found = findActionById(branchActions, actionId);
+                if (found) return found;
+            }
+        }
+    }
+    
+    return null;
+};
+
 const handleDeleteAction = async(actionId, path = []) => {
     if (!conversationFlow) return;
     
+    // Find the action to get its type for the confirmation message
+    const actionToDelete = findActionById(conversationFlow.actions, actionId);
+    const actionTypeLabel = actionToDelete ? getActionTypeLabel(t, actionToDelete.type) : t('action');
+    
     // Confirm deletion
     const confirmed = await confirmAction({
-        title: `${t('confirmDeleteTitle')} ${actionToDelete}`,
+        title: `${t('confirmDeleteTitle')} ${actionTypeLabel}`,
         message: t('confirmDeleteAction'),
         confirmText: t('delete'),
         cancelText: t('cancel'),

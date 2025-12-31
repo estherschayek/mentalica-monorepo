@@ -37,8 +37,14 @@ const ActionList = ({
         // Handle different action types from ActionRenderer components
         switch (changeAction.type) {
             case 'UPDATE_CONTENT':
-                // For message actions
-                updatedContent.content = changeAction.payload;
+                // For message actions or linkToExistingConversation
+                if (action.type === 'linkToExistingConversation') {
+                    // For linkToExistingConversation, payload is the entire filter object
+                    updatedContent = { ...updatedContent, ...changeAction.payload };
+                } else {
+                    // For message actions
+                    updatedContent.content = changeAction.payload;
+                }
                 break;
             case 'UPDATE_QUESTION':
                 // For choice/openQuestion/chatGPT actions

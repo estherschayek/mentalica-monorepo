@@ -11,7 +11,8 @@ export const buildNavigationTree = (actions, parentContextPath = [], parentNumbe
             number: currentNumber,
             // for a choice node, navigation occurs via its option children; keep path as parentContextPath
             path: parentContextPath,
-            children: []
+            children: [],
+            content: action.content // Pass content to access flowId for linkToExistingConversation
         };
 
         if (action.type !== "choice" || !action.content?.options) {
@@ -73,6 +74,22 @@ const getActionLabel = (action) => {
             return 'הודעה קולית';
         case 'videoMessage':
             return 'הודעת וידאו';
+        case 'linkToExistingConversation':
+            // Display flow name and key information
+            const flowName = action.content?.flowName || action.content?.flowData?.name || '';
+            const topic = action.content?.topic || action.content?.flowData?.topic || '';
+            const subTopic = action.content?.subTopic || action.content?.flowData?.subTopic || '';
+            const gender = action.content?.gender || '';
+            const age = action.content?.age || '';
+            
+            let label = flowName || 'נתב מקושר';
+            if (topic) label += ` | ${topic}`;
+            if (subTopic) label += ` - ${subTopic}`;
+            if (gender || age) {
+                const audience = [gender, age].filter(Boolean).join(', ');
+                label += ` (${audience})`;
+            }
+            return label;
         default:
             return action.type || 'פעולה לא ידועה';
     }
