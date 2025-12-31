@@ -6,9 +6,9 @@ const flowService = require('../services/flowService');
  */
 const searchFlows = async (req, res) => {
   try {
-    const filters = req.body; // topic, subTopic, audience, etc.
+    const filters = req.body; // topic, subTopic, gender, age, etc.
     const result = await flowService.searchFlowsByFilter(filters);
-    res.status(200).json({ success: true, data: result });
+    res.status(200).json({ success: true, data: { flows: result } });
   } catch (error) {
     console.error('❌ שגיאה בחיפוש שיחות:', error.message);
     res.status(500).json({ success: false, error: 'שגיאה בשרת', details: error.message });

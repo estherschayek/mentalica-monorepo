@@ -9,11 +9,44 @@
     background: #fff;
     border-radius: 0.5rem;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    /* Prevent the form from causing unwanted scrolling */
+    min-height: fit-content;
     
     &.disabled {
         opacity: 0.7;
         pointer-events: none;
     }
+}
+
+.loading {
+    padding: 2rem;
+    text-align: center;
+    color: #666;
+}
+
+.readOnly {
+    background: #f8f9fa;
+    border: 1px solid #e0e4e7;
+}
+
+.readOnlyInfo {
+    p {
+        margin: 8px 0;
+        color: #2c3e50;
+        line-height: 1.6;
+
+        strong {
+            color: #34495e;
+            margin-left: 8px;
+        }
+    }
+}
+
+.flowId {
+    font-size: 0.85rem;
+    color: #666;
+    margin-top: 8px;
+    font-family: monospace;
 }
 
 .buttonsContainer {

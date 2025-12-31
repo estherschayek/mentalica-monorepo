@@ -3,6 +3,9 @@ const router = express.Router();
 const ConsultingMethodService = require("../services/ConsultingMethodService");
 const LanguageService = require("../services/LanguageService");
 const OrganizationService = require("../services/OrganizationService");
+const TopicService = require("../services/TopicService");
+const GenderService = require("../services/GenderService");
+const AgeService = require("../services/AgeService");
 
 // endpoint לקבלת כל המידע הדרוש לטופס עדכון פרטים
 router.get("/profile-form-data", async (req, res, next) => {
@@ -53,6 +56,76 @@ router.get("/profile-form-data", async (req, res, next) => {
         code: org.code,
         nameHeb: org.nameHeb,
         nameEng: org.nameEng
+      })),
+    };
+
+    console.log('Final form data sent to client:', formData);
+    
+    // Include warnings in response if any
+    const response = { 
+      success: true, 
+      data: formData 
+    };
+    
+    if (warnings.length > 0) {
+      response.warnings = `חסרים נתונים עבור: ${warnings.join(', ')}`;
+    }
+    
+    res.json(response);
+  } catch (error) {
+    console.error('Error in profile-form-data endpoint:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: error.message || 'שגיאה בטעינת נתוני הטופס'
+    });
+  }
+});
+
+//לקבלת כל המידע הדרוש לצורך קישור נתב לנתב אחר במערכת לפי נושא ותת נושא
+router.get("/flow-route-form-data", async (req, res, next) => {
+  try {
+    const [
+      topics,
+      genders,
+      ages,
+    ] = await Promise.all([
+      TopicService.getAllTopics(),
+      GenderService.getAllGenders(),
+      AgeService.getAllAges(),
+    ]);
+
+    console.log('Raw data from database:');
+    console.log('topics:', topics.length, topics);
+    console.log('genders:', genders.length, genders);
+    console.log('ages:', ages.length, ages);
+
+    // Warning messages for missing data (but don't fail)
+    const warnings = [];
+    if (topics.length === 0) {
+      warnings.push('נושאים');
+    }
+    if (genders.length === 0) {
+      warnings.push('מגדרים');
+    }
+    if (ages.length === 0) {
+      warnings.push('גילאים');
+    }
+
+    if (warnings.length > 0) {
+      console.warn('⚠️ Missing data for:', warnings.join(', '));
+    }
+
+    const formData = {
+      topics: topics.map(topic => ({
+        topic: topic.topic,
+        subTopics: topic.subTopics
+      })),
+      genders: genders.map(gender => ({
+       nameHeb: gender.nameHeb,
+       nameEng: gender.nameEng
+      })),
+      ages: ages.map(age => ({
+       range: age.range
       })),
     };
 

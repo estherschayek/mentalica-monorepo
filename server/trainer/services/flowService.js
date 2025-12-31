@@ -117,11 +117,49 @@ async function deleteFlowService(flowId) {
 
 async function searchFlowsByFilter(filter) {
     const query = {};
-    if (filter.topic) query.topic = filter.topic;
-    if (filter.subTopic) query.subTopic = filter.subTopic;
-    if (filter.audience) query.audience = filter.audience;
+    
+    // Topic matching: flow.topic equals mainTopic OR flow.topic includes mainTopic (case-insensitive)
+    if (filter.topic || filter.mainTopic) {
+        const topicValue = filter.topic || filter.mainTopic;
+        query.topic = { $regex: topicValue, $options: 'i' };
+    }
+    
+    // SubTopic matching: flow.subTopic equals subTopic OR flow.subTopic includes subTopic (case-insensitive)
+    if (filter.subTopic || filter.subtopic) {
+        const subTopicValue = filter.subTopic || filter.subtopic;
+        query.subTopic = { $regex: subTopicValue, $options: 'i' };
+    }
+    
+    // Audience matching: both gender and age must be included in the flow's audience
+    // When both are provided, both must be present in the audience string
+    if (filter.gender || filter.age) {
+        const audienceConditions = [];
+        
+        if (filter.gender) {
+            audienceConditions.push({ audience: { $regex: filter.gender, $options: 'i' } });
+        }
+        
+        if (filter.age) {
+            audienceConditions.push({ audience: { $regex: filter.age, $options: 'i' } });
+        }
+        
+        // Use $and to ensure all audience conditions are met
+        if (audienceConditions.length > 0) {
+            if (audienceConditions.length === 1) {
+                // Single condition, add directly
+                query.audience = audienceConditions[0].audience;
+            } else {
+                // Multiple conditions, use $and
+                query.$and = query.$and || [];
+                query.$and.push(...audienceConditions);
+            }
+        }
+    }
 
-    return await Flow.find(query).sort({ updatedAt: -1 });
+    console.log('🔍 Search query:', JSON.stringify(query, null, 2));
+    const results = await Flow.find(query).sort({ updatedAt: -1 });
+    console.log(`✅ Found ${results.length} flows matching criteria`);
+    return results;
 }
 
 module.exports = {

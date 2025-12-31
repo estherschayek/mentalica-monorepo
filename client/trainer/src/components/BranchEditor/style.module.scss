@@ -20,22 +20,56 @@
     background-color: #f8f9fa;
     border-right: 1px solid #e0e4e7;
     padding: 10px 12px;
+    /* Ensure proper min heights for both sections */
+    min-height: 0; /* Important for flex children to respect max-height */
+    position: relative;
+}
+
+/* Fixed title that stays at the top */
+.fixedTitle {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0;
+    margin-bottom: 10px;
+    padding: 8px 0;
+    border-bottom: 2px solid #3498db;
+    background-color: #f8f9fa;
+    /* Ensure it appears at the visual top (since we use column-reverse) */
+    order: 999;
 }
 
 /* Wrapper for the NewActionCreator component */
 .newActionWrapper {
     /* This part is no longer sticky, it's just a flex item at the bottom. */
     padding: 16px 8px;
-    overflow: visible;
+    overflow-y: auto;
+    /* Limit the height to 45% max to ensure actionList is always visible */
+    max-height: 45%;
+    /* Minimum height to show title and dropdown */
+    min-height: 180px;
     // border-top: 1px solid #e0e0e0; /* Border is now on top */
     background-color: white;
+    /* Allow it to shrink but with a minimum */
+    flex-shrink: 1;
+    flex-basis: auto;
 }
 
 /* Wrapper for the ActionList component */
 .actionListWrapper {
     flex-grow: 1; /* Takes up all remaining space */
+    flex-shrink: 1; /* Allow it to shrink if needed */
     overflow-y: auto; /* This is the element that will scroll */
     padding: 16px 8px;
+    /* Ensure minimum height so it's always visible (at least 50% of container) */
+    min-height: 50%;
+    /* Important for flex children to respect constraints */
+    min-height: 0;
+    /* Ensure it doesn't get squished */
+    flex-basis: 55%;
 }
 
 /* --- Styles for the ActionList component itself --- */
