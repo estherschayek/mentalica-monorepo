@@ -2,13 +2,17 @@ const rateLimit = require("express-rate-limit");
 
 /**
  * Rate limiting middleware configuration
- * Protects API endpoints from DoS attacks
+ * Development-friendly + secure production setup
  */
 
-// General rate limiter for most endpoints
+const isDev = process.env.NODE_ENV !== "production";
+
+// =======================
+// General rate limiter
+// =======================
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
+  max: isDev ? 1000 : 100,  // ⬅️ פתוח בפיתוח, מוגבל בפרודקשן
   message: {
     success: false,
     message: "Too many requests from this IP, please try again later.",
@@ -17,10 +21,12 @@ const generalLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Stricter limiter for user creation/identification
+// =======================
+// Auth / OTP limiter
+// =======================
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // Limit each IP to 10 requests per windowMs
+  max: isDev ? 100 : 10,    // ⬅️ זה הפתרון ל-429 שלך
   message: {
     success: false,
     message: "Too many authentication attempts, please try again later.",
@@ -29,10 +35,12 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Message sending limiter (prevent spam)
+// =======================
+// Message limiter
+// =======================
 const messageLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minute
-  max: 20, // Limit each IP to 20 messages per minute
+  max: isDev ? 200 : 20,
   message: {
     success: false,
     message: "Too many messages sent, please slow down.",
@@ -41,10 +49,12 @@ const messageLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// AI request limiter (expensive operation)
+// =======================
+// AI limiter (expensive)
+// =======================
 const aiLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minute
-  max: 5, // Limit each IP to 5 AI requests per minute
+  max: isDev ? 50 : 5,
   message: {
     success: false,
     message: "Too many AI requests, please wait a moment.",

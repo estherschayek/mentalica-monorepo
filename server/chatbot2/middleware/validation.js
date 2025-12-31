@@ -1,11 +1,6 @@
 const { body, param, validationResult } = require("express-validator");
 
 /**
- * Input validation middleware
- * Validates and sanitizes user input to prevent injection attacks
- */
-
-/**
  * Validation error handler
  */
 const handleValidationErrors = (req, res, next) => {
@@ -20,200 +15,88 @@ const handleValidationErrors = (req, res, next) => {
   next();
 };
 
-/**
- * Send OTP validation
- */
-const validateSendOTP = [
-  body("email")
-    .notEmpty()
-    .isEmail()
-    .normalizeEmail()
-    .withMessage("Valid email is required"),
+// =====================
+// Auth validations
+// =====================
+
+// Identify UUID: uuid OPTIONAL (כי אם אין UUID - זה משתמש חדש)
+const validateIdentifyUUID = [
+  body("uuid")
+    .optional({ nullable: true })
+    .isString()
+    .isLength({ min: 6, max: 64 })
+    .withMessage("uuid must be a string (6-64 chars)"),
   handleValidationErrors,
 ];
 
-/**
- * Verify OTP validation
- */
-const validateVerifyOTP = [
-  body("email")
-    .notEmpty()
-    .isEmail()
-    .normalizeEmail()
-    .withMessage("Valid email is required"),
-  body("code")
-    .notEmpty()
-    .isLength({ min: 6, max: 6 })
-    .isNumeric()
-    .withMessage("Valid 6-digit code is required"),
-  body("fullName")
-    .optional()
-    .trim()
-    .isLength({ min: 2, max: 100 })
-    .withMessage("Full name must be between 2 and 100 characters"),
-  body("gender")
-    .optional()
-    .isIn(["זכר", "נקבה", "אחר"])
-    .withMessage("Invalid gender value"),
+const validateGenerateUUID = [
+  body("ipAddress").optional().isIP().withMessage("Invalid IP address"),
+  handleValidationErrors,
+];
+
+const validateSendUUID = [
+  body("uuid").notEmpty().isString().withMessage("uuid is required"),
+  body("email").notEmpty().isEmail().normalizeEmail().withMessage("Valid email is required"),
+  handleValidationErrors,
+];
+
+const validateCompleteProfile = [
+  body("uuid").notEmpty().isString().withMessage("uuid is required"),
+  body("nickname").optional().trim().isLength({ max: 50 }).withMessage("nickname too long"),
+  body("fullName").optional().trim().isLength({ max: 100 }).withMessage("fullName too long"),
+  body("gender").optional().isIn(["זכר", "נקבה", "אחר"]).withMessage("Invalid gender value"),
   body("birthYear")
     .optional()
     .isInt({ min: 1920, max: new Date().getFullYear() })
     .withMessage("Invalid birth year"),
+  body("language").optional().isString().isLength({ min: 2, max: 20 }).withMessage("Invalid language"),
+  body("languages").optional().isArray().withMessage("languages must be array"),
+  body("email").optional().isEmail().normalizeEmail().withMessage("Invalid email format"),
   handleValidationErrors,
 ];
 
-/**
- * Identify user validation
- */
-const validateIdentifyUser = [
-  body("email")
-    .optional()
-    .isEmail()
-    .normalizeEmail()
-    .withMessage("Invalid email format"),
-  body("fullName")
-    .optional()
-    .trim()
-    .isLength({ min: 2, max: 100 })
-    .withMessage("Full name must be between 2 and 100 characters"),
-  body("gender")
-    .optional()
-    .isIn(["זכר", "נקבה", "אחר"])
-    .withMessage("Invalid gender value"),
-  body("birthYear")
-    .optional()
-    .isInt({ min: 1920, max: new Date().getFullYear() })
-    .withMessage("Invalid birth year"),
-  body("ipAddress")
-    .optional()
-    .isIP()
-    .withMessage("Invalid IP address"),
+const validateGetProfile = [
+  body("uuid").notEmpty().isString().withMessage("uuid is required"),
   handleValidationErrors,
 ];
 
-/**
- * Start conversation validation
- */
+// =====================
+// Chat validations (כמו שהיה אצלך)
+// =====================
+
 const validateStartConversation = [
-  body("userId")
-    .notEmpty()
-    .isMongoId()
-    .withMessage("Invalid user ID"),
-  body("topic")
-    .notEmpty()
-    .trim()
-    .isLength({ min: 2, max: 100 })
-    .withMessage("Topic is required"),
-  body("ipAddress")
-    .optional()
-    .isIP()
-    .withMessage("Invalid IP address"),
+  body("userId").notEmpty().isMongoId().withMessage("Invalid user ID"),
+  body("topic").notEmpty().trim().isLength({ min: 2, max: 100 }).withMessage("Topic is required"),
+  body("ipAddress").optional().isIP().withMessage("Invalid IP address"),
   handleValidationErrors,
 ];
 
-/**
- * Send message validation
- */
 const validateSendMessage = [
-  body("chatId")
-    .notEmpty()
-    .isMongoId()
-    .withMessage("Invalid chat ID"),
-  body("message")
-    .notEmpty()
-    .trim()
-    .isLength({ min: 1, max: 5000 })
-    .withMessage("Message must be between 1 and 5000 characters"),
-  body("actionType")
-    .optional()
-    .trim()
-    .isLength({ max: 50 })
-    .withMessage("Action type too long"),
-  body("wordCount")
-    .optional()
-    .isInt({ min: 0 })
-    .withMessage("Invalid word count"),
+  body("chatId").notEmpty().isMongoId().withMessage("Invalid chat ID"),
+  body("message").notEmpty().trim().isLength({ min: 1, max: 5000 }).withMessage("Message must be between 1 and 5000 characters"),
   handleValidationErrors,
 ];
 
-/**
- * End conversation validation
- */
-const validateEndConversation = [
-  body("chatId")
-    .notEmpty()
-    .isMongoId()
-    .withMessage("Invalid chat ID"),
-  handleValidationErrors,
-];
-
-/**
- * Select topic validation
- */
-const validateSelectTopic = [
-  body("userId")
-    .notEmpty()
-    .isMongoId()
-    .withMessage("Invalid user ID"),
-  body("topic")
-    .notEmpty()
-    .trim()
-    .isLength({ min: 2, max: 100 })
-    .withMessage("Topic is required"),
-  handleValidationErrors,
-];
-
-/**
- * Request therapist validation
- */
-const validateRequestTherapist = [
-  body("chatId")
-    .notEmpty()
-    .isMongoId()
-    .withMessage("Invalid chat ID"),
-  body("userId")
-    .notEmpty()
-    .isMongoId()
-    .withMessage("Invalid user ID"),
-  handleValidationErrors,
-];
-
-/**
- * AI response validation
- */
 const validateAIResponse = [
-  body("message")
-    .notEmpty()
-    .trim()
-    .isLength({ min: 1, max: 5000 })
-    .withMessage("Message must be between 1 and 5000 characters"),
-  body("context")
-    .optional()
-    .trim()
-    .isLength({ max: 10000 })
-    .withMessage("Context too long"),
+  body("message").notEmpty().trim().isLength({ min: 1, max: 5000 }).withMessage("message is required"),
+  body("context").optional().trim().isLength({ max: 10000 }).withMessage("Context too long"),
   handleValidationErrors,
 ];
 
-/**
- * User ID param validation
- */
 const validateUserIdParam = [
-  param("userId")
-    .isMongoId()
-    .withMessage("Invalid user ID"),
+  param("userId").isMongoId().withMessage("Invalid user ID"),
   handleValidationErrors,
 ];
 
 module.exports = {
-  validateSendOTP,
-  validateVerifyOTP,
-  validateIdentifyUser,
+  handleValidationErrors,
+  validateIdentifyUUID,
+  validateGenerateUUID,
+  validateSendUUID,
+  validateCompleteProfile,
+  validateGetProfile,
   validateStartConversation,
   validateSendMessage,
-  validateEndConversation,
-  validateSelectTopic,
-  validateRequestTherapist,
   validateAIResponse,
   validateUserIdParam,
 };
