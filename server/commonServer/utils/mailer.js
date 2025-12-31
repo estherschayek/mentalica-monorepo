@@ -2,18 +2,35 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
-// Configure email transporter for GoDaddy SMTP
-// You may need to hide this transporter when running locally
+// Get SMTP configuration from environment variables or use defaults
+const SMTP_HOST = process.env.SMTP_HOST || 'smtpout.secureserver.net';
+const SMTP_PORT = parseInt(process.env.SMTP_PORT || '465', 10);
+const SMTP_SECURE = process.env.SMTP_SECURE === 'false' ? false : (SMTP_PORT === 465 || process.env.SMTP_SECURE === 'true');
+const EMAIL_USER = process.env.EMAIL_USER;
+const EMAIL_PASS = process.env.EMAIL_PASS;
+
+// Log the configuration being used
+console.log('📧 SMTP Configuration:');
+console.log('   Host:', SMTP_HOST);
+console.log('   Port:', SMTP_PORT);
+console.log('   Secure:', SMTP_SECURE);
+console.log('   User:', EMAIL_USER ? 'Set' : 'Not set');
+
+// Configure email transporter
 const transporter = nodemailer.createTransport({
-  host: 'smtpout.secureserver.net', // GoDaddy SMTP server
-  port: 465, // or 587
-  secure: true, // true for port 465, false for 587
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-  logger: true,
-  debug: true,
+  host: SMTP_HOST,
+  port: SMTP_PORT,
+  secure: SMTP_SECURE, // true for port 465, false for 587
+  auth: EMAIL_USER && EMAIL_PASS ? {
+    user: EMAIL_USER,
+    pass: EMAIL_PASS,
+  } : undefined,
+  logger: process.env.NODE_ENV !== 'production',
+  debug: process.env.NODE_ENV !== 'production',
+  // Add connection timeout and retry settings
+  connectionTimeout: 10000, // 10 seconds
+  greetingTimeout: 10000,
+  socketTimeout: 10000,
 });
 
 // Alternative transporter configuration example:
@@ -58,11 +75,21 @@ const sendMail=(to, subject, { title, fullName, message1,message2, code, buttonT
     </div>
   `;
 
+  if (!EMAIL_USER || !EMAIL_PASS) {
+    const error = new Error('Email credentials not configured. Set EMAIL_USER and EMAIL_PASS environment variables.');
+    console.error('❌', error.message);
+    throw error;
+  }
+
   return transporter.sendMail({
-    from: process.env.EMAIL_USER,
+    from: EMAIL_USER,
     to,
     subject,
     html,
+  }).catch((error) => {
+    console.error('❌ Send Error:', error.message);
+    console.error('   Attempted connection to:', SMTP_HOST + ':' + SMTP_PORT);
+    throw error;
   });
 }
 
