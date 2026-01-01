@@ -85,3 +85,34 @@ export const getProfile = async (uuid) => {
     axios.post(`${API_ROOT}/api/auth/get-profile`, { uuid })
   );
 };
+
+// ======================
+// ORGANIZATIONS & CHATBOT INITIALIZE
+// ======================
+
+// Get all organizations
+export const getOrganizations = async () => {
+  return unwrap(
+    axios.get(`${API_ROOT}/api/organizations`)
+  );
+};
+
+// Get chatbot initialize data by organization ID
+export const getChatBotInitializeByOrganization = async (organizationId) => {
+  return unwrap(
+    axios.get(`${API_ROOT}/api/form-data/chatbot-initialize/organization/${organizationId}`)
+  );
+};
+
+// Get topics
+export const getTopics = async () => {
+  return unwrap(
+    axios.get(`${API_ROOT}/api/form-data/flow-route-form-data`).then(res => {
+      // Extract topics from the response
+      if (res.success && res.data?.topics) {
+        return { success: true, data: res.data.topics };
+      }
+      return res;
+    })
+  );
+};

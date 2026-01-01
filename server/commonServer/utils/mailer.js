@@ -33,19 +33,6 @@ const transporter = nodemailer.createTransport({
   socketTimeout: 10000,
 });
 
-// Alternative transporter configuration example:
-// For Gmail SMTP- You may need to show that transporter when running locally
-// when using Gmail, you might need to enable "Less secure app access" or use an App Password if 2FA is enabled
-// const transporter = nodemailer.createTransport({
-//   host: 'smtp.gmail.com', // <-- change based on your provider
-//   port: 587, // or 587 if using TLS
-//   secure: false, // true for 465, false for 587
-//   auth: {
-//     user: process.env.EMAIL_USER,
-//     pass: process.env.EMAIL_PASS,
-//   },
-// });
-// Send an email
 // בדיקת חיבור – מומלץ לפיתוח
 transporter.verify((err) => {
   if (err) {

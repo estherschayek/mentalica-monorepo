@@ -1,4 +1,4 @@
-// server/controllers/auth.controller.js
+// server/controllers/authController.js
 const User = require("../../commonServer/models/User");
 const sendMail = require("../../commonServer/utils/mailer");
 const { calcProfileStatus, mapUserResponse } = require("../../commonServer/utils/profile.utils");
@@ -95,19 +95,28 @@ exports.identifyUUID = exports.init;
 ====================================================== */
 exports.generateUUID = async (req, res) => {
   try {
+    console.log("🔵 generateUUID called");
     const uuid = await generateUniqueShortUUID(12);
-
-    const user = await User.create({
+    console.log("✅ Generated UUID:", uuid);
+    
+    const userData = {
       uuid,
       role: "patient",
       fullName: "User",
       nickname: "",
       gender: null,
       birthYear: null,
-      preferredLanguage: "",
+      preferredLanguage: "he", // Use default value instead of empty string
       languages: [],
       ipAddress: req.body?.ipAddress || null,
-    });
+      // Don't set email field - let it be undefined (not null) to avoid unique index conflicts
+      // Email will be set later when user provides it
+    };
+    
+    console.log("📝 Creating user with data:", userData);
+    
+    const user = await User.create(userData);
+    console.log("✅ User created successfully:", user._id, user.uuid);
 
     return res.json({
       success: true,
@@ -116,7 +125,45 @@ exports.generateUUID = async (req, res) => {
       nextStep: "completeProfile",
     });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message });
+    console.error("❌ Error in generateUUID:", err);
+    console.error("   Error name:", err.name);
+    console.error("   Error message:", err.message);
+    console.error("   Error stack:", err.stack);
+    
+    // Provide more detailed error information
+    let errorMessage = err.message;
+    if (err.name === 'ValidationError') {
+      errorMessage = `Validation error: ${Object.keys(err.errors).join(', ')}`;
+    } else if (err.name === 'MongoServerError' && err.code === 11000) {
+      // Check if it's a duplicate email (null) or duplicate UUID
+      if (err.keyPattern?.email) {
+        // Duplicate email (null) - try to find existing user and return it
+        console.log("⚠️ Duplicate email (null) detected, trying to find existing user");
+        try {
+          const existingUser = await User.findOne({ uuid, role: "patient" });
+          if (existingUser) {
+            console.log("✅ Found existing user:", existingUser._id);
+            return res.json({
+              success: true,
+              uuid: existingUser.uuid,
+              showToUser: true,
+              nextStep: "completeProfile",
+            });
+          }
+        } catch (findErr) {
+          console.error("❌ Error finding existing user:", findErr);
+        }
+        errorMessage = 'User creation conflict - please try again';
+      } else {
+        errorMessage = 'Duplicate UUID - please try again';
+      }
+    }
+    
+    return res.status(500).json({ 
+      success: false, 
+      error: errorMessage,
+      details: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    });
   }
 };
 
@@ -125,8 +172,12 @@ exports.generateUUID = async (req, res) => {
 ====================================================== */
 exports.sendUUIDByEmail = async (req, res) => {
   try {
+    console.log("🔵 sendUUIDByEmail called");
     const email = String(req.body?.email || "").trim().toLowerCase();
     const uuid = String(req.body?.uuid || "").trim();
+
+    console.log("📧 Email:", email);
+    console.log("🔑 UUID:", uuid);
 
     if (!email || !uuid) {
       return res.status(400).json({ success: false, message: "email and uuid are required" });
@@ -134,13 +185,22 @@ exports.sendUUIDByEmail = async (req, res) => {
 
     let user = await User.findOne({ uuid, role: "patient" });
     if (!user) {
-      user = await User.create({ uuid, role: "patient", fullName: "User" });
+      console.log("📝 Creating new user with UUID:", uuid);
+      // Don't include email field when creating - it will be set later
+      user = await User.create({ 
+        uuid, 
+        role: "patient", 
+        fullName: "User",
+        preferredLanguage: "he"
+      });
     }
 
     user.email = email;
     if (!user.fullName) user.fullName = user.nickname || "User";
     await user.save();
+    console.log("✅ User saved:", user._id);
 
+    console.log("📨 Attempting to send email to:", email);
     const info = await sendMail(email, "הקוד שלך", {
       title: "זה הקוד האישי שלך",
       fullName: user.fullName,
@@ -148,6 +208,7 @@ exports.sendUUIDByEmail = async (req, res) => {
       message2: "שמרי אותו כדי להתחבר גם ממכשיר אחר.",
       code: uuid,
     });
+    console.log("✅ Email sent successfully:", info?.messageId);
 
     return res.json({
       success: true,
@@ -159,7 +220,16 @@ exports.sendUUIDByEmail = async (req, res) => {
       response: info?.response,
     });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message });
+    console.error("❌ Error in sendUUIDByEmail:", err);
+    console.error("   Error name:", err.name);
+    console.error("   Error message:", err.message);
+    console.error("   Error stack:", err.stack);
+    
+    return res.status(500).json({ 
+      success: false, 
+      error: err.message,
+      details: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    });
   }
 };
 
