@@ -6,5 +6,6 @@ const chatController = require("../controllers/chatController");
 router.post("/start", chatController.startConversation);
 router.post("/message", chatController.handleMessage);
 router.post("/ai-response", chatController.getAIResponse);
-
+// router.post("/start", chatController.startConversation);
+// router.post("/message", chatController.handleMessage);
 module.exports = router;

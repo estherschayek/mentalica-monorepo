@@ -3,34 +3,17 @@ const Chat = require("../../commonServer/models/Chat");
 const Router = require("../../commonServer/models/Router");
 const aiService = require("../services/aiService");
 
-// =========================
-// Helpers
-// =========================
+
 function countWords(text) {
   if (!text || typeof text !== "string") return 0;
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
 function ensureArrayChatContent(chat) {
-  if (!Array.isArray(chat.chat_content)) {
-    chat.chat_content = [];
-  }
+  if (!Array.isArray(chat.chat_content)) chat.chat_content = [];
 }
 
-function pushMessage(chat, type, content) {
-  ensureArrayChatContent(chat);
-  chat.chat_content.push({
-    timestamp: new Date(),
-    type,
-    content: String(content),
-  });
-  chat.total_words = (chat.total_words || 0) + countWords(String(content));
-}
 
-/**
- * POST /api/chat/start
- * Body: { userId, topic, ipAddress? }
- */
 exports.startConversation = async (req, res) => {
   try {
     const { userId, topic, ipAddress } = req.body;
@@ -42,21 +25,28 @@ exports.startConversation = async (req, res) => {
       });
     }
 
-    const router = await Router.findOne({ topic, is_active: true }).sort({ priority: -1 });
+    const topicStr = String(topic);
+
+    // router (אופציונלי)
+    const router = await Router.findOne({ topic: topicStr, is_active: true }).sort({ priority: -1 });
 
     const chat = await Chat.create({
       user_id: userId,
-      topic,
+      topic: topicStr,
       router_used: router?.name || null,
       status: "active",
-      chat_content: [], // חשוב: להשאיר מערך
+      chat_content: [],
       start_time: new Date(),
+      end_time: null,
       ip_address: ipAddress || null,
       total_words: 0,
+      therapist_requested: false,
+      matched_therapist_id: null,
     });
 
     return res.json({ success: true, chat });
   } catch (err) {
+    console.error("startConversation ERROR:", err?.message, err?.stack);
     return res.status(500).json({ success: false, error: err.message });
   }
 };
@@ -83,20 +73,18 @@ exports.handleMessage = async (req, res) => {
 
     ensureArrayChatContent(chat);
 
-    // נשמור בפורמט עקבי (כמו שכבר היה לך: type/content)
     chat.chat_content.push({
       timestamp: new Date(),
       type: "user",
       content: String(message),
     });
 
-    // עדכון ספירת מילים
     chat.total_words = (chat.total_words || 0) + countWords(String(message));
-
     await chat.save();
 
     return res.json({ success: true });
   } catch (err) {
+    console.error("handleMessage ERROR:", err?.message, err?.stack);
     return res.status(500).json({ success: false, error: err.message });
   }
 };
@@ -104,7 +92,6 @@ exports.handleMessage = async (req, res) => {
 /**
  * POST /api/chat/ai-response
  * Body: { chatId?, message, context? }
- *
  */
 exports.getAIResponse = async (req, res) => {
   try {
@@ -116,7 +103,7 @@ exports.getAIResponse = async (req, res) => {
 
     const response = await aiService.generateResponse(String(message), context);
 
-    // save in AI chatbot
+    // אם יש chatId – נשמור גם בצ'אט
     if (chatId) {
       const chat = await Chat.findById(chatId);
       if (chat) {
@@ -129,13 +116,13 @@ exports.getAIResponse = async (req, res) => {
         });
 
         chat.total_words = (chat.total_words || 0) + countWords(String(response));
-
         await chat.save();
       }
     }
 
     return res.json({ success: true, response });
   } catch (err) {
+    console.error("getAIResponse ERROR:", err?.message, err?.stack);
     return res.status(500).json({ success: false, error: err.message });
   }
 };
