@@ -34,6 +34,7 @@ const userSchema = new mongoose.Schema({
 
   // שדות אופציונליים נוספים (כמו אצלך)
   organisation: { type: String, default: null },
+  organizationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", default: null },
   education: { type: String, default: null },
   yearsOfExperience: { type: Number, default: null },
   consultingMethod: { type: String, default: null },

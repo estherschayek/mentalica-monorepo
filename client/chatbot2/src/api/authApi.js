@@ -109,8 +109,9 @@ export const getTopics = async () => {
   return unwrap(
     axios.get(`${API_ROOT}/api/form-data/flow-route-form-data`).then(res => {
       // Extract topics from the response
-      if (res.success && res.data?.topics) {
-        return { success: true, data: res.data.topics };
+      if (res.success && res.data) {
+        console.log("🔵 Topics response:", res.data);
+        return { success: true, data: res.data };
       }
       return res;
     })

@@ -80,6 +80,9 @@ app.use("/api/organizations", organizationRoutes);
 const chatBotInitializeRoutes = require("../commonServer/routes/chatBotInitializeRoutes");
 app.use("/api/form-data/chatbot-initialize", chatBotInitializeRoutes);
 
+const flowRoutes = require("./routes/flowRoutes");
+app.use("/api/flow", flowRoutes);
+
 // Error handler - but don't catch CORS errors
 app.use((err, req, res, next) => {
   // If it's a CORS error, let the CORS middleware handle it
@@ -102,12 +105,29 @@ app.use((err, req, res, next) => {
 // Start
 connectToDB()
   .then(() => {
-    app.listen(PORT, "0.0.0.0", () => {
+    const server = app.listen(PORT, "0.0.0.0", () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`🌐 Access: http://localhost:${PORT}`);
       console.log(`📊 Environment: ${process.env.NODE_ENV || "development"}`);
       console.log(`🔒 CORS enabled for: ${corsOrigins.join(", ")}`);
     });
+
+    // Initialize WebSocket server
+    const WebSocketServer = require("./websocket/server");
+    const wsServer = new WebSocketServer(server);
+    
+    // Make WebSocket server available globally (for use in controllers)
+    app.locals.wsServer = wsServer;
+    
+    // Log WebSocket stats periodically (development only)
+    if (process.env.NODE_ENV !== 'production') {
+      setInterval(() => {
+        const stats = wsServer.getStats();
+        if (stats.totalClients > 0) {
+          console.log(`📊 WebSocket Stats:`, stats);
+        }
+      }, 60000); // Every minute
+    }
   })
   .catch((err) => {
     console.error("❌ Failed to connect to MongoDB:", err);

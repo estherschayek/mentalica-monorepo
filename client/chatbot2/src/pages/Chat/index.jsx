@@ -1,95 +1,48 @@
-
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import Button from "@commonClient/components/Button/Button";
+import { useEffect } from "react";
 import styles from "./style.module.scss";
 
-import ChatTopics from "../../components/ChatTopics/index";
-import ChatFlow from "../../components/ChatFlow/index";
-import ChatbotInitial from "../../components/ChatbotInitial";
+import ChatbotInitial from "../ChatbotInitial/ChatbotInitial";
 import useChatStore from "../../stores/chatStore";
 import ChatErrorBoundary from "../../errorBoundary/chatErrorBoundary";
 
-const CHAT_STATES = {
-  INITIAL: "initial",
-  TOPIC_SELECTION: "topic_selection",
-  CHAT_FLOW: "chat_flow",
-};
-
+/**
+ * Chat Page Component
+ * 
+ * Main entry point for the chatbot interface. Handles:
+ * - User onboarding flow (via ChatbotInitial)
+ * - URL parameter handling for direct chat access
+ * - Error boundary wrapping for error handling
+ */
 const Chat = () => {
-  const { t } = useTranslation();
-  const { setChatState, getField, setUserData } = useChatStore();
+  const { setUserData } = useChatStore();
 
-  const [currentState, setCurrentState] = useState(CHAT_STATES.INITIAL);
-
+  // Handle URL parameters for direct chat access (e.g., from email links)
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const chatId = urlParams.get("chatId");
     const userId = urlParams.get("userId");
 
-    // ✅ רק אם יש chatId ב-URL -> נכנסים ישר לצ'אט
     if (chatId && userId) {
       setUserData({ chatId, userId });
-      setCurrentState(CHAT_STATES.CHAT_FLOW);
-      setChatState(CHAT_STATES.CHAT_FLOW);
     }
-  }, [setChatState, setUserData]);
+  }, [setUserData]);
 
-  const selectedTopic = getField("selectedTopic");
-
-  const handleBackNavigation = () => {
-    switch (currentState) {
-      case CHAT_STATES.TOPIC_SELECTION:
-        setCurrentState(CHAT_STATES.INITIAL);
-        setChatState(CHAT_STATES.INITIAL);
-        break;
-      case CHAT_STATES.CHAT_FLOW:
-        setCurrentState(CHAT_STATES.TOPIC_SELECTION);
-        setChatState(CHAT_STATES.TOPIC_SELECTION);
-        break;
-      default:
-        break;
+  /**
+   * Handles completion of the initial onboarding flow
+   * @param {Object} data - Completion data containing userId and other user info
+   */
+  const handleOnboardingComplete = (data) => {
+    if (data?.userId) {
+      setUserData({ userId: data.userId });
     }
   };
 
   return (
     <div className={styles.chatPage}>
       <div className={styles.contentArea}>
-        {currentState === CHAT_STATES.INITIAL && (
-          <ChatErrorBoundary>
-            <ChatbotInitial
-              onComplete={({ userId }) => {
-                setUserData({ userId });
-                setCurrentState(CHAT_STATES.TOPIC_SELECTION);
-                setChatState(CHAT_STATES.TOPIC_SELECTION);
-              }}
-            />
-          </ChatErrorBoundary>
-        )}
-
-        {currentState === CHAT_STATES.TOPIC_SELECTION && (
-          <ChatErrorBoundary>
-            <>
-              <ChatTopics />
-              <Button
-                onClick={() => {
-                  setCurrentState(CHAT_STATES.CHAT_FLOW);
-                  setChatState(CHAT_STATES.CHAT_FLOW);
-                }}
-                disabled={!selectedTopic}
-              >
-                {t("continueToVerify")}
-              </Button>
-              <div className={styles.privacyNotice}>{t("emailNotice")}</div>
-            </>
-          </ChatErrorBoundary>
-        )}
-
-        {currentState === CHAT_STATES.CHAT_FLOW && (
-          <ChatErrorBoundary>
-            <ChatFlow onBack={handleBackNavigation} />
-          </ChatErrorBoundary>
-        )}
+        <ChatErrorBoundary>
+          <ChatbotInitial onComplete={handleOnboardingComplete} />
+        </ChatErrorBoundary>
       </div>
     </div>
   );

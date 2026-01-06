@@ -36,6 +36,11 @@ const ChatBotInitializeSchema = new mongoose.Schema({
      required: true,
      trim: true
    },
+   isKnownClient: {
+     type:String,
+     required:true,
+     trim: true
+   },
 }, { timestamps: true }); 
 
 module.exports = mongoose.model("ChatBotInitialize", ChatBotInitializeSchema);

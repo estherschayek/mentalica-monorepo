@@ -1,7 +1,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
-import useChatStore from "../stores/chatStore";
+import useChatStore from "../../stores/chatStore";
+import { useWebSocketEarly } from "../../hooks/useWebSocketEarly";
 import {
   initAuth,
   generateUUID,
@@ -12,7 +13,16 @@ import {
   getOrganizations,
   getChatBotInitializeByOrganization,
   getTopics,
-} from "../api/authApi";
+} from "../../api/authApi";
+
+import UuidDelivery from "../../components/Uuid/UuidDelivery";
+import EnterUuid from "../../components/Uuid/EnterUuid";
+import SelectTopics from "../../components/SelectTopics/SelectTopics";
+import ProfileForm from "../../components/ProfileForm/ProfileForm";
+import Introduction from "../../components/Introduction/Introduction";
+import UserDeclaration from "../../components/UserDeclaration/UserDeclaration";
+import SelectOrganization from "../../components/SelectOrganization/SelectOrganization";
+import IntroKnownClient from "../../components/IntroKnownClient/IntroKnownClient";
 
 const LS_KEY = "mentalica_uuid";
 const getLocalUUID = () => localStorage.getItem(LS_KEY) || "";
@@ -27,6 +37,7 @@ const STEPS = {
   SELECT_ORGANIZATION: "select_organization",
   USER_DECLARATION: "user_declaration",
   INTRODUCTION: "introduction",
+  INTRODUCTION_KNOWN_CLIENT: "introduction_known_client",
   COMPLETE_PROFILE: "complete_profile",
   SELECT_TOPICS: "select_topics",
   READY: "ready",
@@ -54,9 +65,32 @@ export default function ChatbotInitial({ onComplete }) {
   const [chatBotInitialize, setChatBotInitialize] = useState(null);
   const [userDeclarationAccepted, setUserDeclarationAccepted] = useState(false);
   const [topics, setTopics] = useState([]);
-  const [selectedTopic, setSelectedTopic] = useState(null);
+  const [selectedMainTopic, setSelectedMainTopic] = useState(null);
+  const [selectedSubTopic, setSelectedSubTopic] = useState(null);
 
   const uuid = (userData.uuid || getLocalUUID()).trim();
+
+  // Connect WebSocket early (as soon as we have UUID)
+  const {
+    isConnected: wsConnected,
+    isConnecting: wsConnecting,
+    guidance,
+    sendOnboardingEvent,
+    clearGuidance,
+  } = useWebSocketEarly(uuid, userData.userId, !!uuid);
+
+  // Send onboarding events to WebSocket
+  useEffect(() => {
+    if (!wsConnected || !uuid) return;
+
+    // Send step change events
+    const eventType = `step_${step}`;
+    sendOnboardingEvent(eventType, {
+      step,
+      userId: userData.userId,
+      timestamp: new Date().toISOString(),
+    });
+  }, [step, wsConnected, uuid, userData.userId, sendOnboardingEvent]);
 
   // 0) identify on load
   useEffect(() => {
@@ -93,115 +127,62 @@ export default function ChatbotInitial({ onComplete }) {
             languages: data.user.languages?.length
               ? data.user.languages
               : [preferredLanguage],
+            organizationId: data.user.organizationId || userData.organizationId || null,
+            organization: data.user.organization || userData.organization || null,
           });
 
-          // Always check if user has completed all new steps in order:
-          // 1. Organization selection
-          // 2. User declaration (stored in chatBotInitialize)
-          // 3. Introduction (shown)
-          // 4. Profile completion
-          // 5. Topic selection
+          // Send user authenticated event via WebSocket
+          if (wsConnected) {
+            sendOnboardingEvent('user_authenticated', {
+              userId,
+              uuid: u,
+              isExistingUser: true,
+            });
+          }
+
+          // For existing users (who already have UUID), skip onboarding and go directly to topic selection
+          const hasSelectedTopic = data.user.selectedTopic || userData.selectedTopic || 
+                                  data.user.selectedMainTopic || userData.selectedMainTopic ||
+                                  data.user.selectedSubTopic || userData.selectedSubTopic;
           
-          const hasOrganization = data.user.organizationId || userData.organizationId;
-          const profileComplete = data.profileComplete === true || 
-                                  (data.user.nickname && data.user.gender && data.user.birthYear);
-          const hasSelectedTopic = data.user.selectedTopic || userData.selectedTopic;
-          
-          // If all steps are complete, go to ready
-          if (hasOrganization && profileComplete && hasSelectedTopic) {
+          // If user already has a topic selected, go to ready
+          if (hasSelectedTopic) {
+            console.log("✅ Existing user with topic selected, going to READY");
             setStep(STEPS.READY);
             onComplete?.({ userId, exists: true });
             return;
           }
 
-          // Otherwise, start from the first incomplete step
-          // Step 1: Organization selection
-          if (!hasOrganization) {
-            console.log("🔵 User needs to select organization, fetching organizations...");
-            try {
-              const orgsData = await getOrganizations();
-              console.log("🔵 Organizations response in useEffect:", orgsData);
+          // Otherwise, show introduction to known client for existing users
+          console.log("🔵 Existing user, showing introduction...");
+          try {
+            // Check if user has organizationId to fetch chatBotInitialize data
+            const organizationId = data.user.organizationId || userData.organizationId;
+            
+            if (organizationId) {
+              console.log("🔵 Fetching chatBotInitialize for organization:", organizationId);
+              const initDataResponse = await getChatBotInitializeByOrganization(organizationId);
               
-              let orgsList = null;
-              if (orgsData?.success && orgsData?.data) {
-                orgsList = orgsData.data;
-              } else if (orgsData?.data && Array.isArray(orgsData.data)) {
-                orgsList = orgsData.data;
-              } else if (Array.isArray(orgsData)) {
-                orgsList = orgsData;
-              }
-              
-              if (orgsList && Array.isArray(orgsList) && orgsList.length > 0) {
-                console.log("✅ Found organizations, going to SELECT_ORGANIZATION");
-                setOrganizations(orgsList);
-                setStep(STEPS.SELECT_ORGANIZATION);
-              } else {
-                console.log("⚠️ No organizations, going to COMPLETE_PROFILE");
-          setStep(STEPS.COMPLETE_PROFILE);
-              }
-            } catch (orgError) {
-              console.error("❌ Error fetching organizations in useEffect:", orgError);
-              setStep(STEPS.COMPLETE_PROFILE);
-            }
-          return;
-          }
-          
-          // Step 2-4: If has organization but needs to go through declaration/intro/profile
-          // We'll need to fetch the chatbot initialize data to show declaration/intro
-          if (hasOrganization && !profileComplete) {
-            // Fetch chatbot initialize to get declaration/intro data
-            try {
-              const orgId = data.user.organizationId || userData.organizationId;
-              const initDataResponse = await getChatBotInitializeByOrganization(orgId);
               if (initDataResponse?.success && initDataResponse?.data && initDataResponse.data.length > 0) {
                 const initData = initDataResponse.data[0];
                 setChatBotInitialize(initData);
-                // Start from user declaration
-                setStep(STEPS.USER_DECLARATION);
+                console.log("✅ ChatBot Initialize data loaded");
               } else {
-                // If no init data, go to profile
-                setStep(STEPS.COMPLETE_PROFILE);
+                console.log("⚠️ No ChatBot Initialize data found for organization");
               }
-            } catch (initError) {
-              console.error("❌ Error fetching chatbot initialize:", initError);
-              setStep(STEPS.COMPLETE_PROFILE);
+            } else {
+              console.log("⚠️ No organizationId found for existing user");
             }
-            return;
+            
+            // Set step to show introduction to known client
+            // Topics will be fetched when user clicks continue
+            setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
+          } catch (initError) {
+            console.error("❌ Error fetching chatBotInitialize:", initError);
+            // Still show the introduction step even if fetch fails
+            setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
           }
-          
-          // Step 5: If profile complete but no topic selected
-          if (profileComplete && !hasSelectedTopic) {
-            try {
-              console.log("🔵 Profile complete but no topic, fetching topics...");
-              const topicsData = await getTopics();
-              console.log("🔵 Topics response in useEffect:", topicsData);
-              
-              // Handle different response structures
-              let topicsList = null;
-              if (topicsData?.success && topicsData?.data) {
-                topicsList = topicsData.data;
-              } else if (topicsData?.data && Array.isArray(topicsData.data)) {
-                topicsList = topicsData.data;
-              } else if (Array.isArray(topicsData)) {
-                topicsList = topicsData;
-              }
-              
-              if (topicsList && Array.isArray(topicsList) && topicsList.length > 0) {
-                console.log("✅ Found topics, going to SELECT_TOPICS");
-                setTopics(topicsList);
-                setStep(STEPS.SELECT_TOPICS);
-              } else {
-                console.log("⚠️ No topics found, going to READY");
-                setStep(STEPS.READY);
-                onComplete?.({ userId, exists: true });
-              }
-            } catch (topicsError) {
-              console.error("❌ Error fetching topics:", topicsError);
-              setStep(STEPS.READY);
-              onComplete?.({ userId, exists: true });
-            }
-            return;
-          }
+          return;
           
           // Fallback: go to profile completion
           setStep(STEPS.COMPLETE_PROFILE);
@@ -392,9 +373,21 @@ export default function ChatbotInitial({ onComplete }) {
     try {
       const data = await getTopics();
       console.log("🔵 Topics response:", data);
+      
+      // Handle different response structures - topics might be in data.topics or data.data.topics
+      let topicsList = null;
       if (data?.success && data?.data) {
-        setTopics(data.data);
-        return data.data; // Return the topics data
+        topicsList = data.data.topics || data.data;
+      } else if (data?.data && Array.isArray(data.data)) {
+        topicsList = data.data;
+      } else if (Array.isArray(data)) {
+        topicsList = data;
+      }
+      
+      if (topicsList && Array.isArray(topicsList) && topicsList.length > 0) {
+        console.log("✅ Setting topics:", topicsList);
+        setTopics(topicsList);
+        return topicsList; // Return the topics data
       } else {
         throw new Error(data?.message || "Failed to fetch topics");
       }
@@ -459,6 +452,46 @@ export default function ChatbotInitial({ onComplete }) {
     setStep(STEPS.COMPLETE_PROFILE);
   };
 
+  const handleIntroductionKnownClientContinue = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      console.log("🔵 Fetching topics after introduction...");
+      const topicsData = await getTopics();
+      console.log("🔵 Topics response:", topicsData);
+      
+      // Handle different response structures - topics might be in data.topics or data.data.topics
+      let topicsList = null;
+      if (topicsData?.success && topicsData?.data) {
+        // Check if topics are in data.topics or data.data.topics
+        topicsList = topicsData.data.topics || topicsData.data;
+      } else if (topicsData?.data && Array.isArray(topicsData.data)) {
+        topicsList = topicsData.data;
+      } else if (Array.isArray(topicsData)) {
+        topicsList = topicsData;
+      }
+      
+      if (topicsList && Array.isArray(topicsList) && topicsList.length > 0) {
+        console.log("✅ Found topics, going to SELECT_TOPICS");
+        setTopics(topicsList);
+        setStep(STEPS.SELECT_TOPICS);
+      } else {
+        console.log("⚠️ No topics found, going to READY");
+        setStep(STEPS.READY);
+        const userId = useChatStore.getState().userData.userId;
+        onComplete?.({ userId, exists: true });
+      }
+    } catch (topicsError) {
+      console.error("❌ Error fetching topics:", topicsError);
+      setError("שגיאה בטעינת נושאים");
+      setStep(STEPS.READY);
+      const userId = useChatStore.getState().userData.userId;
+      onComplete?.({ userId, exists: true });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleLoginWithUUID = async (inputUuid) => {
     setIsLoading(true);
     setError("");
@@ -490,21 +523,51 @@ export default function ChatbotInitial({ onComplete }) {
         birthYear: data.user.birthYear || "",
         language: preferredLanguage,
         languages: data.user.languages?.length ? data.user.languages : [preferredLanguage],
+        organizationId: data.user.organizationId || userData.organizationId || null,
+        organization: data.user.organization || userData.organization || null,
       });
 
       if (data.nextStep === "topic" || data.profileComplete === true) {
-        // If profile is complete, check if they need to select organization/topics
-        await fetchOrganizations();
-        if (organizations.length > 0 && !userData.organizationId) {
-          setStep(STEPS.SELECT_ORGANIZATION);
-        } else {
-          await fetchTopics();
-          if (topics.length > 0 && !userData.selectedTopic) {
-            setStep(STEPS.SELECT_TOPICS);
+        // If profile is complete, check if they have a topic selected
+        const hasSelectedTopic = data.user.selectedTopic || data.user.selectedMainTopic || data.user.selectedSubTopic ||
+                                userData.selectedTopic || userData.selectedMainTopic || userData.selectedSubTopic;
+        
+        // If user already has a topic selected, go to ready
+        if (hasSelectedTopic) {
+          console.log("✅ User with topic selected, going to READY");
+          setStep(STEPS.READY);
+          onComplete?.({ userId: data.user.id, exists: true });
+          return;
+        }
+
+        // Otherwise, show introduction to known client
+        console.log("🔵 Existing user via UUID entry, showing introduction...");
+        try {
+          // Check if user has organizationId to fetch chatBotInitialize data
+          const organizationId = data.user.organizationId || userData.organizationId;
+          
+          if (organizationId) {
+            console.log("🔵 Fetching chatBotInitialize for organization:", organizationId);
+            const initDataResponse = await getChatBotInitializeByOrganization(organizationId);
+            
+            if (initDataResponse?.success && initDataResponse?.data && initDataResponse.data.length > 0) {
+              const initData = initDataResponse.data[0];
+              setChatBotInitialize(initData);
+              console.log("✅ ChatBot Initialize data loaded");
+            } else {
+              console.log("⚠️ No ChatBot Initialize data found for organization");
+            }
           } else {
-        setStep(STEPS.READY);
-        onComplete?.({ userId: data.user.id, exists: true });
+            console.log("⚠️ No organizationId found for user");
           }
+          
+          // Set step to show introduction to known client
+          // Topics will be fetched when user clicks continue
+          setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
+        } catch (initError) {
+          console.error("❌ Error fetching chatBotInitialize:", initError);
+          // Still show the introduction step even if fetch fails
+          setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
         }
         return;
       }
@@ -664,9 +727,12 @@ export default function ChatbotInitial({ onComplete }) {
         language: state.language || "he",
         languages: [state.language || "he"],
         email: state.email || undefined,
+        organizationId: state.organizationId || undefined,
       };
 
+      console.log("🔵 Saving profile with organizationId:", payload.organizationId);
       const data = await completeProfile(payload);
+      console.log("✅ Profile saved, user organizationId:", data.user?.organizationId);
 
       if (!data?.success || !data?.user) {
         setError(data?.message || "שמירת פרופיל נכשלה");
@@ -689,7 +755,29 @@ export default function ChatbotInitial({ onComplete }) {
         birthYear: data.user.birthYear,
         language: preferredLanguage,
         languages: data.user.languages?.length ? data.user.languages : [preferredLanguage],
+        organizationId: data.user.organizationId || state.organizationId || null,
+        organization: state.organization || null, // Keep the organization object if we have it
       });
+
+      // Send profile completed event via WebSocket
+      if (wsConnected) {
+        sendOnboardingEvent('profile_completed', {
+          userId,
+          nickname,
+          gender,
+          birthYear,
+        });
+      }
+
+      // Send profile completed event via WebSocket
+      if (wsConnected) {
+        sendOnboardingEvent('profile_completed', {
+          userId,
+          nickname,
+          gender,
+          birthYear,
+        });
+      }
 
       // After profile completion, fetch topics and go to topic selection
       const topicsList = await fetchTopics();
@@ -717,7 +805,7 @@ export default function ChatbotInitial({ onComplete }) {
   console.log("🔵 Current step:", step, "organizations:", organizations.length, "chatBotInitialize:", !!chatBotInitialize);
 
   return (
-    <div style={{ direction: "rtl", maxWidth: 520, margin: "0 auto", padding: 16 }}>
+    <div style={{ direction: "rtl", maxWidth: 520, margin: "0 auto", padding: 16, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       {(userData.uuid || getLocalUUID()) && step !== STEPS.SELECT_LANGUAGE && (
         <div style={{ display: "flex", justifyContent: "flex-start", marginBottom: 10 }}>
           <button onClick={openEditProfilePopup} disabled={isLoading}>
@@ -729,6 +817,43 @@ export default function ChatbotInitial({ onComplete }) {
       {error && (
         <div style={{ background: "#ffecec", border: "1px solid #ffb3b3", padding: 10, borderRadius: 8 }}>
           {error}
+        </div>
+      )}
+
+      {/* WebSocket Connection Status (optional, for debugging) */}
+      {process.env.NODE_ENV === 'development' && (
+        <div style={{ 
+          position: "fixed", 
+          top: 10, 
+          right: 10, 
+          padding: "4px 8px", 
+          background: wsConnected ? "#4CAF50" : wsConnecting ? "#FF9800" : "#F44336",
+          color: "white",
+          borderRadius: 4,
+          fontSize: 12,
+          zIndex: 1000
+        }}>
+          WS: {wsConnected ? "Connected" : wsConnecting ? "Connecting..." : "Disconnected"}
+        </div>
+      )}
+
+      {/* Real-time Guidance from WebSocket */}
+      {guidance && (
+        <div style={{ 
+          background: "#e3f2fd", 
+          border: "1px solid #2196F3", 
+          padding: 12, 
+          borderRadius: 8,
+          marginBottom: 16
+        }}>
+          <div style={{ fontWeight: "bold", marginBottom: 4 }}>💡 Guidance:</div>
+          <div>{guidance.message || guidance.text}</div>
+          <button 
+            onClick={clearGuidance}
+            style={{ marginTop: 8, padding: "4px 8px", fontSize: 12 }}
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -759,7 +884,7 @@ export default function ChatbotInitial({ onComplete }) {
         </>
       )}
 
-      {step === STEPS.ENTER_UUID && <EnterUUID isLoading={isLoading} onSubmit={handleLoginWithUUID} />}
+      {step === STEPS.ENTER_UUID && <EnterUuid isLoading={isLoading} onSubmit={handleLoginWithUUID} />}
 
       {step === STEPS.UUID_DELIVERY && (
         <UuidDelivery
@@ -795,9 +920,17 @@ export default function ChatbotInitial({ onComplete }) {
           onContinue={handleIntroductionContinue}
         />
       )}
+      {step === STEPS.INTRODUCTION_KNOWN_CLIENT && (
+        <IntroKnownClient
+          isLoading={isLoading}
+          introKnownClient={chatBotInitialize?.isKnownClient || ""}
+          onContinue={handleIntroductionKnownClientContinue}
+          userName={ userData.nickname || ""}
+        />
+      )}
 
       {step === STEPS.COMPLETE_PROFILE && (
-        <CompleteProfileForm
+        <ProfileForm
           isLoading={isLoading}
           initial={{
             nickname: userData.nickname || "",
@@ -816,10 +949,33 @@ export default function ChatbotInitial({ onComplete }) {
         <SelectTopics
           isLoading={isLoading}
           topics={topics}
-          selectedTopic={selectedTopic}
-          onSelect={setSelectedTopic}
+          selectedMainTopic={selectedMainTopic}
+          selectedSubTopic={selectedSubTopic}
+          onSelectMainTopic={setSelectedMainTopic}
+          onSelectSubTopic={setSelectedSubTopic}
+          onBack={() => {
+            setSelectedMainTopic(null);
+            setSelectedSubTopic(null);
+          }}
           onContinue={() => {
-            setUserData({ selectedTopic });
+            console.log("🔵 Topic selection complete, mainTopic:", selectedMainTopic, "subTopic:", selectedSubTopic);
+            // Save both main topic and subtopic (if selected)
+            const topicData = {
+              selectedMainTopic,
+              selectedSubTopic: selectedSubTopic || null,
+              selectedTopic: selectedSubTopic || selectedMainTopic // Keep for backward compatibility
+            };
+            setUserData(topicData);
+            
+            // Send topic selected event via WebSocket
+            if (wsConnected) {
+              sendOnboardingEvent('topic_selected', {
+                userId: useChatStore.getState().userData.userId,
+                mainTopic: selectedMainTopic,
+                subTopic: selectedSubTopic,
+              });
+            }
+            
             setStep(STEPS.READY);
             const userId = useChatStore.getState().userData.userId;
             onComplete?.({ userId, exists: true });
@@ -836,378 +992,5 @@ export default function ChatbotInitial({ onComplete }) {
         </>
       )}
     </div>
-  );
-}
-
-function EnterUUID({ isLoading, onSubmit }) {
-  const [val, setVal] = useState("");
-
-  return (
-    <>
-      <h2>הזן/י את ה-UUID שלך</h2>
-      <input
-        value={val}
-        onChange={(e) => setVal(e.target.value)}
-        placeholder="לדוגמה: TESTUUID123456"
-        style={{ width: "100%", padding: 10, marginTop: 10 }}
-        disabled={isLoading}
-      />
-      <button
-        style={{ marginTop: 10 }}
-        onClick={() => onSubmit(val.trim())}
-        disabled={isLoading || !val.trim()}
-      >
-        {isLoading ? "בודק…" : "המשך"}
-      </button>
-    </>
-  );
-}
-
-function UuidDelivery({ isLoading, uuid, onSendEmail, onShowOnScreen }) {
-  const [wantEmail, setWantEmail] = useState(null);
-  const [email, setEmail] = useState("");
-
-  return (
-    <>
-      <h2>רוצה שנשלח לך את ה-UUID למייל?</h2>
-
-      {wantEmail === null && (
-        <div style={{ display: "grid", gap: 10 }}>
-          <button onClick={() => setWantEmail(true)} disabled={isLoading}>
-            כן, שלחו למייל
-          </button>
-          <button onClick={() => setWantEmail(false)} disabled={isLoading}>
-            לא, תציגו לי עכשיו
-          </button>
-        </div>
-      )}
-
-      {wantEmail === false && (
-        <div style={{ marginTop: 12 }}>
-          <div style={{ direction: "ltr", fontWeight: "bold", fontSize: 18, padding: 10, background: "#f5f5f5", borderRadius: 8 }}>
-            {uuid}
-          </div>
-          <button style={{ marginTop: 10 }} onClick={onShowOnScreen} disabled={isLoading}>
-            המשך
-          </button>
-        </div>
-      )}
-
-      {wantEmail === true && (
-        <div style={{ marginTop: 12 }}>
-          <label>כתובת מייל</label>
-          <input
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@email.com"
-            style={{ width: "100%", padding: 10, marginTop: 8 }}
-            disabled={isLoading}
-          />
-          <button
-            style={{ marginTop: 10 }}
-            onClick={() => onSendEmail(email.trim())}
-            disabled={isLoading || !email.trim()}
-          >
-            {isLoading ? "שולח…" : "שלח למייל"}
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
-
-function SelectOrganization({ isLoading, organizations, onSelect }) {
-  console.log("🔵 SelectOrganization rendered, organizations:", organizations);
-  
-  return (
-    <>
-      <h2>בחר/י ארגון</h2>
-      {organizations.length === 0 ? (
-        <div style={{ padding: 20, textAlign: "center", color: "#666" }}>
-          אין ארגונים זמינים
-          <div style={{ marginTop: 10, fontSize: 12, color: "#999" }}>
-            טוען ארגונים...
-          </div>
-        </div>
-      ) : (
-        <div style={{ display: "grid", gap: 10 }}>
-          {organizations.map((org) => {
-            const orgId = org._id || org.id;
-            const orgName = org.nameHeb || org.nameEng || "ארגון ללא שם";
-            console.log("🔵 Rendering org:", orgId, orgName);
-            return (
-              <button
-                key={orgId}
-                onClick={() => {
-                  console.log("🔵 Organization clicked:", orgId, orgName);
-                  onSelect(orgId);
-                }}
-                disabled={isLoading}
-                style={{ 
-                  padding: 15, 
-                  textAlign: "right",
-                  fontSize: 16,
-                  cursor: isLoading ? "not-allowed" : "pointer",
-                }}
-              >
-                {orgName}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-}
-
-function UserDeclaration({ isLoading, userDeclaration, accepted, onAcceptChange, onContinue }) {
-  console.log("🔵 UserDeclaration rendered, accepted:", accepted, "userDeclaration:", userDeclaration);
-  
-  if (!userDeclaration) {
-    return (
-      <div style={{ padding: 20, textAlign: "center", color: "#666" }}>
-        אין הצהרת משתמש זמינה
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <h2>הצהרת משתמש</h2>
-      <div
-        style={{
-          background: "#f5f5f5",
-          padding: 15,
-          borderRadius: 8,
-          marginBottom: 15,
-          whiteSpace: "pre-wrap",
-          textAlign: "right",
-          minHeight: 100,
-        }}
-      >
-        {userDeclaration || "אין הצהרת משתמש זמינה"}
-      </div>
-      <label style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 15 }}>
-        <input
-          type="checkbox"
-          checked={accepted}
-          onChange={(e) => {
-            console.log("🔵 Checkbox changed to:", e.target.checked);
-            onAcceptChange(e.target.checked);
-          }}
-          disabled={isLoading}
-        />
-        <span>הבנתי ואני מסכים/ה</span>
-      </label>
-      <button
-        onClick={() => {
-          console.log("🔵 Continue button clicked, accepted:", accepted);
-          onContinue();
-        }}
-        disabled={isLoading || !accepted}
-        style={{ marginTop: 10 }}
-      >
-        {isLoading ? "טוען…" : "המשך"}
-      </button>
-    </>
-  );
-}
-
-function Introduction({ isLoading, introduction, onContinue }) {
-  return (
-    <>
-      <h2>הקדמה</h2>
-      <div
-        style={{
-          background: "#f5f5f5",
-          padding: 15,
-          borderRadius: 8,
-          marginBottom: 15,
-          whiteSpace: "pre-wrap",
-          textAlign: "right",
-        }}
-      >
-        {introduction}
-      </div>
-      <button onClick={onContinue} disabled={isLoading} style={{ marginTop: 10 }}>
-        {isLoading ? "טוען…" : "המשך"}
-      </button>
-    </>
-  );
-}
-
-function CompleteProfileForm({
-  isLoading,
-  initial,
-  languageLabel,
-  anonymousExplanation,
-  birthExplanation,
-  genderExplanation,
-  onSubmit,
-}) {
-  const [nickname, setNickname] = useState(initial.nickname);
-  const [gender, setGender] = useState(initial.gender);
-  const [birthYear, setBirthYear] = useState(initial.birthYear);
-
-  return (
-    <>
-      <h2>כמה פרטים קצרים ונמשיך</h2>
-
-      {anonymousExplanation && (
-        <div
-          style={{
-            background: "#e3f2fd",
-            padding: 12,
-            borderRadius: 6,
-            marginBottom: 15,
-            fontSize: 14,
-            textAlign: "right",
-          }}
-        >
-          {anonymousExplanation}
-        </div>
-      )}
-      <label>כינוי</label>
-      <input
-        value={nickname}
-        onChange={(e) => setNickname(e.target.value)}
-        style={{ width: "100%", padding: 10, marginTop: 6 }}
-        disabled={isLoading}
-      />
-
-      {birthExplanation && (
-        <div
-          style={{
-            background: "#e3f2fd",
-            padding: 12,
-            borderRadius: 6,
-            marginTop: 15,
-            marginBottom: 10,
-            fontSize: 14,
-            textAlign: "right",
-          }}
-        >
-          {birthExplanation}
-        </div>
-      )}
-      <label style={{ marginTop: 10, display: "block" }}>שנת לידה</label>
-      <input
-        type="number"
-        value={birthYear}
-        onChange={(e) => setBirthYear(e.target.value)}
-        style={{ width: "100%", padding: 10, marginTop: 6 }}
-        disabled={isLoading}
-      />
-
-      {genderExplanation && (
-        <div
-          style={{
-            background: "#e3f2fd",
-            padding: 12,
-            borderRadius: 6,
-            marginTop: 15,
-            marginBottom: 10,
-            fontSize: 14,
-            textAlign: "right",
-          }}
-        >
-          {genderExplanation}
-        </div>
-      )}
-      <label style={{ marginTop: 10, display: "block" }}>מגדר</label>
-      <select
-        value={gender}
-        onChange={(e) => setGender(e.target.value)}
-        style={{ width: "100%", padding: 10, marginTop: 6 }}
-        disabled={isLoading}
-      >
-        <option value="">בחר/י</option>
-        <option value="זכר">זכר</option>
-        <option value="נקבה">נקבה</option>
-        <option value="אחר">אחר</option>
-      </select>
-
-      <div style={{ marginTop: 10, fontSize: 14, color: "#666" }}>
-        שפה שנבחרה: <b>{languageLabel}</b>
-      </div>
-
-      <button
-        style={{ marginTop: 12 }}
-        disabled={isLoading || !nickname.trim() || !gender || !birthYear}
-        onClick={() => onSubmit({ nickname: nickname.trim(), gender, birthYear })}
-      >
-        {isLoading ? "שומר…" : "המשך"}
-      </button>
-    </>
-  );
-}
-
-function SelectTopics({ isLoading, topics, selectedTopic, onSelect, onContinue }) {
-  console.log("🔵 SelectTopics rendered, topics:", topics, "selectedTopic:", selectedTopic);
-  
-  // Flatten topics - topics come as array of {topic: string, subTopics: string[]}
-  const allTopics = topics.flatMap((topicObj) => {
-    if (typeof topicObj === 'string') {
-      return [topicObj];
-    }
-    const mainTopic = topicObj.topic;
-    const subTopics = Array.isArray(topicObj.subTopics) ? topicObj.subTopics : [];
-    // Return main topic and all sub-topics
-    return [mainTopic, ...subTopics].filter(Boolean);
-  });
-
-  console.log("🔵 Flattened allTopics:", allTopics);
-
-  return (
-    <>
-      <h2>בחר/י נושא</h2>
-      {allTopics.length === 0 ? (
-        <div style={{ padding: 20, textAlign: "center", color: "#666" }}>
-          אין נושאים זמינים
-          <div style={{ marginTop: 10, fontSize: 12, color: "#999" }}>
-            Topics array length: {topics.length}
-          </div>
-        </div>
-      ) : (
-        <>
-          <div style={{ display: "grid", gap: 10, marginBottom: 15 }}>
-            {allTopics.map((topicName, idx) => {
-              const isSelected = selectedTopic === topicName;
-              return (
-                <button
-                  key={idx}
-                  onClick={() => {
-                    console.log("🔵 Topic clicked:", topicName);
-                    onSelect(topicName);
-                  }}
-                  disabled={isLoading}
-                  style={{
-                    padding: 15,
-                    textAlign: "right",
-                    background: isSelected ? "#4CAF50" : "#f5f5f5",
-                    color: isSelected ? "white" : "black",
-                    border: isSelected ? "2px solid #4CAF50" : "2px solid transparent",
-                    borderRadius: 8,
-                    cursor: isLoading ? "not-allowed" : "pointer",
-                  }}
-                >
-                  {topicName}
-                </button>
-              );
-            })}
-          </div>
-          <button
-            onClick={() => {
-              console.log("🔵 Continue clicked, selectedTopic:", selectedTopic);
-              onContinue();
-            }}
-            disabled={isLoading || !selectedTopic}
-            style={{ marginTop: 10 }}
-          >
-            {isLoading ? "טוען…" : "המשך"}
-          </button>
-        </>
-      )}
-    </>
   );
 }

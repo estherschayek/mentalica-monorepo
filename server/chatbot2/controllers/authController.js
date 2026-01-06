@@ -49,7 +49,7 @@ async function resolveUserByUUID(uuid) {
 }
 
 function applyProfileUpdates(user, body = {}) {
-  const { email, fullName, nickname, gender, birthYear, language, languages } = body;
+  const { email, fullName, nickname, gender, birthYear, language, languages, organizationId } = body;
 
   user.fullName =
     String(fullName || "").trim() ||
@@ -61,6 +61,11 @@ function applyProfileUpdates(user, body = {}) {
   if (nickname !== undefined) user.nickname = String(nickname || "").trim();
   if (gender !== undefined) user.gender = gender ?? null;
   if (birthYear !== undefined) user.birthYear = birthYear ? Number(birthYear) : null;
+  
+  // Handle organizationId (can be string or ObjectId)
+  if (organizationId !== undefined && organizationId !== null) {
+    user.organizationId = organizationId;
+  }
 
   const lang =
     String(language || "").trim() ||
