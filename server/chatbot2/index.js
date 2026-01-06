@@ -1,11 +1,21 @@
+// server/chatbot2/index.js
 require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 const { mongoose, connectToDB } = require("../commonServer/db");
+
+// ✅ Routes (חייבים להתקיים כקבצי routes שמייצאים router)
+const authRoutes = require("./routes/auth.routes");       // משתמש ב-auth.controller.js
+const chatRoutes = require("./routes/chatRoutes");        // משתמש ב-chatController.js
+const flowRoutes = require("./routes/flowRoutes");        // משתמש ב-flowController.js (initFlow/nextAction/answerAction)
+const attachmentRoutes = require("./routes/attachments"); // משתמש ב-attachmentController.js (upload)
 
 const app = express();
 const PORT = process.env.PORT || 3004;
 
+// -------------------- CORS --------------------
 const originsRaw = process.env.CORS_ORIGIN || process.env.ALLOWED_ORIGINS;
 let corsOrigins = originsRaw
   ? originsRaw.split(",").map((o) => o.trim().replace(/^["']|["']$/g, '')).filter(Boolean) // Remove quotes
@@ -56,19 +66,24 @@ app.use(
   })
 );
 
-// CORS middleware already handles OPTIONS (preflight) requests automatically
-// No need for explicit OPTIONS handler
+// -------------------- Body parsing --------------------
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
 
-app.use(express.json());
+// -------------------- Health --------------------
+app.get("/health", (req, res) => {
+  res.json({ status: "ok", service: "chatbot2" });
+});
 
-app.get("/health", (req, res) => res.json({ status: "ok", service: "chatbot" }));
+// -------------------- Static uploads --------------------
+// כדי שה-URL שמוחזר מה-attachmentController (/uploads/...) יעבוד
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// Routes
-const chatRoutes = require("./routes/chatRoutes");
-app.use("/api/chat", chatRoutes);
-
-const authRoutes = require("./routes/authRoutes");
-app.use("/api/auth", authRoutes);
+// -------------------- API Routes --------------------
+app.use("/api/auth", authRoutes);             // POST /api/auth/init וכו'
+app.use("/api/chat", chatRoutes);             // /start /message /ai-response
+app.use("/api/flow", flowRoutes);             // /init, /:chatId/next, /:chatId/answer
+app.use("/api/attachments", attachmentRoutes); // /upload
 
 // Form data routes (organizations, topics, chatbot initialize)
 const formDataRoutes = require("../commonServer/routes/formDataRoutes");
@@ -80,10 +95,12 @@ app.use("/api/organizations", organizationRoutes);
 const chatBotInitializeRoutes = require("../commonServer/routes/chatBotInitializeRoutes");
 app.use("/api/form-data/chatbot-initialize", chatBotInitializeRoutes);
 
-const flowRoutes = require("./routes/flowRoutes");
-app.use("/api/flow", flowRoutes);
+// -------------------- 404 --------------------
+app.use((req, res) => {
+  res.status(404).send(`Cannot ${req.method} ${req.originalUrl}`);
+});
 
-// Error handler - but don't catch CORS errors
+// -------------------- Error handler --------------------
 app.use((err, req, res, next) => {
   // If it's a CORS error, let the CORS middleware handle it
   if (err.message === 'Not allowed by CORS') {
@@ -94,7 +111,7 @@ app.use((err, req, res, next) => {
     });
   }
   
-  console.error("❌ Error:", err.stack || err);
+  console.error("❌ Error:", err?.stack || err);
   res.status(500).json({
     success: false,
     message: "Internal server error",
@@ -102,14 +119,13 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start
+// -------------------- Start --------------------
 connectToDB()
   .then(() => {
     const server = app.listen(PORT, "0.0.0.0", () => {
       console.log(`🚀 Server running on port ${PORT}`);
-      console.log(`🌐 Access: http://localhost:${PORT}`);
-      console.log(`📊 Environment: ${process.env.NODE_ENV || "development"}`);
-      console.log(`🔒 CORS enabled for: ${corsOrigins.join(", ")}`);
+      console.log(`🌐 http://localhost:${PORT}`);
+      console.log(`🔒 CORS: ${corsOrigins.join(", ")}`);
     });
 
     // Initialize WebSocket server
@@ -134,15 +150,18 @@ connectToDB()
     process.exit(1);
   });
 
-process.on("SIGINT", async () => {
-  console.log("🛑 Shutting down gracefully...");
-  await mongoose.connection.close();
-  console.log("✅ Database connection closed");
-  process.exit(0);
-});
-process.on("SIGTERM", async () => {
-  console.log("🛑 SIGTERM received, shutting down gracefully...");
-  await mongoose.connection.close();
-  console.log("✅ Database connection closed");
-  process.exit(0);
-});
+// -------------------- Graceful shutdown --------------------
+async function shutdown(signal) {
+  try {
+    console.log(`🛑 ${signal} received, shutting down gracefully...`);
+    await mongoose.connection.close();
+    console.log("✅ Database connection closed");
+    process.exit(0);
+  } catch (e) {
+    console.error("❌ Error during shutdown:", e);
+    process.exit(1);
+  }
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
