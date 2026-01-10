@@ -3,7 +3,7 @@ require("dotenv").config(); // לרפרש משתני סביבה
 const cors = require("cors");
 const morgan = require("morgan");
 const http = require("http");
-
+const sendRoutes = require("./src/routes/index");
 require("../commonServer/db");
 const setupHandlebars = require("./src/templates/setupHandlebars");
 const { createGateway } = require("./gateway");
@@ -51,3 +51,6 @@ app.set("trust proxy", true);
   server.on("error", (e) => console.error("[server.listen] error:", e));
 })();
 
+//משימה 4
+app.use('/send', sendRoutes);
+app.listen(3000, () => console.log('Server running on port 3000'));

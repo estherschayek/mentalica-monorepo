@@ -1,4 +1,4 @@
-const Organization = require("../../commonServer/models/Organization");
+const Organization = require("../models/Organization");
 
 class OrganizationRepository {
   async create(data) {

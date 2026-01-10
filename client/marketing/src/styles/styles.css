@@ -39,10 +39,10 @@ body {
    ======================================== */
 
 h1 {
-  font-size: 3.5rem;
+  font-size: 3rem;
   font-weight: 700;
   margin-top: 0;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0rem;
   color: #2E4A62;
   letter-spacing: -0.5px;
 }
@@ -51,23 +51,15 @@ h2 {
   font-size: 2.25rem;
   font-weight: 600;
   margin-top: 0;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0rem;
   color: #2E4A62;
   letter-spacing: -0.3px;
-}
-
-h3 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin-top: 0;
-  margin-bottom: 1rem;
-  color: #2E4A62;
 }
 
 p {
   line-height: 1.7;
   color: #333333;
-  font-size: 1.05rem;
+  font-size: 1rem;
 }
 
 /* ========================================
@@ -94,11 +86,12 @@ header {
   font-weight: 700;
   margin: 0;
   letter-spacing: -0.3px;
+  color: #B8E0D2;
 }
 
 .site-title a {
   text-decoration: none;
-  color: inherit;
+  color: #B8E0D2;
 }
 
 header .nav-links {
@@ -188,7 +181,7 @@ header .nav-links a:hover::after {
 
 section {
   min-height: 100vh;
-  padding: 6rem 3rem;
+  padding: 1rem 1rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -248,9 +241,9 @@ section {
   display: flex;
   align-items: stretch;
   justify-content: center;
-  gap: 3rem;
+  gap: 1.5rem;
   flex-wrap: wrap;
-  margin-top: 3rem;
+  margin-top: 0rem;
 }
 
 .profile-box {
@@ -1104,4 +1097,62 @@ html[dir="rtl"] h3 {
 html[dir="rtl"] .auth-form label {
   text-align: right;
   font-weight: 600;
+}
+
+/* ========================================
+   Dropdown Container
+   ======================================== */
+.nav-links .dropdown {
+  position: relative;
+}
+
+.nav-links .dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background-color: #B8E0D2;
+  list-style: none;
+  padding: 0.5rem 0;
+  border-radius: 8px;
+  min-width: 140px;
+  box-shadow: 0 4px 12px rgba(46, 74, 98, 0.15);
+  z-index: 100;
+  margin: 0;
+}
+
+.nav-links .dropdown-menu li {
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links .dropdown-menu li a {
+  display: block;
+  padding: 0.7rem 1.2rem;
+  color: #2E4A62;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: background-color 0.3s ease, color 0.3s ease;
+  text-align: center;
+}
+
+.nav-links .dropdown-menu li a::after {
+  display: none;
+}
+
+.nav-links .dropdown-menu li a:hover {
+  background-color: #fffcf3;
+  color: #2E4A62;
+}
+
+/* הצגת התפריט כשהעכבר מעל */
+.nav-links .dropdown:hover .dropdown-menu {
+  display: block;
+}
+
+/* RTL Support */
+html[dir="rtl"] .nav-links .dropdown-menu {
+  left: auto;
+  right: 0;
 }

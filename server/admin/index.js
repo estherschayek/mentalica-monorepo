@@ -2,15 +2,19 @@
 const dotenv = require('dotenv');
 dotenv.config();
 // ✅ טעינת ה־routes
-const therapistRoutes = require("./routes/therapistRoutes");
-const organizationRoutes = require("./routes/organizationRoutes");
+const therapistRoutes = require("../commonServer/routes/therapistRoutes");
+const organizationRoutes = require("../commonServer/routes/organizationRoutes");
 const actionTypeRoutes = require("./routes/actionTypeRoutes");
-const languageRoutes = require("./routes/languageRoutes");
+const languageRoutes = require("../commonServer/routes/languageRoutes");
 const genderRoutes = require("./routes/genderRoutes");
 const cancelReasonRoutes = require("./routes/cancelReasonRoutes");
 const orgUserRoutes = require("./routes/orgUserRoutes");
 const fixedTextRoutes = require("./routes/fixedTextRoutes");
 const statsRoutes = require("./routes/statsRoutes");
+const consultingMethodRoutes = require("../commonServer/routes/consultingMethodRoutes");
+const emotionRoutes = require("../commonServer/routes/emotionRoutes");
+const traitRoutes = require("../commonServer/routes/traitRoutes");
+const needRoutes = require("../commonServer/routes/needRoutes");
 
 // בדיקת משתני סביבה נדרשים
 const requiredEnvVars = ['MONGODB_URI', 'PORT'];
@@ -109,6 +113,10 @@ app.use(`${apiPrefix}/cancel-reasons`, cancelReasonRoutes);
 app.use(`${apiPrefix}/org-users`, orgUserRoutes);
 app.use(`${apiPrefix}/fixed-texts`, fixedTextRoutes);
 app.use(`${apiPrefix}/stats`, statsRoutes);
+app.use(`${apiPrefix}/consultingMethods`, consultingMethodRoutes);
+app.use(`${apiPrefix}/emotions`, emotionRoutes);
+app.use(`${apiPrefix}/traits`, traitRoutes);
+app.use(`${apiPrefix}/needs`, needRoutes);
 
 // Health check endpoint
 app.get("/health", (req, res) => {
@@ -145,7 +153,11 @@ app.use((req, res) => {
       `${apiPrefix}/cancel-reasons`,
       `${apiPrefix}/org-users`,
       `${apiPrefix}/fixed-texts`,
-      `${apiPrefix}/stats`
+      `${apiPrefix}/stats`,
+      `${apiPrefix}/consultingMethods`,
+      `${apiPrefix}/emotions`,
+      `${apiPrefix}/traits`,
+      `${apiPrefix}/needs`
     ]
   });
 });

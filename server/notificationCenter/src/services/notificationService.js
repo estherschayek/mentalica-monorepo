@@ -1,5 +1,3 @@
-// services/notificationService.js
-
 const Message = require("../models/message");
 const { Feedback } = require("../models/feedback");
 
