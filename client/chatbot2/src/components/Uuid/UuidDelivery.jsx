@@ -6,7 +6,7 @@ const UuidDelivery = ({ isLoading, uuid, onSendEmail, onShowOnScreen }) => {
   
     return (
       <>
-        <h2>רוצה שנשלח לך את ה-UUID למייל?</h2>
+        <h2>האם לשלוח לך קוד במקרה של שימוש במכשיר אחר?</h2>
   
         {wantEmail === null && (
           <div style={{ display: "grid", gap: 10 }}>

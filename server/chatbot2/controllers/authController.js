@@ -99,77 +99,161 @@ exports.identifyUUID = exports.init;
    2) Generate UUID
 ====================================================== */
 exports.generateUUID = async (req, res) => {
-  try {
-    console.log("🔵 generateUUID called");
-    const uuid = await generateUniqueShortUUID(12);
-    console.log("✅ Generated UUID:", uuid);
-    
-    const userData = {
-      uuid,
-      role: "patient",
-      fullName: "User",
-      nickname: "",
-      gender: null,
-      birthYear: null,
-      preferredLanguage: "he", // Use default value instead of empty string
-      languages: [],
-      ipAddress: req.body?.ipAddress || null,
-      // Don't set email field - let it be undefined (not null) to avoid unique index conflicts
-      // Email will be set later when user provides it
-    };
-    
-    console.log("📝 Creating user with data:", userData);
-    
-    const user = await User.create(userData);
-    console.log("✅ User created successfully:", user._id, user.uuid);
-
-    return res.json({
-      success: true,
-      uuid: user.uuid,
-      showToUser: true,
-      nextStep: "completeProfile",
-    });
-  } catch (err) {
-    console.error("❌ Error in generateUUID:", err);
-    console.error("   Error name:", err.name);
-    console.error("   Error message:", err.message);
-    console.error("   Error stack:", err.stack);
-    
-    // Provide more detailed error information
-    let errorMessage = err.message;
-    if (err.name === 'ValidationError') {
-      errorMessage = `Validation error: ${Object.keys(err.errors).join(', ')}`;
-    } else if (err.name === 'MongoServerError' && err.code === 11000) {
-      // Check if it's a duplicate email (null) or duplicate UUID
-      if (err.keyPattern?.email) {
-        // Duplicate email (null) - try to find existing user and return it
-        console.log("⚠️ Duplicate email (null) detected, trying to find existing user");
-        try {
-          const existingUser = await User.findOne({ uuid, role: "patient" });
-          if (existingUser) {
-            console.log("✅ Found existing user:", existingUser._id);
-            return res.json({
-              success: true,
-              uuid: existingUser.uuid,
-              showToUser: true,
-              nextStep: "completeProfile",
-            });
-          }
-        } catch (findErr) {
-          console.error("❌ Error finding existing user:", findErr);
-        }
-        errorMessage = 'User creation conflict - please try again';
-      } else {
-        errorMessage = 'Duplicate UUID - please try again';
+  let uuid = null; // Declare outside try block for error handling
+  const maxRetries = 3;
+  let retryCount = 0;
+  
+  while (retryCount < maxRetries) {
+    try {
+      console.log("🔵 generateUUID called (attempt " + (retryCount + 1) + ")");
+      uuid = await generateUniqueShortUUID(12);
+      console.log("✅ Generated UUID:", uuid);
+      
+      // Build userData object - DO NOT include email field at all to ensure it's undefined (not null)
+      // This allows multiple users to have undefined email without conflicts (sparse unique index)
+      const userData = {
+        uuid,
+        role: "patient",
+        fullName: "User",
+        nickname: "",
+        gender: null,
+        birthYear: null,
+        preferredLanguage: "he", // Use default value instead of empty string
+        languages: [],
+        ipAddress: req.body?.ipAddress || null
+        // Email field is intentionally omitted - will be undefined, allowing multiple users
+        // with undefined email to coexist (sparse unique index handles this correctly)
+      };
+      
+      console.log("📝 Creating user with data:", userData);
+      
+      // Use new User() and save() to ensure pre-save hook runs and converts any null to undefined
+      // IMPORTANT: Don't include email in userData - Mongoose transforms (lowercase, trim) can convert undefined to null
+      const user = new User(userData);
+      
+      // Explicitly remove email field if it exists (Mongoose might have added it as null due to transforms)
+      // This MUST happen before save() to prevent the duplicate key error
+      if (user.email === null || user.email === '' || user.email === undefined) {
+        user.unset('email'); // Remove the field entirely - this sets it to undefined
       }
+      
+      // Double-check: if email is still null after unset, explicitly delete it
+      if (user.email === null) {
+        delete user._doc.email; // Delete from the underlying document
+      }
+      
+      await user.save({ validateBeforeSave: true });
+      console.log("✅ User created successfully:", user._id, user.uuid);
+
+      return res.json({
+        success: true,
+        uuid: user.uuid,
+        showToUser: true,
+        nextStep: "completeProfile",
+      });
+    } catch (err) {
+      console.error("❌ Error in generateUUID (attempt " + (retryCount + 1) + "):", err);
+      console.error("   Error name:", err.name);
+      console.error("   Error message:", err.message);
+      
+      // Handle duplicate key errors
+      if (err.name === 'MongoServerError' && err.code === 11000) {
+        // Check if it's a duplicate email or duplicate UUID
+        if (err.keyPattern?.email) {
+          // Duplicate email error - this happens when there are existing users with email: null
+          // The sparse unique index allows multiple undefined but treats multiple null as duplicates
+          console.log("⚠️ Duplicate email (null) detected - cleaning up existing null emails...");
+          
+          try {
+            // Use MongoDB native collection to query and update (bypass Mongoose)
+            // This ensures we can find and fix users with null email correctly
+            const UserCollection = User.collection;
+            
+            // First, find all users with null email using native MongoDB query
+            const usersWithNullEmail = await UserCollection.find({ 
+              email: null,
+              role: "patient"
+            }).toArray();
+            console.log(`🔍 Found ${usersWithNullEmail.length} user(s) with null email (direct MongoDB query)`);
+            
+            // Clean up: Use native MongoDB updateMany to unset email field for all users with null email
+            // This allows the sparse unique index to work correctly
+            const updateResult = await UserCollection.updateMany(
+              { email: null, role: "patient" },
+              { $unset: { email: "" } }
+            );
+            console.log(`✅ Cleaned up ${updateResult.modifiedCount} user(s) with null email`);
+            
+            // Also try to find and fix any users that might have been created in the same transaction
+            // by checking for users created very recently with null email
+            const recentUpdateResult = await User.updateMany(
+              { 
+                email: null, 
+                role: "patient",
+                createdAt: { $gte: new Date(Date.now() - 60000) } // Last minute
+              },
+              { $unset: { email: 1 } }
+            );
+            if (recentUpdateResult.modifiedCount > 0) {
+              console.log(`✅ Also cleaned up ${recentUpdateResult.modifiedCount} recently created user(s)`);
+            }
+            
+            // Now retry creating the user
+            retryCount++;
+            if (retryCount < maxRetries) {
+              console.log("   Retrying user creation after cleanup...");
+              continue; // Retry with a new UUID
+            }
+          } catch (cleanupErr) {
+            console.error("❌ Error cleaning up null emails:", cleanupErr);
+            // Continue with retry logic even if cleanup fails
+            retryCount++;
+            if (retryCount < maxRetries) {
+              continue;
+            }
+          }
+          
+          // All retries failed - return error
+          console.error("❌ Failed to create user after retries and cleanup");
+          return res.status(500).json({ 
+            success: false, 
+            error: 'Unable to create user account - please try again later',
+            details: process.env.NODE_ENV === 'development' ? 'Duplicate email (null) error persists after cleanup' : undefined
+          });
+        } else if (err.keyPattern?.uuid) {
+          // Duplicate UUID - retry with a new one
+          console.log("⚠️ Duplicate UUID detected, retrying with new UUID...");
+          retryCount++;
+          if (retryCount < maxRetries) {
+            continue; // Retry with a new UUID
+          }
+          return res.status(500).json({ 
+            success: false, 
+            error: 'Unable to generate unique UUID - please try again',
+            details: process.env.NODE_ENV === 'development' ? err.stack : undefined
+          });
+        }
+      }
+      
+      // For other errors, don't retry
+      let errorMessage = err.message;
+      if (err.name === 'ValidationError') {
+        errorMessage = `Validation error: ${Object.keys(err.errors).join(', ')}`;
+      }
+      
+      return res.status(500).json({ 
+        success: false, 
+        error: errorMessage,
+        details: process.env.NODE_ENV === 'development' ? err.stack : undefined
+      });
     }
-    
-    return res.status(500).json({ 
-      success: false, 
-      error: errorMessage,
-      details: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
   }
+  
+  // Should never reach here, but just in case
+  return res.status(500).json({ 
+    success: false, 
+    error: 'Unable to create user after multiple attempts - please try again'
+  });
 };
 
 /* ======================================================

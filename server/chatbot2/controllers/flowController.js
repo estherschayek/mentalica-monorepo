@@ -109,9 +109,73 @@ exports.nextAction = async (req, res) => {
       return res.status(400).json({ success: false, code: out.code, message: out.message });
     }
 
-    // אם זו הודעת bot רגילה — נשמור בהיסטוריה
-    if (!out.ended && out.action?.type === "message") {
-      await pushEvent(chatId, { type: "bot", content: out.action.content });
+    // If flow ended, update Chat status to "ended"
+    if (out.ended) {
+      try {
+        const updateResult = await Chat.findByIdAndUpdate(
+          chatId,
+          { 
+            $set: {
+              status: "ended",
+              end_time: new Date()
+            }
+          },
+          { new: true }
+        );
+        if (updateResult) {
+          console.log(`✅ Chat ${chatId} status updated to 'ended' (from nextAction)`);
+        } else {
+          console.warn(`⚠️ Chat ${chatId} not found when trying to update status to 'ended'`);
+        }
+      } catch (err) {
+        console.error("❌ Error updating chat status to ended in nextAction:", err);
+        // Don't fail the request if status update fails
+      }
+    }
+
+    // Save ALL bot actions to history (questions, prompts, messages, etc.)
+    if (!out.ended && out.action) {
+      const action = out.action;
+      let botContent = "";
+      let meta = { actionType: action.type, actionId: action.id };
+      
+      // Format content based on action type
+      if (action.type === "message") {
+        botContent = typeof action.content === "string" 
+          ? action.content 
+          : action.content?.text || JSON.stringify(action.content || {});
+      } else if (action.type === "choice") {
+        const question = action.content?.question || action.content?.text || "בחר אפשרות";
+        const options = action.content?.options || [];
+        botContent = question;
+        meta.options = options.map(opt => ({
+          id: opt.id,
+          label: opt.label || opt.text || opt.id
+        }));
+      } else if (action.type === "openQuestion") {
+        botContent = action.content?.question || action.content?.text || "שאל שאלה פתוחה";
+      } else if (action.type === "link") {
+        botContent = action.content?.text || action.content?.question || "קישור";
+        meta.url = action.content?.url || null;
+      } else if (action.type === "uploadImage" || action.type === "uploadFile") {
+        botContent = action.content?.caption || action.content?.text || "העלה קובץ";
+        meta.uploadType = action.type;
+      } else if (action.type === "endConversation") {
+        botContent = typeof action.content === "string"
+          ? action.content
+          : action.content?.text || "סיימנו.";
+      } else {
+        // For any other action type, save the content as JSON
+        botContent = typeof action.content === "string"
+          ? action.content
+          : JSON.stringify(action.content || {});
+      }
+      
+      await pushEvent(chatId, { 
+        type: "bot", 
+        content: botContent,
+        meta: meta
+      });
     }
 
     return res.json({ success: true, ended: out.ended, action: out.action });
@@ -149,6 +213,30 @@ exports.answerAction = async (req, res) => {
     const out = await flowService.answer(chatId, payload);
     if (!out.ok) {
       return res.status(400).json({ success: false, code: out.code, message: out.message });
+    }
+
+    // If flow ended, update Chat status to "ended"
+    if (out.ended) {
+      try {
+        const updateResult = await Chat.findByIdAndUpdate(
+          chatId,
+          { 
+            $set: {
+              status: "ended",
+              end_time: new Date()
+            }
+          },
+          { new: true }
+        );
+        if (updateResult) {
+          console.log(`✅ Chat ${chatId} status updated to 'ended' (from answerAction)`);
+        } else {
+          console.warn(`⚠️ Chat ${chatId} not found when trying to update status to 'ended'`);
+        }
+      } catch (err) {
+        console.error("❌ Error updating chat status to ended in answerAction:", err);
+        // Don't fail the request if status update fails
+      }
     }
 
     return res.json({ success: true, ended: out.ended });

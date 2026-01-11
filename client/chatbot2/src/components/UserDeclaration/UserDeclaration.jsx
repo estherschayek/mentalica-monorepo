@@ -44,6 +44,7 @@ const UserDeclaration = ({ isLoading, userDeclaration,accepted, onAcceptChange, 
           }}
           disabled={isLoading || !accepted}
           style={{ marginTop: 10 }}
+          className="cb-btn cb-btn--primary"
         >
           {isLoading ? "טוען…" : "המשך"}
         </button>

@@ -11,7 +11,23 @@ function generateUUID(length = 12) {
 
 const userSchema = new mongoose.Schema({
   uuid: { type: String, unique: true, sparse: true, index: true, trim: true },
-  email: { type: String, required: false, unique: true, sparse: true, lowercase: true, trim: true },
+  email: { 
+    type: String, 
+    required: false, 
+    unique: true, 
+    sparse: true,
+    // Use setter to only apply transforms when email has a value
+    set: function(v) {
+      // Return undefined (not null) if email is empty/null/undefined
+      // This is critical for sparse unique index to work correctly
+      if (!v || v === null || v === undefined || v === '') {
+        return undefined;
+      }
+      // Only apply lowercase and trim if there's a valid value
+      return String(v).toLowerCase().trim();
+    },
+    default: undefined // Explicitly set default to undefined
+  },
 
     password: { type: String, required: false },
 
@@ -52,6 +68,13 @@ const userSchema = new mongoose.Schema({
 
 userSchema.pre("save", async function (next) {
   if (!this.uuid) this.uuid = generateUUID(12);
+
+  // Ensure email is undefined (not null) if not provided - this allows sparse unique index
+  // to work correctly, enabling multiple users with undefined email
+  // Use unset() to completely remove the field from the document if it's null or empty
+  if (this.email === null || this.email === '' || this.email === undefined) {
+    this.unset('email'); // Remove the field entirely from the document
+  }
 
   if (!this.isModified("password") || !this.password) return next();
   const salt = await bcrypt.genSalt(10);

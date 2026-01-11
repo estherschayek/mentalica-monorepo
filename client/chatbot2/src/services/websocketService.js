@@ -136,6 +136,14 @@ class WebSocketService {
         // Real-time guidance during onboarding
         this.emit('guidance', payload);
         break;
+      case 'flow_update':
+        // Real-time flow state updates
+        this.emit('flow_update', payload);
+        break;
+      case 'flow_action':
+        // Real-time flow action updates
+        this.emit('flow_action', payload);
+        break;
       case 'error':
         this.emit('error', payload);
         break;
@@ -207,6 +215,31 @@ class WebSocketService {
       return true;
     } catch (error) {
       console.error("Error sending onboarding event:", error);
+      return false;
+    }
+  }
+
+  /**
+   * Send generic message (for flow actions, etc.)
+   */
+  send(type, payload = {}) {
+    if (!this.isConnected || !this.ws) {
+      console.error("WebSocket not connected");
+      return false;
+    }
+
+    try {
+      this.ws.send(JSON.stringify({
+        type,
+        payload: {
+          timestamp: new Date().toISOString(),
+          ...payload,
+        },
+      }));
+      return true;
+    } catch (error) {
+      console.error(`Error sending ${type}:`, error);
+      this.emit('error', { type: 'send_error', error });
       return false;
     }
   }

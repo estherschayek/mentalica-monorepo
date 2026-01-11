@@ -33,6 +33,11 @@ const unwrap = async (promise) => {
 // ======================
 // FLOW
 // ======================
+
+export const flowMatch = async ({ topic, gender, birthYear, subTopic, bestMatch = false }) => {
+  return unwrap(axios.post(`${API_ROOT}/api/flow/match`, { topic, subTopic, birthYear, gender, bestMatch }));
+};
+
 export const initFlow = async ({ chatId, flowId }) => {
   return unwrap(axios.post(`${API_ROOT}/api/flow/init`, { chatId, flowId }));
 };
@@ -58,4 +63,12 @@ export const sendMessage = async ({ chatId, message }) => {
 
 export const getAIResponse = async ({ message, context, chatId }) => {
   return unwrap(axios.post(`${API_ROOT}/api/chat/ai-response`, { message, context, chatId }));
+};
+
+export const getAllUserChats = async ({ userId }) => {
+  return unwrap(axios.post(`${API_ROOT}/api/chat/get-all-user-chats`, { userId }));
+};
+
+export const updateChatStatus = async ({ chatId, status }) => {
+  return unwrap(axios.post(`${API_ROOT}/api/chat/update-status`, { chatId, status }));
 };

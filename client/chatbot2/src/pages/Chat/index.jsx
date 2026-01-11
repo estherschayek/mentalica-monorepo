@@ -4,6 +4,8 @@ import styles from "./style.module.scss";
 import ChatbotInitial from "../ChatbotInitial/ChatbotInitial";
 import useChatStore from "../../stores/chatStore";
 import ChatErrorBoundary from "../../errorBoundary/chatErrorBoundary";
+import logo from '@commonClient/assets/logo.svg';
+
 
 /**
  * Chat Page Component
@@ -40,7 +42,7 @@ const Chat = () => {
   return (
     <div className={styles.chatPage}>
       <div className={styles.contentArea}>
-        <ChatErrorBoundary>
+        <ChatErrorBoundary>      
           <ChatbotInitial onComplete={handleOnboardingComplete} />
         </ChatErrorBoundary>
       </div>

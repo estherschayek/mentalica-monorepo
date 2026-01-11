@@ -13,6 +13,7 @@ const WebSocket = require('ws');
 const { mongoose } = require('../../commonServer/db');
 const User = require('../../commonServer/models/User');
 const Chat = require('../../commonServer/models/Chat');
+const flowService = require('../services/flowService');
 
 class WebSocketServer {
   constructor(server, port = 3005) {
@@ -172,6 +173,10 @@ class WebSocketServer {
         await this.handleOnboardingEvent(ws, payload);
         break;
       
+      case 'flow_action':
+        await this.handleFlowAction(ws, payload);
+        break;
+      
       default:
         console.warn('Unknown message type:', type);
         this.sendError(ws, `Unknown message type: ${type}`);
@@ -295,6 +300,214 @@ class WebSocketServer {
         timestamp: new Date().toISOString(),
       }
     });
+  }
+
+  /**
+   * Handle flow action (answer to flow question)
+   */
+  async handleFlowAction(ws, payload) {
+    const { actionType, chatId, ...answerData } = payload;
+    const wsChatId = ws.chatId || chatId;
+
+    if (!wsChatId) {
+      this.sendError(ws, 'Chat ID required for flow action');
+      return;
+    }
+
+    try {
+      // Save user action to chat history
+      const Chat = require('../../commonServer/models/Chat');
+      const chat = await Chat.findById(wsChatId);
+      if (!chat) {
+        this.sendError(ws, 'Chat not found');
+        return;
+      }
+
+      // Prepare answer payload based on action type
+      let answerPayload = {};
+      if (actionType === 'answer') {
+        const { answerType, ...data } = answerData;
+        if (answerType === 'choice') {
+          answerPayload = { optionId: data.optionId, label: data.label };
+          await Chat.updateOne(
+            { _id: wsChatId },
+            {
+              $push: {
+                chat_content: {
+                  timestamp: new Date(),
+                  type: 'user',
+                  content: `CHOICE: ${data.label || data.optionId}`,
+                  meta: { optionId: data.optionId, label: data.label || null },
+                },
+              },
+            }
+          );
+        } else if (answerType === 'openQuestion') {
+          answerPayload = { text: data.text };
+          await Chat.updateOne(
+            { _id: wsChatId },
+            {
+              $push: {
+                chat_content: {
+                  timestamp: new Date(),
+                  type: 'user',
+                  content: String(data.text),
+                },
+              },
+            }
+          );
+        } else {
+          // Continue/empty answer
+          await Chat.updateOne(
+            { _id: wsChatId },
+            {
+              $push: {
+                chat_content: {
+                  timestamp: new Date(),
+                  type: 'user',
+                  content: 'CONTINUE',
+                },
+              },
+            }
+          );
+        }
+      } else if (actionType === 'next') {
+        // Just request next action, no answer needed
+        answerPayload = {};
+      }
+
+      // Process the answer using flowService
+      const answerResult = await flowService.answer(wsChatId, answerPayload);
+      
+      if (!answerResult.ok) {
+        this.sendError(ws, answerResult.message || 'Failed to process flow action');
+        return;
+      }
+
+      // If flow ended, update Chat status to "ended"
+      if (answerResult.ended) {
+        try {
+          const updateResult = await Chat.findByIdAndUpdate(
+            wsChatId,
+            { 
+              $set: {
+                status: "ended",
+                end_time: new Date()
+              }
+            },
+            { new: true }
+          );
+          if (updateResult) {
+            console.log(`✅ Chat ${wsChatId} status updated to 'ended' via WebSocket (answerResult)`);
+          } else {
+            console.warn(`⚠️ Chat ${wsChatId} not found when trying to update status to 'ended'`);
+          }
+        } catch (err) {
+          console.error("❌ Error updating chat status to ended:", err);
+          // Don't fail the request if status update fails
+        }
+      }
+
+      // Get next action
+      const nextResult = await flowService.getNext(wsChatId);
+      
+      if (!nextResult.ok) {
+        this.sendError(ws, nextResult.message || 'Failed to get next action');
+        return;
+      }
+
+      // Also check if nextResult indicates flow ended
+      if (nextResult.ended) {
+        try {
+          const updateResult = await Chat.findByIdAndUpdate(
+            wsChatId,
+            { 
+              $set: {
+                status: "ended",
+                end_time: new Date()
+              }
+            },
+            { new: true }
+          );
+          if (updateResult) {
+            console.log(`✅ Chat ${wsChatId} status updated to 'ended' (nextResult.ended)`);
+          } else {
+            console.warn(`⚠️ Chat ${wsChatId} not found when trying to update status to 'ended'`);
+          }
+        } catch (err) {
+          console.error("❌ Error updating chat status to ended:", err);
+        }
+      }
+
+      // Send flow update with next action
+      this.send(ws, {
+        type: 'flow_action',
+        payload: {
+          success: true,
+          ended: nextResult.ended || false,
+          action: nextResult.action,
+          timestamp: new Date().toISOString(),
+        }
+      });
+
+      // Save ALL bot actions to chat history (questions, prompts, messages, etc.)
+      if (nextResult.action && !nextResult.ended) {
+        const action = nextResult.action;
+        let botContent = "";
+        let meta = { actionType: action.type, actionId: action.id };
+        
+        // Format content based on action type
+        if (action.type === "message") {
+          botContent = typeof action.content === "string" 
+            ? action.content 
+            : action.content?.text || JSON.stringify(action.content || {});
+        } else if (action.type === "choice") {
+          const question = action.content?.question || action.content?.text || "בחר אפשרות";
+          const options = action.content?.options || [];
+          botContent = question;
+          meta.options = options.map(opt => ({
+            id: opt.id,
+            label: opt.label || opt.text || opt.id
+          }));
+        } else if (action.type === "openQuestion") {
+          botContent = action.content?.question || action.content?.text || "שאל שאלה פתוחה";
+        } else if (action.type === "link") {
+          botContent = action.content?.text || action.content?.question || "קישור";
+          meta.url = action.content?.url || null;
+        } else if (action.type === "uploadImage" || action.type === "uploadFile") {
+          botContent = action.content?.caption || action.content?.text || "העלה קובץ";
+          meta.uploadType = action.type;
+        } else if (action.type === "endConversation") {
+          botContent = typeof action.content === "string"
+            ? action.content
+            : action.content?.text || "סיימנו.";
+        } else {
+          // For any other action type, save the content as JSON
+          botContent = typeof action.content === "string"
+            ? action.content
+            : JSON.stringify(action.content || {});
+        }
+        
+        await Chat.updateOne(
+          { _id: wsChatId },
+          {
+            $push: {
+              chat_content: {
+                timestamp: new Date(),
+                type: 'bot',
+                content: botContent,
+                ...(Object.keys(meta).length > 0 ? { meta } : {}),
+              },
+            },
+          }
+        );
+      }
+
+      console.log(`✅ Flow action processed via WebSocket:`, { chatId: wsChatId, actionType, nextActionType: nextResult.action?.type });
+    } catch (error) {
+      console.error('❌ Error handling flow action:', error);
+      this.sendError(ws, 'Failed to process flow action');
+    }
   }
 
   /**

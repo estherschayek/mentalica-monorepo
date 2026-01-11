@@ -1,6 +1,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
+import "../../styles/chatbot.css";
 import useChatStore from "../../stores/chatStore";
 import { useWebSocketEarly } from "../../hooks/useWebSocketEarly";
 import {
@@ -23,6 +24,8 @@ import Introduction from "../../components/Introduction/Introduction";
 import UserDeclaration from "../../components/UserDeclaration/UserDeclaration";
 import SelectOrganization from "../../components/SelectOrganization/SelectOrganization";
 import IntroKnownClient from "../../components/IntroKnownClient/IntroKnownClient";
+import FlowChatPage from "../FlowChatPage/FlowChatPage";
+import logo from '@commonClient/assets/logo.svg';
 
 const LS_KEY = "mentalica_uuid";
 const getLocalUUID = () => localStorage.getItem(LS_KEY) || "";
@@ -118,7 +121,7 @@ export default function ChatbotInitial({ onComplete }) {
           setUserData({
             uuid: u,
             userId,
-            email: data.user.email || "",
+            email: data.user.email || undefined,
             fullName: data.user.fullName || "",
             nickname: data.user.nickname || "",
             gender: data.user.gender || "",
@@ -165,10 +168,13 @@ export default function ChatbotInitial({ onComplete }) {
               
               if (initDataResponse?.success && initDataResponse?.data && initDataResponse.data.length > 0) {
                 const initData = initDataResponse.data[0];
+                console.log("✅ ChatBot Initialize data loaded:", initData);
+                console.log("🔵 isKnownClient field:", initData.isKnownClient);
+                console.log("🔵 Full initData keys:", Object.keys(initData));
                 setChatBotInitialize(initData);
-                console.log("✅ ChatBot Initialize data loaded");
               } else {
                 console.log("⚠️ No ChatBot Initialize data found for organization");
+                console.log("   Response:", initDataResponse);
               }
             } else {
               console.log("⚠️ No organizationId found for existing user");
@@ -516,7 +522,7 @@ export default function ChatbotInitial({ onComplete }) {
       setUserData({
         uuid: data.user.uuid,
         userId: data.user.id,
-        email: data.user.email || "",
+        email: data.user.email || undefined,
         fullName: data.user.fullName || "",
         nickname: data.user.nickname || "",
         gender: data.user.gender || "",
@@ -552,10 +558,13 @@ export default function ChatbotInitial({ onComplete }) {
             
             if (initDataResponse?.success && initDataResponse?.data && initDataResponse.data.length > 0) {
               const initData = initDataResponse.data[0];
+              console.log("✅ ChatBot Initialize data loaded:", initData);
+              console.log("🔵 isKnownClient field:", initData.isKnownClient);
+              console.log("🔵 Full initData keys:", Object.keys(initData));
               setChatBotInitialize(initData);
-              console.log("✅ ChatBot Initialize data loaded");
             } else {
               console.log("⚠️ No ChatBot Initialize data found for organization");
+              console.log("   Response:", initDataResponse);
             }
           } else {
             console.log("⚠️ No organizationId found for user");
@@ -656,13 +665,13 @@ export default function ChatbotInitial({ onComplete }) {
   const handleShowUuidOnScreen = async () => {
     const u = (useChatStore.getState().userData.uuid || getLocalUUID()).trim();
     await Swal.fire({
-      title: "זה ה-UUID שלך",
+      title:"הקוד שלך",
       html: `
         <div style="direction:ltr; font-size:22px; font-weight:bold; padding:10px; background:#f5f5f5; border-radius:8px;">
           ${u}
         </div>
         <div style="margin-top:10px; font-size:13px; color:#666;">
-          שמרי אותו כדי להתחבר שוב בעתיד.
+          שמר/י אותו כדי להתחבר שוב בעתיד.
         </div>
       `,
       confirmButtonText: "המשך",
@@ -805,7 +814,33 @@ export default function ChatbotInitial({ onComplete }) {
   console.log("🔵 Current step:", step, "organizations:", organizations.length, "chatBotInitialize:", !!chatBotInitialize);
 
   return (
-    <div style={{ direction: "rtl", maxWidth: 520, margin: "0 auto", padding: 16, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+    <div style={{ 
+      direction: "rtl", 
+      width: "100%",
+      maxWidth: step === STEPS.READY ? "100%" : 550, 
+      margin: "0 auto", 
+      padding: step === STEPS.READY ? 0 : "2rem", 
+      minHeight: "100vh", 
+      display: "flex", 
+      flexDirection: "column",
+      color: "#333333",
+      fontSize: "14px",
+      justifyContent: step === STEPS.READY ? "stretch" : "center",
+      alignItems: step === STEPS.READY ? "stretch" : "center",
+      position: "relative"
+    }}>
+      {/* Logo - Always visible at the top */}
+      {logo && (
+        <div style={{ 
+          display: "flex", 
+          justifyContent: "center", 
+          alignItems: "center",
+          padding: step === STEPS.READY ? "1rem" : "1rem 0",
+          marginBottom: step === STEPS.READY ? "0" : "1rem"
+        }}>
+          <img src={logo} alt="logo" width={90} style={{ maxWidth: "80px", height: "auto" }} />
+        </div>
+      )}
       {(userData.uuid || getLocalUUID()) && step !== STEPS.SELECT_LANGUAGE && (
         <div style={{ display: "flex", justifyContent: "flex-start", marginBottom: 10 }}>
           <button onClick={openEditProfilePopup} disabled={isLoading}>
@@ -824,13 +859,13 @@ export default function ChatbotInitial({ onComplete }) {
       {process.env.NODE_ENV === 'development' && (
         <div style={{ 
           position: "fixed", 
-          top: 10, 
-          right: 10, 
+          bottom: 50,
+          left: 10, 
           padding: "4px 8px", 
           background: wsConnected ? "#4CAF50" : wsConnecting ? "#FF9800" : "#F44336",
           color: "white",
           borderRadius: 4,
-          fontSize: 12,
+          fontSize: 14,
           zIndex: 1000
         }}>
           WS: {wsConnected ? "Connected" : wsConnecting ? "Connecting..." : "Disconnected"}
@@ -838,7 +873,7 @@ export default function ChatbotInitial({ onComplete }) {
       )}
 
       {/* Real-time Guidance from WebSocket */}
-      {guidance && (
+      {/* {guidance && (
         <div style={{ 
           background: "#e3f2fd", 
           border: "1px solid #2196F3", 
@@ -855,11 +890,14 @@ export default function ChatbotInitial({ onComplete }) {
             Dismiss
           </button>
         </div>
-      )}
-
+      )} */}
+      
       {step === STEPS.SELECT_LANGUAGE && (
         <>
-          <h2>באיזו שפה נוח לך לדבר?</h2>
+          <img src={logo} alt="logo" width={80}/>
+          <h2>בחירת שפה</h2>
+          <h6>Select language</h6>
+          <span style={{ fontSize: 24 }}>🌐</span>
           <div style={{ display: "grid", gap: 10 }}>
             {LANGS.map((l) => (
               <button key={l.code} onClick={() => selectLanguage(l.code)} disabled={isLoading}>
@@ -872,13 +910,13 @@ export default function ChatbotInitial({ onComplete }) {
 
       {step === STEPS.NEW_OR_EXISTING && (
         <>
-          <h2>האם השתמשת כאן בעבר?</h2>
+          <h2>האם זו השיחה הראשונה שלך עם מנטליקה?</h2>
           <div style={{ display: "grid", gap: 10 }}>
             <button onClick={chooseNew} disabled={isLoading}>
-              {isLoading ? "יוצר UUID…" : "אני משתמש/ת חדש/ה"}
+              {isLoading ? "יוצר קוד…" : "אני משתמש/ת חדש/ה"}
             </button>
             <button onClick={chooseExisting} disabled={isLoading}>
-              יש לי UUID
+              כבר דיברתי איתכם בעבר
             </button>
           </div>
         </>
@@ -921,12 +959,14 @@ export default function ChatbotInitial({ onComplete }) {
         />
       )}
       {step === STEPS.INTRODUCTION_KNOWN_CLIENT && (
-        <IntroKnownClient
-          isLoading={isLoading}
-          introKnownClient={chatBotInitialize?.isKnownClient || ""}
-          onContinue={handleIntroductionKnownClientContinue}
-          userName={ userData.nickname || ""}
-        />
+        <>
+          <IntroKnownClient
+            isLoading={isLoading}
+            introKnownClient={chatBotInitialize?.isKnownClient || ""}
+            onContinue={handleIntroductionKnownClientContinue}
+            userName={userData.nickname || ""}
+          />
+        </>
       )}
 
       {step === STEPS.COMPLETE_PROFILE && (
@@ -984,12 +1024,14 @@ export default function ChatbotInitial({ onComplete }) {
       )}
 
       {step === STEPS.READY && (
-        <>
-          <h2>מעולה, אפשר להמשיך 👌</h2>
-          <div style={{ marginTop: 10, fontSize: 14, color: "#555" }}>
-            UUID: <span style={{ direction: "ltr" }}>{userData.uuid || getLocalUUID()}</span>
-          </div>
-        </>
+        <div style={{ width: "100%", height: "100vh", display: "flex", flexDirection: "column", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+          <FlowChatPage 
+            userId={userData.userId} 
+            topic={selectedMainTopic} 
+            gender={userData.gender} 
+            birthYear={userData.birthYear} 
+            subTopic={selectedSubTopic} />
+        </div>
       )}
     </div>
   );

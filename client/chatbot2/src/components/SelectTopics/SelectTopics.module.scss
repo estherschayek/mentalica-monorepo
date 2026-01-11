@@ -91,7 +91,7 @@
   font-weight: 500;
   
   strong {
-    color: #e29ee9;
+    color: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     font-weight: 600;
   }
 }
@@ -147,7 +147,7 @@
   
   &:hover:not(:disabled) {
     background: #f8f9fa;
-    border-color: #e29ee9;
+    border-color: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     box-shadow: 0 4px 8px rgba(76, 175, 80, 0.15);
     transform: translateY(-2px);
   }
@@ -163,21 +163,21 @@
 }
 
 .topicButtonSelected {
-  background: linear-gradient(135deg,  #e29ee9 0%,  #e29ee9 100%);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
-  border-color:  #e29ee9;
-  box-shadow: 0 4px 12px rgba(219, 91, 241, 0.3);
+  border-color:  #efedf0;
+  box-shadow: 0 4px 12px linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   
   &:hover:not(:disabled) {
-    background: linear-gradient(135deg, #e29ee9 0%, #e29ee9 100%);
-    box-shadow: 0 6px 16px rgba(219, 91, 241, 0.3);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    box-shadow: 10px 6px 16px linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   }
 }
 
 .continueButton {
   width: 100%;
   padding: 16px 24px;
-  background: linear-gradient(135deg, #e29ee9 0%, #e29ee9 100%);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border: none;
   border-radius: 12px;
@@ -189,7 +189,7 @@
   margin-top: 8px;
   
   &:hover:not(:disabled) {
-    background: linear-gradient(135deg, #e29ee9 0%, #e29ee9 100%);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     box-shadow: 0 6px 16px rgba(219, 91, 241, 0.3);
     transform: translateY(-2px);
   }
@@ -210,7 +210,7 @@
   padding: 16px 24px;
   background: #f5f5f5;
   color: #333;
-  border: 2px solid #e29ee9;
+  border: 2px solid #764ba2;
   border-radius: 12px;
   font-size: 16px;
   font-weight: 600;
@@ -219,7 +219,7 @@
   margin-top: 8px;
   
   &:hover:not(:disabled) {
-    background: #e29ee9;
+    background: #764ba2;
     color: white;
     box-shadow: 0 4px 12px rgba(219, 91, 241, 0.3);
   }

@@ -7,7 +7,7 @@ const path = require("path");
 const { mongoose, connectToDB } = require("../commonServer/db");
 
 // ✅ Routes (חייבים להתקיים כקבצי routes שמייצאים router)
-const authRoutes = require("./routes/auth.routes");       // משתמש ב-auth.controller.js
+const authRoutes = require("./routes/authRoutes");       // משתמש ב-auth.controller.js
 const chatRoutes = require("./routes/chatRoutes");        // משתמש ב-chatController.js
 const flowRoutes = require("./routes/flowRoutes");        // משתמש ב-flowController.js (initFlow/nextAction/answerAction)
 const attachmentRoutes = require("./routes/attachments"); // משתמש ב-attachmentController.js (upload)

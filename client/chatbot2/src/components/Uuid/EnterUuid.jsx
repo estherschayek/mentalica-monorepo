@@ -5,7 +5,7 @@ const EnterUuid = ({ isLoading, onSubmit }) => {
   
     return (
       <>
-        <h2>הזן/י את ה-UUID שלך</h2>
+        <h2>הזן את הקוד שלך</h2>
         <input
           value={val}
           onChange={(e) => setVal(e.target.value)}
