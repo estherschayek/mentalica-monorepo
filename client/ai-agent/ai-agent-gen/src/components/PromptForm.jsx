@@ -44,7 +44,8 @@ const PromptForm = ({ history, userId, summary, conversationId, currentInput, on
                     userAnswer: currentInput || "",
                     recentHistoryText: recentHistoryText,
                     messages: lastMessages,
-                    emotionPattern: emotionToSend
+                    emotionPattern: emotionToSend,
+                    summary: summary || "",
                 },
                 
                 
