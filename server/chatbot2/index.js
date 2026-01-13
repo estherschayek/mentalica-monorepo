@@ -80,20 +80,20 @@ app.get("/health", (req, res) => {
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // -------------------- API Routes --------------------
-app.use("/api/auth", authRoutes);             // POST /api/auth/init וכו'
-app.use("/api/chat", chatRoutes);             // /start /message /ai-response
-app.use("/api/flow", flowRoutes);             // /init, /:chatId/next, /:chatId/answer
-app.use("/api/attachments", attachmentRoutes); // /upload
+app.use("/api/chatbot/auth", authRoutes);             // POST /api/auth/init וכו'
+app.use("/api/chatbot/chat", chatRoutes);             // /start /message /ai-response
+app.use("/api/chatbot/flow", flowRoutes);             // /init, /:chatId/next, /:chatId/answer
+app.use("/api/chatbot/attachments", attachmentRoutes); // /upload
 
 // Form data routes (organizations, topics, chatbot initialize)
 const formDataRoutes = require("../commonServer/routes/formDataRoutes");
-app.use("/api/form-data", formDataRoutes);
+app.use("/api/chatbot/form-data", formDataRoutes);
 
 const organizationRoutes = require("../commonServer/routes/organizationRoutes");
-app.use("/api/organizations", organizationRoutes);
+app.use("/api/chatbot/organizations", organizationRoutes);
 
 const chatBotInitializeRoutes = require("../commonServer/routes/chatBotInitializeRoutes");
-app.use("/api/form-data/chatbot-initialize", chatBotInitializeRoutes);
+app.use("/api/chatbot/form-data/chatbot-initialize", chatBotInitializeRoutes);
 
 // -------------------- 404 --------------------
 app.use((req, res) => {

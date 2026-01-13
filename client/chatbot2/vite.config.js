@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename)
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/chatbot2/', // Set base path for deployment
+  base: '/chatbot/', // Set base path for deployment
   plugins: [react()],
   resolve: {
     alias: {
