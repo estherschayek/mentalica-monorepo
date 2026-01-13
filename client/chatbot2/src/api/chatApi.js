@@ -1,11 +1,11 @@
 import axios from "axios";
 
-const API_ROOT = import.meta.env.VITE_CHATBOT_API_URL || "http://localhost:3004";
+const API_ROOT = import.meta.env.VITE_CHATBOT_API_URL || "api/chatbot";
 
 // בקשת מטפל (אם יש לך endpoint כזה)
 export const requestTherapist = async (chatId, userId) => {
   return unwrap(
-    axios.post(`${API_ROOT}/api/chat/request-therapist`, {
+    axios.post(`${API_ROOT}/chat/request-therapist`, {
       chatId,
       userId,
     })
@@ -35,40 +35,40 @@ const unwrap = async (promise) => {
 // ======================
 
 export const flowMatch = async ({ topic, gender, birthYear, subTopic, bestMatch = false }) => {
-  return unwrap(axios.post(`${API_ROOT}/api/flow/match`, { topic, subTopic, birthYear, gender, bestMatch }));
+  return unwrap(axios.post(`${API_ROOT}/flow/match`, { topic, subTopic, birthYear, gender, bestMatch }));
 };
 
 export const initFlow = async ({ chatId, flowId }) => {
-  return unwrap(axios.post(`${API_ROOT}/api/flow/init`, { chatId, flowId }));
+  return unwrap(axios.post(`${API_ROOT}/flow/init`, { chatId, flowId }));
 };
 
 export const getNextAction = async (chatId) => {
-  return unwrap(axios.get(`${API_ROOT}/api/flow/${chatId}/next`));
+  return unwrap(axios.get(`${API_ROOT}/flow/${chatId}/next`));
 };
 
 export const answerAction = async ({ chatId, ...payload }) => {
-  return unwrap(axios.post(`${API_ROOT}/api/flow/${chatId}/answer`, payload));
+  return unwrap(axios.post(`${API_ROOT}/flow/${chatId}/answer`, payload));
 };
 
 // ======================
 // CHAT (לא חובה למשימה שלך כרגע)
 // ======================
 export const startConversation = async ({ userId, topic, ipAddress }) => {
-  return unwrap(axios.post(`${API_ROOT}/api/chat/start`, { userId, topic, ipAddress }));
+  return unwrap(axios.post(`${API_ROOT}/chat/start`, { userId, topic, ipAddress }));
 };
 
 export const sendMessage = async ({ chatId, message }) => {
-  return unwrap(axios.post(`${API_ROOT}/api/chat/message`, { chatId, message }));
+  return unwrap(axios.post(`${API_ROOT}/chat/message`, { chatId, message }));
 };
 
 export const getAIResponse = async ({ message, context, chatId }) => {
-  return unwrap(axios.post(`${API_ROOT}/api/chat/ai-response`, { message, context, chatId }));
+  return unwrap(axios.post(`${API_ROOT}/chat/ai-response`, { message, context, chatId }));
 };
 
 export const getAllUserChats = async ({ userId }) => {
-  return unwrap(axios.post(`${API_ROOT}/api/chat/get-all-user-chats`, { userId }));
+  return unwrap(axios.post(`${API_ROOT}/chat/get-all-user-chats`, { userId }));
 };
 
 export const updateChatStatus = async ({ chatId, status }) => {
-  return unwrap(axios.post(`${API_ROOT}/api/chat/update-status`, { chatId, status }));
+  return unwrap(axios.post(`${API_ROOT}/chat/update-status`, { chatId, status }));
 };

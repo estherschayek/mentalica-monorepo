@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const API_ROOT =
-  import.meta.env.VITE_CHATBOT_API_URL || "http://localhost:3004";
+  import.meta.env.VITE_CHATBOT_API_URL || "api/chatbot";
 
 // helper אחיד (כמו שיש לך)
 const unwrap = async (promise) => {
@@ -28,13 +28,13 @@ const unwrap = async (promise) => {
 // 1️⃣ זיהוי לפי UUID (או משתמש חדש)
 export const initAuth = async (uuid) => {
   return unwrap(
-    axios.post(`${API_ROOT}/api/auth/init`, { uuid })
+    axios.post(`${API_ROOT}/auth/init`, { uuid })
   );
 };
 
 export const identifyUUID = async (uuid) => {
   return unwrap(
-    axios.post(`${API_ROOT}/api/auth/identify-uuid`, { uuid })
+    axios.post(`${API_ROOT}/auth/identify-uuid`, { uuid })
   );
 };
 
@@ -42,7 +42,7 @@ export const identifyUUID = async (uuid) => {
 export const generateUUID = async (ipAddress) => {
   return unwrap(
     axios.post(
-      `${API_ROOT}/api/auth/generate-uuid`,
+      `${API_ROOT}/auth/generate-uuid`,
       ipAddress ? { ipAddress } : {}
     )
   );
@@ -51,7 +51,7 @@ export const generateUUID = async (ipAddress) => {
 // 3️⃣ שליחת UUID למייל
 export const sendUUIDByEmail = async ({ email, uuid }) => {
   return unwrap(
-    axios.post(`${API_ROOT}/api/auth/send-uuid`, {
+    axios.post(`${API_ROOT}/auth/send-uuid`, {
       email,
       uuid,
     })
@@ -61,28 +61,28 @@ export const sendUUIDByEmail = async ({ email, uuid }) => {
 // 4️⃣ התחברות עם UUID קיים
 export const loginWithUUID = async (uuid) => {
   return unwrap(
-    axios.post(`${API_ROOT}/api/auth/login-with-uuid`, { uuid })
+    axios.post(`${API_ROOT}/auth/login-with-uuid`, { uuid })
   );
 };
 
 // 5️⃣ השלמת פרופיל (כינוי / מגדר / שנת לידה / שפה)
 export const completeProfile = async (payload) => {
   return unwrap(
-    axios.post(`${API_ROOT}/api/auth/complete-profile`, payload)
+    axios.post(`${API_ROOT}/auth/complete-profile`, payload)
   );
 };
 
 // 6️⃣ עדכון פרופיל (חלון קופץ)
 export const updateProfile = async (payload) => {
   return unwrap(
-    axios.post(`${API_ROOT}/api/auth/update-profile`, payload)
+    axios.post(`${API_ROOT}/auth/update-profile`, payload)
   );
 };
 
 // 7️⃣ קבלת פרופיל
 export const getProfile = async (uuid) => {
   return unwrap(
-    axios.post(`${API_ROOT}/api/auth/get-profile`, { uuid })
+    axios.post(`${API_ROOT}/auth/get-profile`, { uuid })
   );
 };
 
@@ -93,21 +93,21 @@ export const getProfile = async (uuid) => {
 // Get all organizations
 export const getOrganizations = async () => {
   return unwrap(
-    axios.get(`${API_ROOT}/api/organizations`)
+    axios.get(`${API_ROOT}/organizations`)
   );
 };
 
 // Get chatbot initialize data by organization ID
 export const getChatBotInitializeByOrganization = async (organizationId) => {
   return unwrap(
-    axios.get(`${API_ROOT}/api/form-data/chatbot-initialize/organization/${organizationId}`)
+    axios.get(`${API_ROOT}/form-data/chatbot-initialize/organization/${organizationId}`)
   );
 };
 
 // Get topics
 export const getTopics = async () => {
   return unwrap(
-    axios.get(`${API_ROOT}/api/form-data/flow-route-form-data`).then(res => {
+    axios.get(`${API_ROOT}/form-data/flow-route-form-data`).then(res => {
       // Extract topics from the response
       if (res.success && res.data) {
         console.log("🔵 Topics response:", res.data);
