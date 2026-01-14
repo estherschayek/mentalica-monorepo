@@ -1,4 +1,4 @@
-// server/chatbot2/middleware/upload.js
+// server/chatbot/middleware/upload.js
 const path = require("path");
 const multer = require("multer");
 const fs = require("fs");

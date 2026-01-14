@@ -1,4 +1,4 @@
-// server/chatbot2/controllers/attachmentController.js
+// server/chatbot/controllers/attachmentController.js
 const Attachment = require("../../commonServer/models/Attachment");
 
 exports.uploadAttachment = async (req, res) => {

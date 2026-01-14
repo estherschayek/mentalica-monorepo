@@ -4,7 +4,7 @@
 
 1. **Install the `ws` package:**
    ```bash
-   cd server/chatbot2
+   cd server/chatbot
    npm install ws
    ```
 

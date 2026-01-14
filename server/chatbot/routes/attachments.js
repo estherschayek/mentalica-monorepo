@@ -1,4 +1,4 @@
-// server/chatbot2/routes/attachments.js
+// server/chatbot/routes/attachments.js
 const express = require("express");
 const router = express.Router();
 const { upload } = require("../middleware/upload");

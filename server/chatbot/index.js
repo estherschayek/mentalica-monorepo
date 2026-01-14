@@ -1,4 +1,4 @@
-// server/chatbot2/index.js
+// server/chatbot/index.js
 require("dotenv").config();
 
 const express = require("express");
@@ -72,7 +72,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // -------------------- Health --------------------
 app.get("/health", (req, res) => {
-  res.json({ status: "ok", service: "chatbot2" });
+  res.json({ status: "ok", service: "chatbot" });
 });
 
 // -------------------- Static uploads --------------------

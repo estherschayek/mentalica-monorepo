@@ -1,8 +1,8 @@
-# WebSocket Integration Guide for Chatbot2
+# WebSocket Integration Guide for chatbot
 
 ## Overview
 
-This guide explains how WebSocket is integrated across all pages in chatbot2 to provide real-time features and improve user experience.
+This guide explains how WebSocket is integrated across all pages in chatbot to provide real-time features and improve user experience.
 
 ## Architecture
 

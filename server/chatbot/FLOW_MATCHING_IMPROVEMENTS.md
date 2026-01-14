@@ -92,20 +92,20 @@ POST /api/flow/match
 
 ## Files Created/Modified
 
-1. **`server/chatbot2/services/flowMatchingService.js`** ✅ NEW
+1. **`server/chatbot/services/flowMatchingService.js`** ✅ NEW
    - Complete flow matching service
    - Age calculation and range matching
    - Caching for performance
 
-2. **`server/chatbot2/controllers/flowController.js`** ✅ UPDATED
+2. **`server/chatbot/controllers/flowController.js`** ✅ UPDATED
    - Improved controller with better error handling
    - Support for `bestMatch` parameter
    - Better logging
 
-3. **`server/chatbot2/routes/flowRoutes.js`** ✅ NEW
+3. **`server/chatbot/routes/flowRoutes.js`** ✅ NEW
    - Route definition for flow matching
 
-4. **`server/chatbot2/index.js`** ✅ UPDATED
+4. **`server/chatbot/index.js`** ✅ UPDATED
    - Added flow routes
 
 ## Benefits
