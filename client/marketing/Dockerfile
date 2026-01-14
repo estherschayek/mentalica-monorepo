@@ -73,10 +73,10 @@ COPY client/admin ./admin
 RUN cd admin && npm run build
 
 # --- Build Chatbot ---
-COPY client/chatbot2/package*.json ./chatbot2/
-RUN cd chatbot2 && npm install
-COPY client/chatbot2 ./chatbot2
-RUN cd chatbot2 && npm run build
+COPY client/chatbot/package*.json ./chatbot/
+RUN cd chatbot && npm install
+COPY client/chatbot ./chatbot
+RUN cd chatbot && npm run build
 
 
 # ---------------------------
@@ -89,7 +89,7 @@ RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
 RUN mkdir -p dist/videoOneOne && cp -r ../videoOneOne/dist/* dist/videoOneOne
 RUN mkdir -p dist/videoGroup && cp -r ../videoGroup/dist/* dist/videoGroup
 RUN mkdir -p dist/admin && cp -r ../admin/dist/* dist/admin
-RUN mkdir -p dist/chatbot2 && cp -r ../chatbot2/dist/* dist/chatbot2
+RUN mkdir -p dist/chatbot && cp -r ../chatbot/dist/* dist/chatbot
 
 # ---------------------------
 # Production NGINX stage

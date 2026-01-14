@@ -45,7 +45,7 @@ src/components/Chat/
 
 #### WebSocket Server Setup
 ```javascript
-// server/chatbot2/websocket/server.js
+// server/chatbot/websocket/server.js
 const WebSocket = require('ws');
 
 const wss = new WebSocket.Server({ 

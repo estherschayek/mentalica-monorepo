@@ -2,15 +2,15 @@ FROM node:18-alpine
 
 WORKDIR /app
 # Copy package files
-COPY server/chatbot2/package.json ./package.json
+COPY server/chatbot/package.json ./package.json
 
 # Ensure package-lock.json is copied
-COPY server/chatbot2/package-lock.json ./package-lock.json
+COPY server/chatbot/package-lock.json ./package-lock.json
 # התקנה מדויקת
 RUN npm ci --omit=dev
 
 # Copy source code
-COPY server/chatbot2 ./chatbot2
+COPY server/chatbot ./chatbot
 
 # Copy commonServer code
 COPY server/commonServer ./commonServer

@@ -132,10 +132,10 @@ services:
   server-chatbot:
     build:
      context: ./
-     dockerfile: server/chatbot2/Dockerfile
+     dockerfile: server/chatbot/Dockerfile
     container_name: server-chatbot
     env_file:
-      - ./server/chatbot2/.env
+      - ./server/chatbot/.env
     environment:
       - NODE_ENV=production
       - PORT=3005

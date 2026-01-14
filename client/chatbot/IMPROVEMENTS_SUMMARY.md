@@ -64,7 +64,7 @@
 ### Backend (Required)
 1. **WebSocket Server Setup**
    ```javascript
-   // Need to create: server/chatbot2/websocket/server.js
+   // Need to create: server/chatbot/websocket/server.js
    const WebSocket = require('ws');
    const wss = new WebSocket.Server({ port: 3005, path: '/ws' });
    ```
@@ -106,7 +106,7 @@
 ## Files Created
 
 ```
-client/chatbot2/
+client/chatbot/
 ├── src/
 │   ├── services/
 │   │   └── websocketService.js          ✅ NEW
