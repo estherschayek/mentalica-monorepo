@@ -1,11 +1,17 @@
 import mongoose from 'mongoose';
 
 const messageSchema = new mongoose.Schema({
-  role: { type: String, required: true }, 
+  role: { type: String }, 
   content: { type: String, required: true },
     
-  timestamp: { type: Date, default: Date.now }
-}, { _id: false });
+  timestamp: { type: Date, default: Date.now },
+  metadata: { 
+    type: mongoose.Schema.Types.Mixed, 
+    default: {} 
+  }
+}, { _id: false,
+  strict: false
+ });
 
 const conversationSchema = new mongoose.Schema({
   userId: { type: String, required: true },

@@ -37,8 +37,7 @@ router.post('/send', async (req, res) => {
     try {
 
 
-       //rawUserText הוספתי את 
-        const { userId, message, conversationId, rawUserText } = req.body;
+        const { userId, message, conversationId, rawUserText, fullPrompt } = req.body;
         // ולידציה קשיחה למזהים
         if (!userId || typeof userId !== 'string' || userId.trim() === '' || userId === 'unknown') {
             console.error(`[SERVER] מזהה משתמש לא תקין:`, userId);
@@ -68,7 +67,7 @@ router.post('/send', async (req, res) => {
         let agentResult;
         const textToSave = rawUserText || message;
         // textToSave הוספתי כפרמטר רביעי
-        agentResult = await createEmpathicResponse(userId, message, conversationId, textToSave);
+        agentResult = await createEmpathicResponse(userId, message, conversationId, textToSave, { fullPrompt: fullPrompt });
 
         // שליפת השיחה המעודכנת והתקציר מתוך השיחה
         const updatedConversation = await getConversation(agentResult.conversationId || conversationId);
@@ -187,7 +186,7 @@ router.post('/continue/:userId/:conversationId', async (req, res) => {
 
         const { userId, conversationId } = req.params;
         //rawUserText הוספתי גם חילוץ והצבה ל
-        const { message, rawUserText } = req.body;
+        const { message, rawUserText, fullPrompt} = req.body;
         // ולידציה קשיחה
         if (!userId || typeof userId !== 'string' || userId.trim() === '' || userId === 'unknown') {
             console.error(`[SERVER] מזהה משתמש לא תקין (המשך):`, userId);
@@ -224,7 +223,7 @@ router.post('/continue/:userId/:conversationId', async (req, res) => {
         let agentResult;
         //textToSave הוספתי את   
         const textToSave = rawUserText || message;
-        agentResult = await createEmpathicResponse(userId, message, conversationId, textToSave);
+        agentResult = await createEmpathicResponse(userId, message, conversationId, textToSave, { fullPrompt: fullPrompt });
 
         // שליפת השיחה המעודכנת והתקציר מתוך השיחה
         const updatedConversation = await getConversation(agentResult.conversationId || conversationId);
