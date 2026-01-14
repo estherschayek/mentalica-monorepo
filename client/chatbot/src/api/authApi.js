@@ -1,7 +1,8 @@
 import axios from "axios";
 
+// Use absolute path to avoid issues when client is served from /chatbot/ subdirectory
 const API_ROOT =
-  import.meta.env.VITE_CHATBOT_API_URL || "api/chatbot";
+  import.meta.env.VITE_CHATBOT_API_URL || "/api/chatbot";
 
 // helper אחיד (כמו שיש לך)
 const unwrap = async (promise) => {

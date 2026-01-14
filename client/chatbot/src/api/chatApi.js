@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const API_ROOT = import.meta.env.VITE_CHATBOT_API_URL || "api/chatbot";
+// Use absolute path to avoid issues when client is served from /chatbot/ subdirectory
+const API_ROOT = import.meta.env.VITE_CHATBOT_API_URL || "/api/chatbot";
 
 // בקשת מטפל (אם יש לך endpoint כזה)
 export const requestTherapist = async (chatId, userId) => {
