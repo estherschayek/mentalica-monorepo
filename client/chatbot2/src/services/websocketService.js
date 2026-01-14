@@ -12,7 +12,8 @@
 class WebSocketService {
   constructor() {
     this.ws = null;
-    this.url = null;
+    this.baseUrl = null; // Store the base WebSocket URL
+    this.connectionParams = null; // Store connection parameters
     this.reconnectAttempts = 0;
     this.maxReconnectAttempts = 5;
     this.reconnectDelay = 1000;
@@ -39,15 +40,19 @@ class WebSocketService {
       return;
     }
     
-    // Create connection identifier
+    // Create connection identifier for comparison
     const connectionId = `${url}-${chatId || ''}-${userId || ''}-${uuid}`;
     
-    if (this.isConnecting || (this.isConnected && this.url === connectionId)) {
+    // Check if already connected with same parameters
+    if (this.isConnecting || (this.isConnected && this.baseUrl === url && 
+        JSON.stringify(this.connectionParams) === JSON.stringify({ chatId, userId, uuid, sessionId }))) {
       console.log("WebSocket already connected or connecting");
       return;
     }
 
-    this.url = connectionId;
+    // Store base URL and params separately
+    this.baseUrl = url;
+    this.connectionParams = { chatId, userId, uuid, sessionId };
     this.isConnecting = true;
 
     try {
@@ -58,7 +63,9 @@ class WebSocketService {
       if (userId) wsUrl.searchParams.set('userId', userId);
       if (sessionId) wsUrl.searchParams.set('sessionId', sessionId);
 
-      this.ws = new WebSocket(wsUrl.toString());
+      const finalUrl = wsUrl.toString();
+      console.log("🔌 Connecting to WebSocket:", finalUrl);
+      this.ws = new WebSocket(finalUrl);
 
       this.ws.onopen = () => {
         console.log("✅ WebSocket connected", { chatId, userId, uuid });
@@ -96,8 +103,9 @@ class WebSocketService {
           const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
           console.log(`Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})...`);
           setTimeout(() => {
-            if (this.url && uuid) {
-              this.connect(this.url, { chatId, userId, uuid, sessionId });
+            // Use stored baseUrl and connectionParams for reconnection
+            if (this.baseUrl && this.connectionParams) {
+              this.connect(this.baseUrl, this.connectionParams);
             }
           }, delay);
         }
@@ -291,7 +299,8 @@ class WebSocketService {
     }
     this.isConnected = false;
     this.isConnecting = false;
-    this.url = null;
+    this.baseUrl = null;
+    this.connectionParams = null;
     this.reconnectAttempts = 0;
   }
 

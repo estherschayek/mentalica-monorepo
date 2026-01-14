@@ -16,25 +16,27 @@ const Chat = require('../../commonServer/models/Chat');
 const flowService = require('../services/flowService');
 
 class WebSocketServer {
-  constructor(server, port = 3005) {
+  constructor(server, port = 3006) {
     this.port = port;
     this.wss = null;
     this.clients = new Map(); // Map of uuid -> WebSocket connection
     this.chatClients = new Map(); // Map of chatId -> Set of WebSocket connections
     
     // Create WebSocket server
+    // Support both /ws (direct) and /api/chatbot/ws (via nginx proxy)
+    const wsPath = process.env.WS_PATH || '/api/chatbot/ws';
     if (server) {
       // Attach to existing HTTP server
       this.wss = new WebSocket.Server({ 
         server,
-        path: '/ws',
+        path: wsPath,
         verifyClient: this.verifyClient.bind(this)
       });
     } else {
       // Create standalone WebSocket server
       this.wss = new WebSocket.Server({ 
         port: this.port,
-        path: '/ws',
+        path: wsPath,
         verifyClient: this.verifyClient.bind(this)
       });
     }
@@ -46,28 +48,42 @@ class WebSocketServer {
   /**
    * Verify client connection (authentication)
    */
-  async verifyClient(info) {
+   verifyClient(info,done) {
     const url = new URL(info.req.url, `http://${info.req.headers.host}`);
     const uuid = url.searchParams.get('uuid');
     
     if (!uuid) {
-      console.log('❌ WebSocket connection rejected: No UUID provided');
-      return false;
+      // console.log('❌ WebSocket connection rejected: No UUID provided');
+      // return false;
+      return done(false, 401, 'No UUID provided');
     }
 
     // Verify user exists
-    try {
-      const user = await User.findOne({ uuid, role: 'patient' });
+    // try {
+    //   const user = await User.findOne({ uuid, role: 'patient' });
+    //   if (!user) {
+    //     console.log(`❌ WebSocket connection rejected: User not found for UUID ${uuid}`);
+    //     return false;
+    //   }
+    //   return true;
+    // } catch (error) {
+    //   console.error('❌ Error verifying WebSocket client:', error);
+    //   return false;
+    // }
+
+    User.findOne({ uuid, role: 'patient' })
+    .then(user => {
       if (!user) {
-        console.log(`❌ WebSocket connection rejected: User not found for UUID ${uuid}`);
-        return false;
+        return done(false, 401, 'User not found');
       }
-      return true;
-    } catch (error) {
-      console.error('❌ Error verifying WebSocket client:', error);
-      return false;
-    }
-  }
+      done(true);
+    })
+    .catch(err => {
+      console.error(err);
+      done(false, 500, 'Verification error');
+    });
+}
+
 
   /**
    * Setup WebSocket event handlers
@@ -601,4 +617,3 @@ class WebSocketServer {
 }
 
 module.exports = WebSocketServer;
-

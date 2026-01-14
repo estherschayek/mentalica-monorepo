@@ -26,7 +26,15 @@ export const useWebSocket = (chatId, userId, enabled = true) => {
   const getWebSocketUrl = useCallback(() => {
     const apiUrl = import.meta.env.VITE_CHATBOT_API_URL || 'http://localhost:3004';
     // Convert HTTP/HTTPS to WS/WSS
-    return apiUrl.replace(/^http/, 'ws') + '/ws';
+    let baseUrl = apiUrl.replace(/^http/, 'ws');
+    // Remove trailing slash if present
+    baseUrl = baseUrl.replace(/\/$/, '');
+    // Add /api/chatbot/ws path
+    // If baseUrl already contains /api/chatbot, just add /ws, otherwise add /api/chatbot/ws
+    if (baseUrl.includes('/api/chatbot')) {
+      return baseUrl + '/ws';
+    }
+    return baseUrl + '/api/chatbot/ws';
   }, []);
 
   // Connect to WebSocket
