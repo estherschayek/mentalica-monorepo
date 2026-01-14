@@ -4,7 +4,7 @@
   "description": "Mentalica chatbot Service - Backend API for conversational AI",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
+    "start": "node chatbot/index.js",
     "dev": "nodemon index.js",
     "seed": "node seeds/seedRouters.js",
     "test": "echo \"Error: no test specified\" && exit 1"
