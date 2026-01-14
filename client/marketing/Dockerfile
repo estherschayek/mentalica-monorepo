@@ -17,6 +17,11 @@ FROM node:22 AS client
 # ---END disabling SSL strict verification NATIVE ---
 WORKDIR /app
 
+# --- Build commonClient first (so dependencies like axios exist and assets are available) ---
+COPY client/commonClient/package*.json ./commonClient/
+RUN cd commonClient && npm install
+COPY client/commonClient ./commonClient
+
 # --- Build Marketing ---
 COPY client/marketing/package*.json ./marketing/
 # נוסיף ניקוי לפני ההתקנה
@@ -24,11 +29,6 @@ RUN rm -rf marketing/node_modules marketing/package-lock.json
 RUN cd marketing && npm install
 COPY client/marketing ./marketing
 RUN cd marketing && npm run build
-
-# --- Build commonClient first (so dependencies like axios exist) ---
-COPY client/commonClient/package*.json ./commonClient/
-RUN cd commonClient && npm install
-COPY client/commonClient ./commonClient
 
 # --- Build Trainer ---
 COPY client/trainer/package*.json ./trainer/
