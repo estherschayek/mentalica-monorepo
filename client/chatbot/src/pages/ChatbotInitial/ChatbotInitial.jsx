@@ -894,7 +894,6 @@ export default function ChatbotInitial({ onComplete }) {
       
       {step === STEPS.SELECT_LANGUAGE && (
         <>
-          <img src={logo} alt="logo" width={80}/>
           <h2>בחירת שפה</h2>
           <h6>Select language</h6>
           <span style={{ fontSize: 24 }}>🌐</span>
