@@ -36,6 +36,7 @@ function getPreferredLanguage(user) {
       languages: user.languages || [],
       profileComplete,
       missingFields,
+      organizationId: user.organizationId || null,
     };
   }
   

@@ -2,15 +2,25 @@
 @use '@commonClient/styles/abstracts/_vars.scss' as *;
 
 .chatPage {
-    @include page-layout;
     display: flex;
     flex-direction: column;
     background-color: $bg-secondary;
-    height: calc(100vh - 80px);
+    height: calc(100vh - 120px);
     overflow: hidden;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: $spacing-xl;
+    gap: $spacing-md;
+    justify-content: space-between;
     @media (min-width: 500px) {
         width: 420px;
+        max-width: 420px;
         height: 100vh;
+    }
+    @media (min-width: 769px) {
+        width: 100%;
+        max-width: 1200px;
     }
 
     .pageHeader{
@@ -77,6 +87,7 @@
         justify-content: center;
         flex: 1;
         height: 100%;
+        width: 100%;
 
         .chatHeader{
             background-color: $bright-secondary-color;

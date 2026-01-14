@@ -24,7 +24,8 @@ const ChatBotInitializes = () => {
     anonymousExplanation: '',
     birthExplanation: '',
     genderExplanation: '',
-    languageExplanation: ''
+    languageExplanation: '',
+    isKnownClient: ''
   });
   const [successMessage, setSuccessMessage] = useState('');
   const navigate = useNavigate();
@@ -95,6 +96,12 @@ const ChatBotInitializes = () => {
       errors.languageExplanation = 'הסבר שפה חייב להכיל לפחות 10 תווים';
     }
 
+    if(!formData.isKnownClient.trim()) {
+      errors.isKnownClient = 'פתיחת שיחה ללקוח מוכר נדרש';
+    } else if(formData.isKnownClient.trim().length<10){
+      errors.isKnownClient = 'פתיחת שיחה ללקוח מוכר חייב להכיל לפחות 10 תווים';
+    }
+
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -107,7 +114,8 @@ const ChatBotInitializes = () => {
       anonymousExplanation: '',
       birthExplanation: '',
       genderExplanation: '',
-      languageExplanation: ''
+      languageExplanation: '',
+      isKnownClient: ''
     });
     setValidationErrors({});
     setEditing(null);
@@ -135,7 +143,8 @@ const ChatBotInitializes = () => {
         anonymousExplanation: formData.anonymousExplanation.trim(),
         birthExplanation: formData.birthExplanation.trim(),
         genderExplanation: formData.genderExplanation.trim(),
-        languageExplanation: formData.languageExplanation.trim()
+        languageExplanation: formData.languageExplanation.trim(),
+        isKnownClient: formData.isKnownClient.trim()
       };
 
       if (editing) {
@@ -165,7 +174,8 @@ const ChatBotInitializes = () => {
       anonymousExplanation: chatBotInit.anonymousExplanation || '',
       birthExplanation: chatBotInit.birthExplanation || '',
       genderExplanation: chatBotInit.genderExplanation || '',
-      languageExplanation: chatBotInit.languageExplanation || ''
+      languageExplanation: chatBotInit.languageExplanation || '',
+      isKnownClient: chatBotInit.isKnownClient || ''
     });
     setEditing(chatBotInit);
     setValidationErrors({});
@@ -358,7 +368,23 @@ const ChatBotInitializes = () => {
                     <span className="form-error">{validationErrors.languageExplanation}</span>
                   )}
                 </div>
-                
+
+                <div className="form-group form-group--full">
+                  <label className="form-label">פתיחת שיחה ללקוח מוכר *</label>
+                  <textarea 
+                    name="isKnownClient" 
+                    value={formData.isKnownClient} 
+                    onChange={handleChange}
+                    className={`form-input form-input--textarea ${validationErrors.isKnownClient ? 'form-input--error' : ''}`}
+                    placeholder="הכנס פתיחת שיחה ללקוח מוכר" 
+                    disabled={submitting}
+                    rows="3"
+                    required 
+                  />
+                  {validationErrors.isKnownClient && (
+                    <span className="form-error">{validationErrors.isKnownClient}</span>
+                  )}
+                </div>
               </div>
               
               <div className="form-actions">
@@ -415,6 +441,7 @@ const ChatBotInitializes = () => {
                       <th className="table-cell table-cell--head">הסבר תאריך לידה</th>
                       <th className="table-cell table-cell--head">הסבר מגדר</th>
                       <th className="table-cell table-cell--head">הסבר שפה</th>
+                      <th className="table-cell table-cell--head">פתיחת שיחה ללקוח מוכר</th>
                       <th className="table-cell table-cell--head">תאריך יצירה</th>
                       <th className="table-cell table-cell--head">תאריך עדכון אחרון</th>
                       <th className="table-cell table-cell--head table-cell--center">פעולות</th>
@@ -449,6 +476,10 @@ const ChatBotInitializes = () => {
                         <td className="table-cell">
                           {init.languageExplanation?.substring(0, 150)}
                           {init.languageExplanation?.length > 150 ? '...' : ''}
+                        </td>
+                        <td className="table-cell">
+                          {init.isKnownClient?.substring(0, 150)}
+                          {init.isKnownClient?.length > 150 ? '...' : ''}
                         </td>
                         <td className="table-cell">
                           {new Date(init.createdAt).toLocaleString("he-IL")}

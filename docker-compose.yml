@@ -128,6 +128,25 @@ services:
     networks:
       - app-net 
 
+# CHATBOT
+  server-chatbot:
+    build:
+     context: ./
+     dockerfile: server/chatbot2/Dockerfile
+    container_name: server-chatbot
+    env_file:
+      - ./server/chatbot2/.env
+    environment:
+      - NODE_ENV=production
+      - PORT=3005
+    ports:
+      - "3005:3005"
+    restart: always
+    networks:
+      - app-net 
+
+
+
 
 
 networks:

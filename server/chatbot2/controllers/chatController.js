@@ -126,3 +126,55 @@ exports.getAIResponse = async (req, res) => {
     return res.status(500).json({ success: false, error: err.message });
   }
 };
+
+exports.getAllUserChats = async(req,res)=>{
+  try {
+    const { userId } = req.body;
+    const userChats = await Chat.find({ user_id: userId }).sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, data: userChats });
+  } catch (error) {
+    console.error("getAllUserChats ERROR:", error?.message, error?.stack);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+}
+
+exports.updateChatStatus = async (req, res) => {
+  try {
+    const { chatId, status } = req.body;
+    
+    if (!chatId || !status) {
+      return res.status(400).json({
+        success: false,
+        message: "chatId and status are required",
+      });
+    }
+
+    // Validate status
+    const validStatuses = ["active", "ended", "abandoned"];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status. Must be one of: ${validStatuses.join(", ")}`,
+      });
+    }
+
+    const chat = await Chat.findById(chatId);
+    if (!chat) {
+      return res.status(404).json({ success: false, message: "Chat not found" });
+    }
+
+    chat.status = status;
+    
+    // If status is ended, set end_time
+    if (status === "ended" && !chat.end_time) {
+      chat.end_time = new Date();
+    }
+    
+    await chat.save();
+
+    return res.json({ success: true, chat });
+  } catch (err) {
+    console.error("updateChatStatus ERROR:", err?.message, err?.stack);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+};

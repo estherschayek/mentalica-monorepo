@@ -250,7 +250,7 @@ const LinkToExistingConversationAction = ({ isDisabled = false, onSave, value, o
         if (!isDisabled && selectedFlow) {
             // Extract gender and age from the selected flow's audience or use filter values
             // The flow's audience is a string that may contain gender and age information
-            const flowId = selectedFlow.id || selectedFlow._id;
+            const flowId = selectedFlow._id;
             const flowName = selectedFlow.name || '';
             const flowTopic = selectedFlow.topic || '';
             const flowSubTopic = selectedFlow.subTopic || '';

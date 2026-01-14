@@ -4,6 +4,7 @@ import useQuizAnimation from "../hooks/UseQuizAnimation.js";
 import { Link } from 'react-router-dom';
 import "../styles/styles.css";
 import "../styles/mediaqueries.css";
+import logo from '@commonClient/assets/logo.svg'
 
 function Quiz() {
   const { t } = useTranslation("quiz");
@@ -21,9 +22,7 @@ function Quiz() {
             <li>{t("step3")}</li>
           </ol>
           <p>{t("closing")}</p>
-          <Link to="/login">
-            <button className="start-here">{t("startButton")}</button>
-          </Link>
+            <button className="start-here"><a href={`${window.location.origin}/chatbot/`}>{t("startButton")}</a></button>
         </div>
         <div className="iphone">
           <div className="top-bar">
@@ -31,7 +30,7 @@ function Quiz() {
             <div className="speaker"></div>
           </div>
           <div className="screen">
-            <div className="chat-header">Mentalica</div>
+            <div className="chat-header">${logo}</div>
             <div className="chat-content">
               <div className="chat-bubble left" id="bubble1">{t("chat1")}</div>
               <div className="chat-bubble right" id="bubble2">{t("chat2")}</div>
