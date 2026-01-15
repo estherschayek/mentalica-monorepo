@@ -5,6 +5,7 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const { mongoose, connectToDB } = require("../commonServer/db");
+const User = require("../commonServer/models/User");
 
 // ✅ Routes (חייבים להתקיים כקבצי routes שמייצאים router)
 const authRoutes = require("./routes/authRoutes");       // משתמש ב-auth.controller.js
@@ -13,13 +14,13 @@ const flowRoutes = require("./routes/flowRoutes");        // משתמש ב-flowC
 const attachmentRoutes = require("./routes/attachments"); // משתמש ב-attachmentController.js (upload)
 
 const app = express();
-const PORT = process.env.PORT || 3004;
+const PORT = process.env.PORT || 3005;
 
 // -------------------- CORS --------------------
 const originsRaw = process.env.CORS_ORIGIN || process.env.ALLOWED_ORIGINS;
 let corsOrigins = originsRaw
   ? originsRaw.split(",").map((o) => o.trim().replace(/^["']|["']$/g, '')).filter(Boolean) // Remove quotes
-  : ["http://localhost:3003", "http://localhost:5173", "http://localhost:5174"];
+  : ["http://localhost:3005", "http://localhost:5173", "http://localhost:5174"];
 
 // Ensure localhost:5173 is always included in development
 if (process.env.NODE_ENV !== 'production' && !corsOrigins.includes('http://localhost:5173')) {
@@ -120,8 +121,44 @@ app.use((err, req, res, next) => {
 });
 
 // -------------------- Start --------------------
+async function ensureUserEmailIndex() {
+  try {
+    // Clean up existing null/empty emails so sparse unique index can work
+    await User.updateMany(
+      { $or: [{ email: null }, { email: "" }] },
+      { $unset: { email: "" } }
+    );
+
+    const indexes = await User.collection.indexes();
+    const emailIndex = indexes.find((idx) => idx.name === "email_1");
+
+    // If index is missing or not sparse/partial, recreate it correctly
+    const needsRecreate =
+      !emailIndex ||
+      (!emailIndex.sparse && !emailIndex.partialFilterExpression);
+
+    if (needsRecreate) {
+      if (emailIndex) {
+        await User.collection.dropIndex("email_1");
+      }
+      await User.collection.createIndex(
+        { email: 1 },
+        {
+          unique: true,
+          sparse: true,
+          partialFilterExpression: { email: { $type: "string" } },
+        }
+      );
+      console.log("✅ Recreated sparse unique index on users.email");
+    }
+  } catch (err) {
+    console.error("❌ Failed to ensure users.email index:", err.message);
+  }
+}
+
 connectToDB()
   .then(() => {
+    ensureUserEmailIndex();
     const server = app.listen(PORT, "0.0.0.0", () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`🌐 http://localhost:${PORT}`);

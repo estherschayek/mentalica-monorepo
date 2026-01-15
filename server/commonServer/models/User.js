@@ -73,7 +73,12 @@ userSchema.pre("save", async function (next) {
   // to work correctly, enabling multiple users with undefined email
   // Use unset() to completely remove the field from the document if it's null or empty
   if (this.email === null || this.email === '' || this.email === undefined) {
-    this.unset('email'); // Remove the field entirely from the document
+    // Mongoose v8 Document doesn't always expose unset(); use set/delete to remove the field.
+    this.set('email', undefined);
+    delete this.email;
+    if (this._doc) {
+      delete this._doc.email;
+    }
   }
 
   if (!this.isModified("password") || !this.password) return next();

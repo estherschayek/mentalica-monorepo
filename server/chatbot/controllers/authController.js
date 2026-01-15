@@ -134,12 +134,12 @@ exports.generateUUID = async (req, res) => {
       // Explicitly remove email field if it exists (Mongoose might have added it as null due to transforms)
       // This MUST happen before save() to prevent the duplicate key error
       if (user.email === null || user.email === '' || user.email === undefined) {
-        user.unset('email'); // Remove the field entirely - this sets it to undefined
-      }
-      
-      // Double-check: if email is still null after unset, explicitly delete it
-      if (user.email === null) {
-        delete user._doc.email; // Delete from the underlying document
+        // Mongoose v8 Document doesn't always expose unset(); use set/delete to remove the field.
+        user.set('email', undefined);
+        delete user.email;
+        if (user._doc) {
+          delete user._doc.email;
+        }
       }
       
       await user.save({ validateBeforeSave: true });

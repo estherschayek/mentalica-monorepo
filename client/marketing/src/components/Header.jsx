@@ -53,7 +53,6 @@ function Header() {
       <nav id="desktop-nav">
         <ul className="nav-links">
           <li><Link smooth to="/#mission">{t('mission')}</Link></li>
-          <li><Link smooth to="/#quiz">{t('quiz')}</Link></li>
           <li><Link smooth to="/faq">{t('faq')}</Link></li>
           <li><a href={`${window.location.origin}/chatbot/`}>{t('chatbot')}</a></li>
           <li><a href={`${window.location.origin}/ai-agent-gen/`}>{t('ai_chat')}</a></li>
@@ -87,7 +86,6 @@ function Header() {
       <nav id="mobile-nav" ref={mobileNavRef}>
         <ul className="mobile-nav-links">
           <li><Link smooth to="/#mission" onClick={handleLinkClick}>{t('mission')}</Link></li>
-          <li><Link smooth to="/#quiz" onClick={handleLinkClick}>{t('quiz')}</Link></li>
           <li><Link smooth to="/faq" onClick={handleLinkClick}>{t('faq')}</Link></li>
           <li><a href={`${window.location.origin}/chatbot/`}>{t('chatbot')}</a></li>
           <li><a href={`${window.location.origin}/ai-agent-gen/`}>{t('ai_chat')}</a></li>
