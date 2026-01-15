@@ -12,6 +12,7 @@ const authRoutes = require("./routes/authRoutes");       // משתמש ב-auth.c
 const chatRoutes = require("./routes/chatRoutes");        // משתמש ב-chatController.js
 const flowRoutes = require("./routes/flowRoutes");        // משתמש ב-flowController.js (initFlow/nextAction/answerAction)
 const attachmentRoutes = require("./routes/attachments"); // משתמש ב-attachmentController.js (upload)
+const vectorRoutes = require("./routes/vectorRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3005;
@@ -85,6 +86,7 @@ app.use("/api/chatbot/auth", authRoutes);             // POST /api/auth/init ו�
 app.use("/api/chatbot/chat", chatRoutes);             // /start /message /ai-response
 app.use("/api/chatbot/flow", flowRoutes);             // /init, /:chatId/next, /:chatId/answer
 app.use("/api/chatbot/attachments", attachmentRoutes); // /upload
+app.use("/api/chatbot/vector", vectorRoutes);         // vectorization endpoints
 
 // Form data routes (organizations, topics, chatbot initialize)
 const formDataRoutes = require("../commonServer/routes/formDataRoutes");

@@ -2,6 +2,7 @@ const { findMatchingFlows, findBestMatchingFlow } = require('../services/flowMat
 const Chat = require("../../commonServer/models/Chat");
 const ConversationFlow = require("../../commonServer/models/flowModel");
 const flowService = require("../services/flowService");
+const { queueVectorizeChat } = require("../services/vectorDbService");
 /**
  * Get flows matching topic, subtopic, age (from birthYear), and gender
  * 
@@ -124,6 +125,7 @@ exports.nextAction = async (req, res) => {
         );
         if (updateResult) {
           console.log(`✅ Chat ${chatId} status updated to 'ended' (from nextAction)`);
+          queueVectorizeChat(chatId, "nextAction");
         } else {
           console.warn(`⚠️ Chat ${chatId} not found when trying to update status to 'ended'`);
         }
@@ -230,6 +232,7 @@ exports.answerAction = async (req, res) => {
         );
         if (updateResult) {
           console.log(`✅ Chat ${chatId} status updated to 'ended' (from answerAction)`);
+          queueVectorizeChat(chatId, "answerAction");
         } else {
           console.warn(`⚠️ Chat ${chatId} not found when trying to update status to 'ended'`);
         }

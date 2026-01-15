@@ -1,3 +1,5 @@
+import React, { useRef, useState } from "react";
+
 const Composer=({ disabled, onSend, onTyping })=> {
     const [text, setText] = useState("");
     const typingTimeoutRef = useRef(null);

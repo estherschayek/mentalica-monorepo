@@ -1,3 +1,5 @@
+import React, { useMemo } from "react";
+const API_ROOT = import.meta.env.VITE_CHATBOT_API_URL || "/api/chatbot";
 const UploadCard=({ action, onContinue, disabled }) =>{
     const c = action?.content || {};
     const caption = c.caption || c.text || "העלאה";

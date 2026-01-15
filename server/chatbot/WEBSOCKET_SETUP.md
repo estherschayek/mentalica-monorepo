@@ -11,7 +11,7 @@
 ## How It Works
 
 The WebSocket server is automatically started when the Express server starts. It:
-- Attaches to the same HTTP server (port 3004)
+- Attaches to the same HTTP server (port 3005)
 - Uses the path `/ws` for WebSocket connections
 - Authenticates clients using UUID from query parameters
 - Supports both early connection (just UUID) and chat connection (UUID + chatId)
@@ -20,12 +20,12 @@ The WebSocket server is automatically started when the Express server starts. It
 
 The client connects to:
 ```
-ws://localhost:3004/ws?uuid=USER_UUID&chatId=CHAT_ID&userId=USER_ID
+ws://localhost:3005/ws?uuid=USER_UUID&chatId=CHAT_ID&userId=USER_ID
 ```
 
 For early connection (during onboarding):
 ```
-ws://localhost:3004/ws?uuid=USER_UUID
+ws://localhost:3005/ws?uuid=USER_UUID
 ```
 
 ## Features

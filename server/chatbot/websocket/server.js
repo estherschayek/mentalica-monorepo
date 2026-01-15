@@ -14,6 +14,7 @@ const { mongoose } = require('../../commonServer/db');
 const User = require('../../commonServer/models/User');
 const Chat = require('../../commonServer/models/Chat');
 const flowService = require('../services/flowService');
+const { queueVectorizeChat } = require('../services/vectorDbService');
 
 class WebSocketServer {
   constructor(server, port = 3006) {
@@ -415,6 +416,7 @@ class WebSocketServer {
           );
           if (updateResult) {
             console.log(`✅ Chat ${wsChatId} status updated to 'ended' via WebSocket (answerResult)`);
+            queueVectorizeChat(wsChatId, "ws:answerResult");
           } else {
             console.warn(`⚠️ Chat ${wsChatId} not found when trying to update status to 'ended'`);
           }
@@ -447,6 +449,7 @@ class WebSocketServer {
           );
           if (updateResult) {
             console.log(`✅ Chat ${wsChatId} status updated to 'ended' (nextResult.ended)`);
+            queueVectorizeChat(wsChatId, "ws:nextResult");
           } else {
             console.warn(`⚠️ Chat ${wsChatId} not found when trying to update status to 'ended'`);
           }

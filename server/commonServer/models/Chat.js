@@ -54,6 +54,18 @@ const chatSchema = new mongoose.Schema({
     type: String,
     enum: ["active", "ended", "abandoned"],
     default: "active"
+  },
+  vectorized_at: {
+    type: Date,
+    default: null
+  },
+  vectorized_id: {
+    type: String,
+    default: null
+  },
+  vectorized_error: {
+    type: String,
+    default: null
   }
 }, {
   timestamps: true // Automatically adds createdAt and updatedAt

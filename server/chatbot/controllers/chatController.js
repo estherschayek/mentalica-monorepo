@@ -2,6 +2,7 @@
 const Chat = require("../../commonServer/models/Chat");
 const Router = require("../../commonServer/models/Router");
 const aiService = require("../services/aiService");
+const { queueVectorizeChat } = require("../services/vectorDbService");
 
 
 function countWords(text) {
@@ -81,6 +82,9 @@ exports.handleMessage = async (req, res) => {
 
     chat.total_words = (chat.total_words || 0) + countWords(String(message));
     await chat.save();
+    if (status === "ended") {
+      queueVectorizeChat(chatId, "updateChatStatus");
+    }
 
     return res.json({ success: true });
   } catch (err) {

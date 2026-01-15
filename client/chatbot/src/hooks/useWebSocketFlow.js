@@ -20,7 +20,7 @@ export const useWebSocketFlow = (chatId, userId, uuid, enabled = true) => {
 
   // Get WebSocket URL from environment
   const getWebSocketUrl = useCallback(() => {
-    const apiUrl = import.meta.env.VITE_CHATBOT_API_URL || 'http://localhost:3004';
+    const apiUrl = import.meta.env.VITE_CHATBOT_API_URL || '/api/chatbot';
     // Convert HTTP/HTTPS to WS/WSS
     let baseUrl = apiUrl.replace(/^http/, 'ws');
     // Remove trailing slash if present
