@@ -1016,12 +1016,13 @@ export default function ChatbotInitial({ onComplete }) {
       {step === STEPS.COMPLETE_PROFILE && (
         <ProfileForm
           isLoading={isLoading}
+          genders={genders}
           initial={{
             nickname: userData.nickname || "",
             gender: userData.gender || "",
             birthYear: userData.birthYear || "",
           }}
-          languageLabel={LANGS.find((x) => x.code === (userData.language || "he"))?.label}
+          languageLabel={languages.find((x) => x.nameHeb === userData.language)?.nameHeb || userData.language || ""}
           anonymousExplanation={chatBotInitialize?.anonymousExplanation}
           birthExplanation={chatBotInitialize?.birthExplanation}
           genderExplanation={chatBotInitialize?.genderExplanation}

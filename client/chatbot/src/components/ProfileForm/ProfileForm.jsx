@@ -6,10 +6,11 @@ const ProfileForm = ({
     languageLabel,
     anonymousExplanation,
     birthExplanation,
+    genders,
     genderExplanation,
     onSubmit 
 }) => {
-    console.log("🔵 ProfileForm rendered, initial:", initial, "languageLabel:", languageLabel, "anonymousExplanation:", anonymousExplanation, "birthExplanation:", birthExplanation, "genderExplanation:", genderExplanation);
+    console.log("🔵 ProfileForm rendered, initial:", initial, "languageLabel:", languageLabel, "anonymousExplanation:", anonymousExplanation, "birthExplanation:", birthExplanation, "genderExplanation:", genderExplanation, "genders:", genders);
     const [nickname, setNickname] = useState(initial?.nickname || "");
     const [gender, setGender] = useState(initial?.gender || "");
     const [birthYear, setBirthYear] = useState(initial?.birthYear || "");
@@ -96,9 +97,19 @@ const ProfileForm = ({
                 disabled={isLoading}
             >
                 <option value="">בחר/י</option>
-                <option value="זכר">זכר</option>
-                <option value="נקבה">נקבה</option>
-                <option value="אחר">אחר</option>
+                {Array.isArray(genders) && genders.length > 0 ? (
+                    genders.map((g) => (
+                        <option key={g.nameHeb || g.nameEng} value={g.nameHeb || g.nameEng}>
+                            {g.nameHeb || g.nameEng}
+                        </option>
+                    ))
+                ) : (
+                    <>
+                        <option value="זכר">זכר</option>
+                        <option value="נקבה">נקבה</option>
+                        <option value="אחר">אחר</option>
+                    </>
+                )}
             </select>
 
             <div style={{ marginTop: 10, fontSize: 14, color: "#666" }}>
