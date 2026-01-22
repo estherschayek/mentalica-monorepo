@@ -28,7 +28,7 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
   // ====== מצב 2: עם פתיחת שיחה (אם כן עובד לך) ======
   
   // Note: userId, topic, gender, birthYear, subTopic are already available from props
-  // const FLOW_ID = "693aa5e619a044eb6a1ecc93"; // זה _id של ה-flow (ObjectId)
+
   const [chatId, setChatId] = useState(null);
   const[ flowId,setFlowId] = useState(null);
   const [currentAction, setCurrentAction] = useState(null);
@@ -140,7 +140,7 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
         console.log("✅ Flow matched:", matchedFlow._id);
         console.log("📋 Flow data:", matchedFlow);
       } else {
-        throw new Error("No matching flow found");
+        throw new Error("לא קיים נתב שיחה תואם מגדר וקבוצת גיל");
       }
     } catch (error) {
       console.error("❌ Error matching flow:", error);
@@ -721,14 +721,14 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
       {error && (
         <div className="cb-alert">
           <div className="cb-alert__title">שגיאה</div>
-          <div className="cb-alert__text">{error}</div>
+          <div className="cb-alert__text" style={{ color: "red" }}>{error}</div>
           <button 
             className="cb-btn cb-btn--ghost" 
-            onClick={boot} 
+            onClick={() => window.location.reload()}
             disabled={loading}
             style={{ color: "var(--text)" }}
           >
-            נסי שוב
+           שיחה חדשה
           </button>
         </div>
       )}

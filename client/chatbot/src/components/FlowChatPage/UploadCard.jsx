@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 const API_ROOT = import.meta.env.VITE_CHATBOT_API_URL || "/api/chatbot";
+const UPLOADS_BASE = import.meta.env.VITE_UPLOADS_BASE || "api/trainer";
 const UploadCard=({ action, onContinue, disabled }) =>{
     const c = action?.content || {};
     const caption = c.caption || c.text || "העלאה";
@@ -8,6 +9,26 @@ const UploadCard=({ action, onContinue, disabled }) =>{
     
     // Resolve image URL - handle base64, full URLs, and relative paths
     const resolvedImgUrl = useMemo(() => {
+      const normalizeUploadsBase = () => {
+        let base = String(UPLOADS_BASE || "").trim();
+        const origin = window.location.origin;
+
+        if (!base) return origin;
+        if (base === "api/trainer" || base.includes("/api/trainer")) {
+          return origin;
+        }
+        if (base.startsWith("/")) {
+          return `${origin}${base}`;
+        }
+        if (!/^https?:\/\//i.test(base)) {
+          const isLocalhost = /^localhost(:\d+)?/i.test(base);
+          base = `${isLocalhost ? "http" : "https"}://${base}`;
+        }
+        return base.replace(/\/$/, "");
+      };
+
+      const uploadsBase = normalizeUploadsBase();
+
       // Priority 1: If base64 data is provided directly, use it as data URL
       if (imageBase64) {
         // Check if it already has data: prefix
@@ -35,9 +56,12 @@ const UploadCard=({ action, onContinue, disabled }) =>{
           return imgUrl;
         }
         
-        // If it's a localhost:3000 URL, replace with API_ROOT (localhost:3004)
-        if (imgUrl.includes("localhost:3000")) {
-          return imgUrl.replace("http://localhost:3000", API_ROOT);
+        // If it's a localhost URL, replace with the appropriate base
+        if (imgUrl.includes("localhost:3000") || imgUrl.includes("localhost:3004") || imgUrl.includes("localhost:3005")) {
+          return imgUrl
+            .replace("http://localhost:3000", uploadsBase)
+            .replace("http://localhost:3004", API_ROOT)
+            .replace("http://localhost:3005", API_ROOT);
         }
         
         // If it's already a full URL (http/https), use it as-is
@@ -45,6 +69,14 @@ const UploadCard=({ action, onContinue, disabled }) =>{
           return imgUrl;
         }
         
+        // If it's a relative uploads path, use uploads base
+        if (imgUrl.startsWith("/uploads")) {
+          if (uploadsBase.endsWith("/uploads")) {
+            return `${uploadsBase}${imgUrl.slice("/uploads".length)}`;
+          }
+          return `${uploadsBase}${imgUrl}`;
+        }
+
         // If it's a relative path (starts with /), prepend API_ROOT
         if (imgUrl.startsWith("/")) {
           return `${API_ROOT}${imgUrl}`;

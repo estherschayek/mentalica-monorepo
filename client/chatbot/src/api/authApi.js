@@ -118,3 +118,35 @@ export const getTopics = async () => {
     })
   );
 };
+
+export const getLanguagesGendersFormData = async () => {
+  try {
+    const res = await axios.get(`${API_ROOT}/form-data/languages-genders-form-data`);
+    if (res?.data?.success && res.data.data) {
+      console.log("🔵 Languages and genders response:", res.data.data);
+      return { success: true, data: res.data.data };
+    }
+  } catch (err) {
+    console.warn("⚠️ languages-genders-form-data failed, trying fallback endpoints");
+  }
+
+  // Fallback: combine data from profile-form-data + flow-route-form-data
+  try {
+    const [profileRes, flowRes] = await Promise.all([
+      axios.get(`${API_ROOT}/form-data/profile-form-data`),
+      axios.get(`${API_ROOT}/form-data/flow-route-form-data`),
+    ]);
+
+    const languages = profileRes?.data?.data?.languages || [];
+    const genders = flowRes?.data?.data?.genders || [];
+
+    return { success: true, data: { languages, genders } };
+  } catch (err) {
+    const status = err?.response?.status;
+    return {
+      success: false,
+      status,
+      error: err?.message || "Request failed",
+    };
+  }
+};

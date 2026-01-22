@@ -19,17 +19,42 @@ export const useWebSocketEarly = (uuid, userId = null, enabled = true) => {
 
   // Get WebSocket URL from environment
   const getWebSocketUrl = useCallback(() => {
-    const apiUrl = import.meta.env.VITE_CHATBOT_API_URL || '/api/chatbot';
-    // Convert HTTP/HTTPS to WS/WSS
-    let baseUrl = apiUrl.replace(/^http/, 'ws');
-    // Remove trailing slash if present
-    baseUrl = baseUrl.replace(/\/$/, '');
-    // Add /api/chatbot/ws path
-    // If baseUrl already contains /api/chatbot, just add /ws, otherwise add /api/chatbot/ws
-    if (baseUrl.includes('/api/chatbot')) {
-      return baseUrl + '/ws';
+    const raw = (import.meta.env.VITE_CHATBOT_API_URL || "/api/chatbot").trim();
+    let apiUrl = raw;
+
+    // If production domain but API URL points to localhost, override to current origin
+    if (typeof window !== "undefined") {
+      const isLocalHost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+      if (!isLocalHost && /localhost|127\.0\.0\.1/i.test(apiUrl)) {
+        apiUrl = `${window.location.origin}/api/chatbot`;
+      }
     }
-    return baseUrl + '/api/chatbot/ws';
+
+    // If relative, prefix with current origin
+    if (apiUrl.startsWith("/")) {
+      apiUrl = `${window.location.origin}${apiUrl}`;
+    }
+
+    // If missing protocol, infer it
+    if (!/^https?:\/\//i.test(apiUrl)) {
+      const isLocalhost = /^localhost(:\d+)?/i.test(apiUrl);
+      apiUrl = `${isLocalhost ? "http" : "https"}://${apiUrl}`;
+    }
+
+    // If someone set the SPA base (e.g. https://domain.com/chatbot), strip it
+    if (apiUrl.includes("/chatbot") && !apiUrl.includes("/api/chatbot")) {
+      apiUrl = apiUrl.replace(/\/chatbot\/?$/, "");
+    }
+
+    // Convert HTTP/HTTPS to WS/WSS
+    let baseUrl = apiUrl.replace(/^http/i, "ws");
+    baseUrl = baseUrl.replace(/\/$/, "");
+
+    // Add /api/chatbot/ws path
+    if (baseUrl.includes("/api/chatbot")) {
+      return baseUrl + "/ws";
+    }
+    return baseUrl + "/api/chatbot/ws";
   }, []);
 
   // Connect to WebSocket early (with just UUID)

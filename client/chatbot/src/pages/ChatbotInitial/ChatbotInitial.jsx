@@ -14,6 +14,7 @@ import {
   getOrganizations,
   getChatBotInitializeByOrganization,
   getTopics,
+  getLanguagesGendersFormData
 } from "../../api/authApi";
 
 import UuidDelivery from "../../components/Uuid/UuidDelivery";
@@ -50,15 +51,6 @@ export default function ChatbotInitial({ onComplete }) {
   const { getUserData, setUserData } = useChatStore();
   const userData = getUserData();
 
-  const LANGS = useMemo(
-    () => [
-      { code: "he", label: "עברית" },
-      { code: "en", label: "English" },
-      { code: "ar", label: "العربية" },
-      { code: "ru", label: "Русский" },
-    ],
-    []
-  );
 
   const [step, setStep] = useState(STEPS.LOADING);
   const [error, setError] = useState("");
@@ -70,6 +62,8 @@ export default function ChatbotInitial({ onComplete }) {
   const [topics, setTopics] = useState([]);
   const [selectedMainTopic, setSelectedMainTopic] = useState(null);
   const [selectedSubTopic, setSelectedSubTopic] = useState(null);
+  const [languages, setLanguages] = useState([]);
+  const [genders, setGenders] = useState([]);
 
   const uuid = (userData.uuid || getLocalUUID()).trim();
 
@@ -99,6 +93,7 @@ export default function ChatbotInitial({ onComplete }) {
   useEffect(() => {
     (async () => {
       try {
+    
         // אם אין UUID בכלל -> מתחילים מבחירת שפה
         if (!uuid) {
           setStep(STEPS.SELECT_LANGUAGE);
@@ -188,6 +183,7 @@ export default function ChatbotInitial({ onComplete }) {
             // Still show the introduction step even if fetch fails
             setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
           }
+        
           return;
           
           // Fallback: go to profile completion
@@ -204,11 +200,31 @@ export default function ChatbotInitial({ onComplete }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    fetchLanguagesAndGenders()
+  }, []);
   // תמיד אפשר לערוך פרופיל (אחרי שיש UUID)
   const openEditProfilePopup = async () => {
     const current = useChatStore.getState().userData;
     const u = (current.uuid || getLocalUUID()).trim();
     if (!u) return;
+
+    const resolvedGenders = genders.length
+      ? genders
+      : [
+          { nameHeb: "זכר" },
+          { nameHeb: "נקבה" },
+          { nameHeb: "אחר" },
+        ];
+
+    const resolvedLanguages = languages.length
+      ? languages
+      : [
+          { nameHeb: "עברית" },
+          { nameHeb: "English" },
+          { nameHeb: "العربية" },
+          { nameHeb: "Русский" },
+        ];
 
     const html = `
       <div style="text-align:right; direction:rtl;">
@@ -218,9 +234,12 @@ export default function ChatbotInitial({ onComplete }) {
         <label style="display:block; font-weight:bold; margin-top:8px;">מגדר</label>
         <select id="p_gender" class="swal2-select" style="width:85%;">
           <option value="">בחר/י</option>
-          <option value="זכר" ${current.gender === "זכר" ? "selected" : ""}>זכר</option>
-          <option value="נקבה" ${current.gender === "נקבה" ? "selected" : ""}>נקבה</option>
-          <option value="אחר" ${current.gender === "אחר" ? "selected" : ""}>אחר</option>
+          ${resolvedGenders.map(
+            (g) =>
+              `<option value="${g.nameHeb}" ${
+                (current.gender || "") === g.nameHeb ? "selected" : ""
+              }>${g.nameHeb}</option>`
+          ).join("")}
         </select>
 
         <label style="display:block; font-weight:bold; margin-top:8px;">שנת לידה</label>
@@ -228,11 +247,11 @@ export default function ChatbotInitial({ onComplete }) {
 
         <label style="display:block; font-weight:bold; margin-top:8px;">שפה</label>
         <select id="p_language" class="swal2-select" style="width:85%;">
-          ${LANGS.map(
+          ${resolvedLanguages.map(
             (l) =>
-              `<option value="${l.code}" ${
-                (current.language || "he") === l.code ? "selected" : ""
-              }>${l.label}</option>`
+              `<option value="${l.nameHeb}" ${
+                (current.language || "") === l.nameHeb? "selected" : ""
+              }>${l.nameHeb}</option>`
           ).join("")}
         </select>
       </div>
@@ -372,6 +391,31 @@ export default function ChatbotInitial({ onComplete }) {
     }
   };
 
+  const fetchLanguagesAndGenders = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const data = await getLanguagesGendersFormData();
+      console.log("🔵 Languages and genders response:", data);
+      if (data?.success && data?.data) {
+        const nextLanguages = Array.isArray(data.data.languages) ? data.data.languages : [];
+        const nextGenders = Array.isArray(data.data.genders) ? data.data.genders : [];
+        setLanguages(nextLanguages);
+        setGenders(nextGenders);
+        console.log("✅ Languages fetched:", data.data.languages);
+        console.log("✅ Genders fetched:", data.data.genders);
+        return { languages: nextLanguages, genders: nextGenders };
+      } else {
+        throw new Error(data?.message || "Failed to fetch languages/genders");
+      }
+    } catch (e) {
+      console.error(e);
+      setError("לא הצלחתי לטעון את רשימת השפות והמגדרים");
+      return { languages: [], genders: [] };
+    } finally {
+      setIsLoading(false);
+    }
+  };
   // Fetch topics
   const fetchTopics = async () => {
     setIsLoading(true);
@@ -464,6 +508,7 @@ export default function ChatbotInitial({ onComplete }) {
     try {
       console.log("🔵 Fetching topics after introduction...");
       const topicsData = await getTopics();
+      fetchLanguagesAndGenders()
       console.log("🔵 Topics response:", topicsData);
       
       // Handle different response structures - topics might be in data.topics or data.data.topics
@@ -898,9 +943,9 @@ export default function ChatbotInitial({ onComplete }) {
           <h6>Select language</h6>
           <span style={{ fontSize: 24 }}>🌐</span>
           <div style={{ display: "grid", gap: 10 }}>
-            {LANGS.map((l) => (
-              <button key={l.code} onClick={() => selectLanguage(l.code)} disabled={isLoading}>
-                {l.label}
+            {languages.map((l) => (
+              <button key={l.nameHeb} onClick={() => selectLanguage(l.nameHeb)} disabled={isLoading}>
+                {l.nameHeb}
               </button>
             ))}
           </div>
@@ -986,6 +1031,7 @@ export default function ChatbotInitial({ onComplete }) {
 
       {step === STEPS.SELECT_TOPICS && (
         <SelectTopics
+          gender={userData.gender}
           isLoading={isLoading}
           topics={topics}
           selectedMainTopic={selectedMainTopic}

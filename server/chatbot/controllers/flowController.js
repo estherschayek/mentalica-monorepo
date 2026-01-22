@@ -162,6 +162,8 @@ exports.nextAction = async (req, res) => {
       } else if (action.type === "uploadImage" || action.type === "uploadFile") {
         botContent = action.content?.caption || action.content?.text || "העלה קובץ";
         meta.uploadType = action.type;
+        meta.imageUrl = action.content?.imageUrl || action.content?.url || null;
+        meta.caption = action.content?.caption || action.content?.text || null;
       } else if (action.type === "endConversation") {
         botContent = typeof action.content === "string"
           ? action.content

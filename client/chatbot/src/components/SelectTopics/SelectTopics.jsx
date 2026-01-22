@@ -1,6 +1,6 @@
 import styles from "./SelectTopics.module.scss";
 
-const SelectTopics = ({ isLoading, topics, selectedMainTopic, selectedSubTopic, onSelectMainTopic, onSelectSubTopic, onContinue, onBack }) => {
+const SelectTopics = ({ gender, isLoading, topics, selectedMainTopic, selectedSubTopic, onSelectMainTopic, onSelectSubTopic, onContinue, onBack }) => {
     console.log("🔵 SelectTopics rendered, topics:", topics, "selectedMainTopic:", selectedMainTopic, "selectedSubTopic:", selectedSubTopic);
     
     // Extract main topics from the topics array
@@ -36,7 +36,7 @@ const SelectTopics = ({ isLoading, topics, selectedMainTopic, selectedSubTopic, 
         return (
           <div className={styles.container}>
             <div className={styles.header}>
-              <h2>בחר/י נושא ראשי</h2>
+              {gender === "זכר" ? <h2>איך אתה מרגיש עכשיו ?</h2> : gender === "נקבה" ? <h2>איך את מרגישה עכשיו ?</h2> : <h2>איך אתה/את מרגיש/ה עכשיו?</h2>}
             </div>
             
             {mainTopics.length === 0 ? (
@@ -79,14 +79,14 @@ const SelectTopics = ({ isLoading, topics, selectedMainTopic, selectedSubTopic, 
               ← חזור
             </button>
             <div className={styles.selectedMainTopic}>
-              נושא ראשי: <strong>{selectedMainTopic}</strong>
+              הרגשה עכשוית: <strong>{selectedMainTopic}</strong>
             </div>
           </div>
           
           <div className={styles.header}>
-            <h2>בחר/י תת נושא</h2>
+            {gender === "זכר" ? <h2>פרט קצת יותר את מה שאתה מרגיש </h2> : gender === "נקבה" ? <h2>פרטי קצת יותר את מה שאת מרגישה </h2> : <h2>פרט/י קצת יותר את מה שאתה/את מרגיש/ה </h2>}
           </div>
-          
+
           {subTopics.length === 0 ? (
             <>
               <div className={styles.emptyState}>
