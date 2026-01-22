@@ -864,13 +864,16 @@ export default function ChatbotInitial({ onComplete }) {
       width: "100%",
       maxWidth: step === STEPS.READY ? "100%" : 550, 
       margin: "0 auto", 
-      padding: step === STEPS.READY ? 0 : "2rem", 
+      padding: step === STEPS.READY ? 0 : "clamp(1rem, 4vw, 2rem)", 
+      paddingBottom: step === STEPS.READY ? 0 : "clamp(3rem, 8vw, 5rem)",
       minHeight: "100vh", 
+      maxHeight: "100vh",
+      overflowY: "auto",
       display: "flex", 
       flexDirection: "column",
       color: "#333333",
       fontSize: "14px",
-      justifyContent: step === STEPS.READY ? "stretch" : "center",
+      justifyContent: step === STEPS.READY ? "stretch" : "flex-start",
       alignItems: step === STEPS.READY ? "stretch" : "center",
       position: "relative"
     }}>

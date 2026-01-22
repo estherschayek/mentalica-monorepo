@@ -89,6 +89,39 @@ body {
   transform: translateY(-2px);
 }
 
+/* ============================================ */
+/* PROFILE FORM RESPONSIVE */
+/* ============================================ */
+
+.cb-profileForm {
+  width: 100%;
+  padding-bottom: 24px;
+}
+
+@media (max-width: 400px) {
+  .cb-profileForm {
+    padding: 0 2px 48px;
+    margin-bottom: 16px;
+  }
+
+  .cb-profileForm h2 {
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .cb-profileForm label {
+    font-size: 14px;
+  }
+
+  .cb-profileForm input,
+  .cb-profileForm select,
+  .cb-profileForm button {
+    width: 100%;
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;

@@ -25,7 +25,7 @@ const ProfileForm = ({
     }, [initial]);
 
     return (
-        <>
+        <div className="cb-profileForm">
             <h2>כמה פרטים קצרים ונמשיך</h2>
 
             {anonymousExplanation && (
@@ -117,13 +117,13 @@ const ProfileForm = ({
             </div>
 
             <button
-                style={{ marginTop: 12 }}
+               
                 disabled={isLoading || !nickname.trim() || !gender || !birthYear}
                 onClick={() => onSubmit({ nickname: nickname.trim(), gender, birthYear })}
             >
                 {isLoading ? "שומר…" : "המשך"}
             </button>
-        </>
+        </div>
     )
 }
 
