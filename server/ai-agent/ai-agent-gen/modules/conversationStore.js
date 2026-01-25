@@ -1,11 +1,12 @@
 // backend/modules/conversationStore.js
 import { MongoClient } from 'mongodb';
 import { v4 as uuidv4 } from 'uuid';
+import dotenv from 'dotenv';
 
 // משתני הסביבה נטענים כבר ב-index.js
-
-const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/mentalica';
-const dbName = process.env.MONGODB_DB || 'mentalica';
+dotenv.config();
+const uri = process.env.MONGODB_URI ;
+const dbName = process.env.MONGODB_DB;
 
 let client;
 let db;
@@ -27,7 +28,7 @@ export async function connectMongo(forceReconnect = false) {
         if (client) {
           await client.close().catch(() => {});
         }
-  
+        console.log('uri:', uri);
         // יוצר לקוח חדש
         client = new MongoClient(uri, {
           serverSelectionTimeoutMS: 5000,
