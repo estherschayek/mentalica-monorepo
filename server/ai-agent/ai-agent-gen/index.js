@@ -6,12 +6,28 @@ import agentDecisionRoutes from './routes/agentDecisionRoutes.js';
 import promptRoutes from './routes/prompts.js';
 import { initializeAdvancedSystem } from './modules/empathyAgent.js';
 import { existsSync } from 'fs';
+import path from 'path';
 
 // טעינת משתני סביבה - עדיפות ל-.env.local בפיתוח
 
-// הכרחת טעינה מ-.env.local בלבד
-dotenv.config({ path: '.env.local', override: true });
-console.log('📁 נטען .env.local (הכרחית)');
+// Load env vars with preference to .env.local, fallback to .env (local dir, then repo root)
+const cwd = process.cwd();
+const candidatePaths = [
+  path.join(cwd, '.env.local'),
+  path.join(cwd, '.env'),
+  path.join(cwd, '..', '.env.local'),
+  path.join(cwd, '..', '.env'),
+  path.join(cwd, '..', '..', '.env.local'),
+  path.join(cwd, '..', '..', '.env'),
+];
+
+const envPath = candidatePaths.find((p) => existsSync(p));
+if (envPath) {
+  dotenv.config({ path: envPath, override: true });
+  console.log(`📁 נטען ${envPath}`);
+} else {
+  console.warn('⚠️ לא נמצא קובץ .env/.env.local');
+}
 
 // הדפסת debug למפתח OpenAI (רק חלק מהמפתח)
 const apiKey = process.env.OPENAI_API_KEY;
