@@ -37,7 +37,7 @@ router.post('/send', async (req, res) => {
     try {
 
 
-        const { userId, message, conversationId } = req.body;
+        const { userId, message, conversationId, rawUserText, fullPrompt } = req.body;
         // ולידציה קשיחה למזהים
         if (!userId || typeof userId !== 'string' || userId.trim() === '' || userId === 'unknown') {
             console.error(`[SERVER] מזהה משתמש לא תקין:`, userId);
@@ -65,7 +65,9 @@ router.post('/send', async (req, res) => {
 
         // הפעלת הסוכן המתאים עם המערכת החכמה החדשה
         let agentResult;
-        agentResult = await createEmpathicResponse(userId, message, conversationId);
+        const textToSave = rawUserText || message;
+        // textToSave הוספתי כפרמטר רביעי
+        agentResult = await createEmpathicResponse(userId, message, conversationId, textToSave, { fullPrompt: fullPrompt });
 
         // שליפת השיחה המעודכנת והתקציר מתוך השיחה
         const updatedConversation = await getConversation(agentResult.conversationId || conversationId);
@@ -183,8 +185,8 @@ router.post('/continue/:userId/:conversationId', async (req, res) => {
     try {
 
         const { userId, conversationId } = req.params;
-        const { message } = req.body;
-
+        //rawUserText הוספתי גם חילוץ והצבה ל
+        const { message, rawUserText, fullPrompt} = req.body;
         // ולידציה קשיחה
         if (!userId || typeof userId !== 'string' || userId.trim() === '' || userId === 'unknown') {
             console.error(`[SERVER] מזהה משתמש לא תקין (המשך):`, userId);
@@ -219,7 +221,9 @@ router.post('/continue/:userId/:conversationId', async (req, res) => {
 
         // הפעלת הסוכן המתאים עם המערכת החכמה החדשה
         let agentResult;
-        agentResult = await createEmpathicResponse(userId, message, conversationId);
+        //textToSave הוספתי את   
+        const textToSave = rawUserText || message;
+        agentResult = await createEmpathicResponse(userId, message, conversationId, textToSave, { fullPrompt: fullPrompt });
 
         // שליפת השיחה המעודכנת והתקציר מתוך השיחה
         const updatedConversation = await getConversation(agentResult.conversationId || conversationId);

@@ -48,7 +48,7 @@ import {
     generateKnowledgeSummary
 } from './emotionAwareSearch.js';
 import { performAdvancedEmotionAnalysis } from './advancedEmotionAnalyzer.js';
-
+import PromptLog from '../models/PromptLog.js';
 // משתני הסביבה נטענים כבר ב-index.js
 
 const llm = new ChatOpenAI({
@@ -469,7 +469,8 @@ import { createInvestigatorResponse } from './InvestigatorAgent.js';
 import { createAdvisorResponse } from './AdvisorAgent.js';
 import { getConversationStep } from './contextAwareAgent.js';
 
-export async function createEmpathicResponse(userId, userMessage, conversationId = null) {
+// rawTextToSave = null הוספת 
+export async function createEmpathicResponse(userId, userMessage, conversationId = null, rawTextToSave = null, extraData = {}) {
     const startTime = Date.now();
     // ולידציה קשיחה
     if (!userId || typeof userId !== 'string' || userId.trim() === '' || userId === 'unknown') {
@@ -481,6 +482,9 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         throw new Error('מזהה שיחה לא תקין');
     }
 
+    ///הוספת ההגדרות למניעת נפילה
+    let currentConversationId = conversationId;
+    const realContent = rawTextToSave || userMessage;
     try {
         // שלב 1: קביעת מצב השיחה
         let currentConversationId = conversationId;
@@ -500,7 +504,8 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
 
         // שלב 2: ניתוח רגשי
         console.log('[AGENT] מתחיל ניתוח רגשי...');
-        const emotionAnalysis = await analyzeEmotion(userMessage);
+        // realContent ל userMessage שינוי 
+        const emotionAnalysis = await analyzeEmotion(realContent);
         console.log('[AGENT] ניתוח רגשי הושלם:', emotionAnalysis ? `רגש: ${emotionAnalysis.dominant_emotion}, נושאים: ${emotionAnalysis.topics ? emotionAnalysis.topics.join(',') : 'ללא'}` : 'NULL');
 
         // שלב 3: קבלת קונטקסט אישי, תקציר שיחות קודמות, וכל השיחה הנוכחית
@@ -644,7 +649,9 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
         // בונה את האובייקט המלא של הודעת המשתמש כפי שנשמר במסד
         const userMessageObj = {
             type: 'user',
-            content: userMessage,
+            // realContent ל userMessage שינוי 
+
+            content: realContent,
             emotion: emotionAnalysis.dominant_emotion,
             topics: emotionAnalysis.topics,
             processingTime: 0,
@@ -652,7 +659,8 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
             aiModel: null,
             vectorSearchResults: [],
             metadata: {
-                step: conversationStep // שמירת שלב השיחה הנוכחי
+                step: conversationStep,
+                fullPrompt: extraData.fullPrompt || null
             }
         };
         await addMessageToConversation(currentConversationId, userMessageObj);
@@ -745,6 +753,33 @@ export async function createEmpathicResponse(userId, userMessage, conversationId
             lastInteraction: new Date(),
             sessionActive: true
         });
+        // 🔥 תוספת חדשה: שמירה ל-PromptLog עבור המטפל
+        // ---------------------------------------------------------
+        try {
+            const logEntry = new PromptLog({
+                conversationId: currentConversationId,
+                userId: userId,
+
+                // התוכן
+                originalUserText: realContent, // מה שהמשתמש כתב
+                fullPromptSent: extraData.fullPrompt || "generated-internally",
+                aiResponse: agentResponse,     // התשובה של ה-AI
+
+                // ההקשר
+                step: conversationStep,
+                detectedEmotion: emotionAnalysis.dominant_emotion,
+
+                // סטטוס (תמיד מתחיל כ-pending)
+                reviewStatus: 'pending'
+            });
+
+            await logEntry.save();
+            console.log("📝 נשמר לוג בקרה (PromptLog) - ממתין למטפל.");
+
+        } catch (logError) {
+            // שגיאה בלוג לא צריכה לעצור את השיחה, רק נדפיס אזהרה
+            console.error("⚠️ שגיאה בשמירת PromptLog:", logError.message);
+        }
 
         // תיעוד: ניתוב לסוכן לפי שלב השיחה, שמירה על קונטקסט, והערות ברורות
         // מחזיר לממשק את כל האובייקטים שנשמרים במסד הנתונים עבור תצוגה בצד הקליינט

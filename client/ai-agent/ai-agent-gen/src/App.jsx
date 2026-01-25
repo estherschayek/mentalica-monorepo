@@ -6,6 +6,7 @@ import { FaUserCircle } from "react-icons/fa";
 import { IconContext } from "react-icons";
 
 
+
 const App = () => {
     const [message, setMessage] = useState('');
     const [history, setHistory] = useState([]);
@@ -96,6 +97,7 @@ const App = () => {
                     if (userMsg && userMsg.type === 'user') {
                         conversationHistory.push({
                             user: userMsg.content,
+                            originalUserText: userMsg.content,
                             ai: aiMsg && aiMsg.type === 'agent' ? aiMsg.content : null,
                             agentName: aiMsg && aiMsg.agentName ? aiMsg.agentName : (aiMsg && aiMsg.type === 'agent' ? 'סוכן לא ידוע' : null),
                             timestamp: new Date(userMsg.timestamp),
@@ -130,32 +132,101 @@ const App = () => {
         setAgentDecisions([]); // איפוס החלטות הסוכן
     };
 
-    // שליחת הודעה לסוכן, הצגת שם הסוכן, ושמירת אובייקט השיחה המלא בלוג
-    const sendMessage = async () => {
-        if (!message.trim()) return;
+    // שליחת הודעה לסוכן: יצירת פרומפט חכם -> הצגה -> שליחה למוח -> קבלת תשובה
+    const sendMessage = async () => { 
+        // 1. קבלת הטקסט מה-state (במקום msgFromForm)
+        const text = message; 
+        if (!text || !text.trim()) return;
+
+        let userMessage = text;      // הטקסט הנקי (לתצוגה ול-DB) - כמו שהיה ב-PromptForm
+        let messageToAI = text;      // ברירת מחדל: הטקסט הרגיל
 
         setIsLoading(true);
-        const userMessage = message;
-        setMessage('');
+        setMessage(''); // ניקוי מידי
 
-        // לוג לפני שליחה
+        // --- כאן נכנסה הלוגיקה של PromptForm (במקום handleSmartGenerate) ---
+        try {
+            console.log("📜 (sendMessage) מכין פרומפט חכם...");
+            
+            // שימוש בפונקציה getCurrentSummary שקיימת כבר ב-App
+            const currentSummary = getCurrentSummary(); 
+            const emotionToSend = currentSummary?.dominantEmotion || "כללי";
+
+            const safeHistory = history || [];
+
+            // בניית ההיסטוריה לטקסט
+            const recentHistoryText = safeHistory.slice(-3).map(turn => {
+                let textBlock = "";
+                
+                const userContent = turn.originalUserText || turn.user;
+                if (userContent) textBlock += `[מטופל]: ${userContent}\n`;
+                
+                const aiContent = turn.agentMessageObj?.content || turn.ai;
+                if (aiContent) textBlock += `[מטפל]: ${aiContent}`;
+                
+                return textBlock;
+            }).join('\n');
+
+            console.log("📜 ההיסטוריה שנשלחת לשרת:", recentHistoryText);
+
+            const lastMessages = safeHistory.slice(-10).map(msg => ({
+                role: msg.ai ? 'agent' : 'user', 
+                content: msg.ai || msg.user || "" 
+            }));
+
+            const payload = {
+                userId,
+                conversationId: currentConversationId,
+                flowRouteName: "נתב שיחה בנושא בריאות הנפש",
+                clientData: {
+                    userAnswer: userMessage,
+                    recentHistoryText: recentHistoryText,
+                    messages: lastMessages,
+                    emotionPattern: emotionToSend,
+                    summary: currentSummary || "",
+                },
+            };
+
+            // קריאה לשרת לייצר פרומפט (בדיוק כמו ב-PromptForm)
+            const promptRes = await axios.post('/api/chat/prompts/generate-full', payload);
+            
+            if (promptRes.data.success) {
+                messageToAI = promptRes.data.prompt; // העדכון הקריטי!
+                console.log("✅ פרומפט חכם נוצר בהצלחה (sendMessage)");
+            } else {
+                console.warn("⚠️ השרת נכשל ביצירת פרומפט, שולח טקסט רגיל");
+            }
+
+        } catch (promptError) {
+            console.error("❌ שגיאה ביצירת פרומפט חכם (ממשיך רגיל):", promptError);
+        }
+
+        // לוג לפני שליחה 
         console.log('[CLIENT] שולח הודעה:', {
             userId,
-            userMessage,
-            currentConversationId
+            userMessage, 
+            currentConversationId,
+            messageToAI
         });
 
-        // הצגת הודעת המשתמש מיד עם שליחה, עם אינדיקציה שהסוכן "חושב"
+        // הצגת הודעת המשתמש מיד
         setHistory(prev => [
             ...prev,
             {
-                user: userMessage,
-                ai: null, // תשובת הסוכן עדיין לא התקבלה
+                user: messageToAI, // מציגים את הפרומפט המלא בבועה (כדי שתראה מה נשלח)
+                originalUserText: userMessage, // שדה חדש ששמרנו לצורך ההדגשה
+                ai: null, 
                 agentName: null,
                 timestamp: new Date(),
                 isThinking: true,
                 conversationObj: null,
-                userMessageObj: null,
+                // userMessageObj: null,
+                userMessageObj: {
+                    content: userMessage,
+                    metadata: {
+                        fullPrompt: messageToAI // <--- הנה זה!
+                    }
+                },
                 agentMessageObj: null,
                 summaryObj: null,
                 profileObj: null,
@@ -168,21 +239,21 @@ const App = () => {
                 ? `/api/chat/continue/${userId}/${currentConversationId}`
                 : `/api/chat/send`;
 
-            // לוג כתובת API
             console.log('[CLIENT] API endpoint:', endpoint);
 
-            // שליחת ההודעה לשרת
-            const res = await axios.post(endpoint, { userId, message: userMessage });
+            const res = await axios.post(endpoint, {
+                userId, 
+                message: messageToAI,    // הפרומפט המלא (למוח)
+                rawUserText: userMessage, // הטקסט הנקי (ל-DB)
+                fullPrompt: messageToAI
+            });
             // לוג תגובת שרת
             if (res.data.success) {
                 console.log('[CLIENT] תגובת שרת:', res.data);
+            } else {
+                console.error('Error connecting to server:', res.data.message || 'Unknown error');
             }
-            else {
-                console.error('Error connecting to server:', err.message);
-            }
-
-
-            // נניח שהשרת מחזיר גם agentName (listener/investigator/advisor)
+            
             const aiResponse = res.data.response || 'מצטער, לא הצלחתי לעבד את ההודעה';
             const agentName = res.data.agentName || 'סוכן לא ידוע';
 
@@ -195,7 +266,9 @@ const App = () => {
                     const aiMsg = messages[i + 1];
                     if (userMsg && userMsg.type === 'user') {
                         conversationHistory.push({
-                            user: userMsg.content,
+                            // כשטוענים מחדש, השרת מחזיר בדרך כלל את התוכן הנקי
+                            user: userMsg.content, 
+                            originalUserText: userMsg.content, 
                             ai: aiMsg && aiMsg.type === 'agent' ? aiMsg.content : null,
                             agentName: aiMsg && aiMsg.agentName ? aiMsg.agentName : (aiMsg && aiMsg.type === 'agent' ? 'סוכן לא ידוע' : null),
                             timestamp: new Date(userMsg.timestamp),
@@ -268,7 +341,7 @@ const App = () => {
             setIsLoading(false);
         }
     };
-
+    
     const handleKeyPress = (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
@@ -334,7 +407,15 @@ const App = () => {
         return null;
     };
 
+
+
     const summaryObj = getCurrentSummary();
+
+
+    const [showForm, setShowForm] = useState(false); // מצב כדי לעקוב אם להציג את הטופס
+    const toggleForm = () => {
+        setShowForm(prevShowForm => !prevShowForm); // הפוך את מצב הצגת הטופס
+    };
 
     console.log('history:', history);
     console.log('agentDecisions:', agentDecisions);
@@ -641,10 +722,30 @@ const App = () => {
                                         )}
                                     </div>
                                 )}
-
+ 
                                 <div className="message user-message">
                                     <div className="message-content">
-                                        <span className="message-text">{msg.user}</span>
+                                        {/* לוגיקת ההדגשה העדינה */}
+                                        {(() => {
+                                            const fullText =msg.userMessageObj?.metadata?.fullPrompt || msg.user|| "";
+                                            const original = msg.originalUserText || "";
+
+                                            // אם אין טקסט מקורי או שהוא לא נמצא, מציגים רגיל
+                                            if (!original || !fullText.includes(original)) return <span className="message-text">{fullText}</span>;
+
+                                            const parts = fullText.split(original);
+
+                                            return (
+                                                <span className="message-text">
+                                                    {parts[0]}
+                                                    <span className="highlight-original">
+                                                        "{original}"
+                                                    </span>
+                                                    {parts.slice(1).join(original)}
+                                                </span>
+                                            );
+                                        })()}
+
                                         <span className="message-time">{formatTime(msg.timestamp)}</span>
                                     </div>
                                     <div className="message-avatar user-avatar">🤔</div>
