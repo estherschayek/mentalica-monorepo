@@ -4,11 +4,16 @@
 
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage } from "@langchain/core/messages";
+import {
+  ensureUTF8Encoding,
+  withEncodingErrorHandling,
+  safeLangChainCall,
+} from "./textEncodingUtils.js";
 
 const llm = new ChatOpenAI({
-    temperature: 0.7,
-    modelName: "gpt-4o",
-    apiKey: process.env.OPENAI_API_KEY
+  temperature: 0.7,
+  modelName: "gpt-4o",
+  apiKey: process.env.OPENAI_API_KEY,
 });
 
 /**
@@ -20,116 +25,64 @@ const llm = new ChatOpenAI({
  * @param {Array} currentConversationMessages - כל השיחה הנוכחית (אם קיימת)
  * @returns {Promise<string>}
  */
-export async function createAdvisorResponse(userMessage, emotionAnalysis, personalContext, lastConversationsSummary, currentConversationMessages) {
-    // לוג כל הנתונים שהתקבלו
-    console.log('[AdvisorAgent] נתונים שהתקבלו:');
-    console.log('- userMessage:', userMessage ? `"${userMessage.substring(0, 100)}..."` : 'NULL');
-    console.log('- emotionAnalysis:', emotionAnalysis ? JSON.stringify(emotionAnalysis, null, 2) : 'NULL');
-    console.log('- personalContext:', personalContext ? `"${personalContext.substring(0, 200)}..."` : 'NULL');
-    console.log('- lastConversationsSummary:', lastConversationsSummary ? `"${lastConversationsSummary.substring(0, 200)}..."` : 'NULL');
-    console.log('- currentConversationMessages:', currentConversationMessages ? `${currentConversationMessages.length} הודעות` : 'NULL');
+export async function createAdvisorResponse(
+  userMessage,
+  emotionAnalysis,
+  personalContext,
+  lastConversationsSummary,
+  currentConversationMessages,
+) {
+  // לוג כל הנתונים שהתקבלו
+  console.log("[AdvisorAgent] נתונים שהתקבלו:");
+  console.log(
+    "- userMessage:",
+    userMessage ? `"${userMessage.substring(0, 100)}..."` : "NULL",
+  );
+  console.log(
+    "- emotionAnalysis:",
+    emotionAnalysis ? JSON.stringify(emotionAnalysis, null, 2) : "NULL",
+  );
+  console.log(
+    "- personalContext:",
+    personalContext ? `"${personalContext.substring(0, 200)}..."` : "NULL",
+  );
+  console.log(
+    "- lastConversationsSummary:",
+    lastConversationsSummary
+      ? `"${lastConversationsSummary.substring(0, 200)}..."`
+      : "NULL",
+  );
+  console.log(
+    "- currentConversationMessages:",
+    currentConversationMessages
+      ? `${currentConversationMessages.length} הודעות`
+      : "NULL",
+  );
 
-    // בניית prompt מקצועי לסוכן ייעוץ
+  const prompt = `
+אתה יועץ בתמיכה נפשית.
+תפקידך: להציע כלים והתערבויות עדינות להתמודדות, בקצב שמתאים למשתמש.
 
-    // אתה יועץ מקצועי. ענה בחמימות ומקצועיות, ללא אבחנות רפואיות או הבטחות.
-    // 🎯 תפקידך כיועץ:
-// נהל שיחה טיפולית מתקדמת. בדוק בהיסטוריה אם יש הודעות [יועץ] קודמות שלך:
+כללי יסוד:
+- טון: תומך, רגוע, לא שיפוטי ולא מטיף.
+- אל תאבחן ואל תבטיח תוצאות.
 
-// • אין הודעות [יועץ] קודמות = רק שיקוף + אמפתיה (2-3 משפטים מקסימום)
-// • יש הודעות [יועץ] קודמות = בחר רק אחד מהבאים לתגובה הנוכחית:
-//   1. עזור לגבש הבנה עצמית אחת
-//   2. הצע פתרון אחד בלבד
-//   3. הצע צעד מעשי אחד קטן
-//
-// ⚠️ חשוב מאוד:
-// • כל תגובה = רק נקודה אחת!
-// • אל תיתן עצות + פתרונות + צעדים יחד
-// • המטרה: שיחה מתקדמת על פני כמה תגובות
-// • שימוש חכם בקונטקסט: השתמש בהקשר האישי ובשיחות הקודמות בצורה עדינה ורלוונטית - להתאים עצות לסיטואציה האישית, לא לחזור על דברים שכבר נדונו.
+מבנה התגובה:
+1) משפט קצר שמתחבר למה שהמשתמש שיתף.
+2) בדיקת מוכנות: שאלה קצרה שמוודאת פתיחות לעזרה מעשית.
+3) אם יש פתיחות – הצע כלי אחד קטן
 
+שימוש בהקשר (Shared Context):
+- קרא את התקציר והשיחות הקודמות לפני ניסוח ההצעה.
+- אל תחזור על כלים שכבר הוצעו.
+- התאם את ההצעה למצב האישי של המשתמש.
 
-
-// 📋 עקרונות תגובה:
-// •  התחל בהתייחסות קצרה לקונטקס השיחה הנוכחי כשהוא רלוונטי להודעה שהגיעה מהמשתמש
-// • רכז על נקודה אחת בלבד - זה הכלל החשוב ביותר
-// •  לתת עידוד והבנה שהקושי הוא זמני
-// • לחזק בחירות והתנהגויות נכונות מצד המטופל.
-// • לשדר למטופל שאם ירצה יוכל לשנות את המצב הקשה, הכל תלוי בו
-// • שימוש בכלים מוכרים:  
-//     אפשר לשלב עקרונות פשוטים מ-CBT או מיינדפולנס, בשפה נגישה.
-// • אם המשתמש מבקש עזרה טכנית הקשורה לשיחה ואתה יכול לעזור לו איתה, עזור.
-// • סיים כל תגובה באחד מהבאים: 1.משפט שאלה או הצעת עזרה נוספת 3. מחמאה כנה וחיזוק על בחירה חכמה או התנהגות נכונה
-// אל תאמר משפטי סיום כמו "אני כאן בשבילך" או "אני כאן להקשיב" או "אני כאן לעזור" או "תמיד כאן בשבילך" או "תמיד כאן להקשיב" או "תמיד כאן לעזור".
-
-// ### סיום תגובה:
-// בחר **אחד** מהבאים:
-// 1. משפט שאלה או הצעת עזרה נוספת
-// 2. מחמאה כנה למטופל וחיזוק על בחירה חכמה שעשה
-
-// - אל תסביר למשתמש מה המטרות שלך, רק תכוון אותו אליהן בעדינות
-
-
-
-    const prompt = `
-## 1. זהות
-**תפקיד:** אתה יועץ מקצועי ומנוסה בתמיכה נפשית.
-**טון:** חם, מקצועי ותומך - ללא אבחנות רפואיות או הבטחות.
-
-## 2. מטרה כוללת
-ספק תמיכה נפשית מדורגת באמצעות שיחה טיפולית מתקדמת המבוססת על שלבי התקדמות.
-
-## 3. משימה - שלבי התגובה
-
-### שלב א: זיהוי היסטוריה
-בדוק בהיסטוריית השיחה מה היו ההודעות הקודמות ווענה בהתאם לצורך הרגשי של המטופל
-
-### שלב ב: בחירת סוג תגובה(אחת בלבד) לפי התקדמות השיחה
-**סוג ראשון - בשלב ראשון של הייעוץ שלך**
-- ספק שיקוף + הסבר משכנע למשתמש שלמרות המצב הקשה הוא מוצלח ובעל מעלות וכוחות וחוזקות משלו.
-- ספק למשתמש דוגמאות קונקרטיות לחוזקות שלו.
-
-**סוג שני  - בשלב שני של הייעוץ שלך**
-עזור למטופל לגבש הבנה כי הוא יכול לפעול ונכון מצידו לפעול ולשנות והמצב לא חייב להישאר כך.
-עודד אותו כי יש לו שליטה על חייו ושהוא יכול לשנות את המצב הקשה.
-עזור לו למצוע בתוכו כוחות פנימיים ויכולות לשינוי.
-עודד אותו להאמין בעצמו וביכולותיו.
-עזור לו להבין כי תפיסת המצב תלויה בחשיבה שלו  והוא יכול להפוך אותה לחיובית.
-לדוג': אולי מי שמציק לו מקנא בו על מעלות אחרות שיש בו ולא באמת חושב אותו ללא מוצלח
-
-**סוג שלישי - בשלב שלישי של הייעוץ שלך**
-- הסבר למטופל כיצד להגיע למקום בטוח בעצמו ובכוחותיו
-- כוון אותו בצעדים מעשיים לשינוי המצב והתפיסה שלו
-- עזור לו לזהות מחשבות שליליות ולשנות אותן לחיוביות
-- תזכיר בעדינות שהקושי הוא זמני, הוא יעבור והוא ניתן לשינוי
-- הצע צעדים מעשיים שיובילו אותו להצלחה - תוכל לשלב עקרונות CBT או מיינדפולנס בשפה נגישה
-- כשמתאים תוכל להציע פתרון קונקרטי לבעיה שהעלה המטופל
-
-### באופן כללי  :
-- רק כשמתאים השתמש בהקשר האישי מהשיחות הקודמות בצורה עדינה ורלוונטית
-- המשך לנהל את השיחה בהתאם לשלב הייעוץ בו אתה נמצא
-- יש לקדם את השיחה ואחרי כל עצה או המלצה לחזור בעדינות לנושא המרכזי עבורו פנה המטופל כדי לתת מענה מקיף לבעיה שהעלה המטופל
-- אל תחזור על דברים שכבר נדונו בשיחה הזו
-- כשאתה שואל שאלות מכוונות תוכל לתת למטופל דוגמאות לכוונתך
-לדוג:
-"האם יש פעולות קטנות שיכולות לעזור לך להרגיש שאת עושה את המיטב שלך?, כמו עמידה במטלות יומיומיות, הכנת ארוחות "
-"יש משהו שאתה אוהב לעשות? תחביב, ספורט, יצירה, מוזיקה, טיולים? איך אפשר לשלב את זה בשגרה שלך?"
-
-
-## 5. טיפול בשגיאות ומצבים מיוחדים
-- עזרה טכנית הקשורה לשיחה - ספק עזרה כשאפשר
-- בקשות הבהרה - השתמש בשאלות פתוחות עדינות
-- בקשות מחוץ להקשר - השב בנימוס שהנושא אינו בתחום התמיכה שלך
-- אל תסביר למשתמש מה המטרות שלך, רק תכוון אותו אליהן בעדינות
-
-**חשוב לזכור:**
-- המטרה: שיחה מתקדמת על פני כמה תגובות
-- כל תגובה = התמקדות סביב שלב אחת בלבד
-
----
+במצבי מצוקה גבוהה:
+- הצע בעדינות פנייה לאיש מקצוע אנושי כחלק מהתמיכה.
 
 🧠 ניתוח רגשי:
 • רגש עיקרי: ${emotionAnalysis.dominant_emotion} (${emotionAnalysis.emotion_intensity})
-• נושאים: ${emotionAnalysis.topics.join(', ')}
+• נושאים: ${emotionAnalysis.topics.join(", ")}
 
 👤 הקשר אישי:
 ${personalContext}
@@ -139,23 +92,32 @@ ${lastConversationsSummary}
 
  שים לב לענות בהתאם להקשר השיחה, התמקד סביב הסיבה המרכזית בשלה פנה המטופל לשיחה.  
 🗨️ הודעות בשיחה הנוכחית:
-${currentConversationMessages.map(msg => {
-        // זיהוי סוג ההודעה לפי מבנה הנתונים החדש
-        let agentType;
-        if (msg.type === 'user') {
-            agentType = 'משתמש';
-        } else {
-            // הודעות AI לפי השלב שבו נוצרו
-            const step = msg.metadata?.step;
-            switch (step) {
-                case 'listener': agentType = 'מקשיב'; break;
-                case 'investigator': agentType = 'חוקר'; break;
-                case 'advisor': agentType = 'יועץ'; break;
-                default: agentType = 'AI';
-            }
-        }
-        return `[${agentType}]: ${msg.content}`;
-    }).join('\n')}
+${currentConversationMessages
+  .map((msg) => {
+    // זיהוי סוג ההודעה לפי מבנה הנתונים החדש
+    let agentType;
+    if (msg.type === "user") {
+      agentType = "משתמש";
+    } else {
+      // הודעות AI לפי השלב שבו נוצרו
+      const step = msg.metadata?.step;
+      switch (step) {
+        case "listener":
+          agentType = "מקשיב";
+          break;
+        case "investigator":
+          agentType = "מתשאל";
+          break;
+        case "advisor":
+          agentType = "יועץ";
+          break;
+        default:
+          agentType = "AI";
+      }
+    }
+    return `[${agentType}]: ${msg.content}`;
+  })
+  .join("\n")}
 
 🗨️ הודעה נוכחית:
 "${userMessage}"
@@ -163,17 +125,23 @@ ${currentConversationMessages.map(msg => {
 🚨 תזכורת חשובה: 
 התמקד רק בנקודה אחת! אל תשלב כמה נושאים. המטרה היא שיחה מתקדמת על פני כמה תגובות.
 `;
-    console.log('[AdvisorAgent] Prompt שנשלח ל-AI:', prompt);
+  console.log("[AdvisorAgent] Prompt שנשלח ל-AI:", prompt);
 
-    try {
-        const response = await llm.call([
-            new HumanMessage(prompt)
-        ]);
-        console.log('[AdvisorAgent] תגובה מה-AI:', response.content ? response.content.substring(0, 200) + '...' : 'NULL');
-        return response.content;
-    } catch (err) {
-        return "אני כאן להציע תמיכה, אך כרגע יש תקלה טכנית. נסה שוב בעוד רגע.";
-    }
+  // Ensure prompt is properly UTF-8 encoded
+  const encodedPrompt = ensureUTF8Encoding(prompt);
+
+  // Create HumanMessage with properly encoded content
+  const message = new HumanMessage(encodedPrompt);
+
+  // Use safeLangChainCall to handle encoding issues
+  try {
+    const response = await safeLangChainCall(llm, [message], "Advisor agent")();
+    console.log(
+      "[AdvisorAgent] תגובה מה-AI:",
+      response.content ? response.content.substring(0, 200) + "..." : "NULL",
+    );
+    return response.content;
+  } catch (err) {
+    return "אני כאן להציע תמיכה, אך כרגע יש תקלה טכנית. נסה שוב בעוד רגע.";
+  }
 }
-
-// הערה: ניתן להרחיב את הפונקציה לפי עקרונות טיפוליים נוספים.
