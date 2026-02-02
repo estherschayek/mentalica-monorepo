@@ -23,14 +23,20 @@
 /* App Container */
 .app-container {
   min-height: 100vh;
-  background: linear-gradient(135deg, var(--primary-purple) 0%, var(--secondary-purple) 30%, var(--soft-teal) 70%, var(--primary-purple) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-purple) 0%,
+    var(--secondary-purple) 30%,
+    var(--soft-teal) 70%,
+    var(--primary-purple) 100%
+  );
   background-size: 400% 400%;
   animation: gradientShift 15s ease infinite;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
 /* אנימציית רקע דינמית */
@@ -75,9 +81,12 @@
 
 /* Header */
 .chat-header {
-
-    background: linear-gradient(135deg, var(--primary-purple) 0%, var(--secondary-purple) 100%);
-    color: white;
+  background: linear-gradient(
+    135deg,
+    var(--primary-purple) 0%,
+    var(--secondary-purple) 100%
+  );
+  color: white;
   padding: 20px;
   border-radius: var(--radius-large) var(--radius-large) 0 0;
   text-align: center;
@@ -87,8 +96,17 @@
 .header-content {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+/* שורת פעולות: כפתורים + שדה משתמש באותה שורה */
+.header-actions {
+  display: flex;
   align-items: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
 }
 
 .header-content h1 {
@@ -112,10 +130,11 @@
 
 .header-buttons {
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  flex-wrap: nowrap;
   justify-content: center;
   align-items: center;
+  
 }
 
 .history-toggle {
@@ -310,7 +329,11 @@
   flex: 1;
   padding: 20px;
   overflow-y: auto;
-  background: linear-gradient(to bottom, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+  background: linear-gradient(
+    to bottom,
+    var(--bg-secondary) 0%,
+    var(--bg-tertiary) 100%
+  );
   direction: rtl;
 }
 
@@ -364,7 +387,11 @@
 }
 
 .user-avatar {
-  background: linear-gradient(135deg, var(--primary-purple) 0%, var(--secondary-purple) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-purple) 0%,
+    var(--secondary-purple) 100%
+  );
   color: white;
   order: 2;
   font-size: 1.1em;
@@ -372,7 +399,11 @@
 }
 
 .ai-avatar {
-  background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--light-purple) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--bg-tertiary) 0%,
+    var(--light-purple) 100%
+  );
   color: var(--text-primary);
   font-size: 1.1em;
   box-shadow: 0 2px 8px rgba(99, 102, 241, 0.2);
@@ -394,7 +425,11 @@
 }
 
 .user-message .message-content {
-  background: linear-gradient(135deg, var(--primary-purple) 0%, var(--secondary-purple) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-purple) 0%,
+    var(--secondary-purple) 100%
+  );
   color: white;
   border-bottom-right-radius: 4px;
 }
@@ -454,7 +489,6 @@
 }
 
 @keyframes typing {
-
   0%,
   80%,
   100% {
@@ -514,7 +548,11 @@
   height: 52px;
   border: none;
   border-radius: 12px;
-  background: linear-gradient(135deg, var(--primary-purple) 0%, var(--secondary-purple) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-purple) 0%,
+    var(--secondary-purple) 100%
+  );
   color: white;
   font-size: 1.1em;
   cursor: pointer;
@@ -529,13 +567,18 @@
 }
 
 .send-button::before {
-  content: '';
+  content: "";
   position: absolute;
   top: 0;
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.2),
+    transparent
+  );
   transition: left 0.5s;
 }
 
@@ -544,7 +587,11 @@
 }
 
 .send-button:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--primary-purple-hover) 0%, var(--primary-purple) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-purple-hover) 0%,
+    var(--primary-purple) 100%
+  );
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(99, 102, 241, 0.4);
 }
@@ -577,7 +624,11 @@
 }
 
 .continue-btn {
-  background: linear-gradient(135deg, var(--soft-teal), var(--secondary-purple));
+  background: linear-gradient(
+    135deg,
+    var(--soft-teal),
+    var(--secondary-purple)
+  );
   color: white;
   border: none;
   padding: 8px 16px;
@@ -590,7 +641,11 @@
 }
 
 .continue-btn:hover {
-  background: linear-gradient(135deg, var(--secondary-purple), var(--soft-teal));
+  background: linear-gradient(
+    135deg,
+    var(--secondary-purple),
+    var(--soft-teal)
+  );
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
 }
@@ -729,12 +784,11 @@ textarea {
 .user-input-section {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin: 12px 0;
+  gap: 8px;
+  margin: 0; /* במקום margin: 12px 0 */
+  align-self: auto; /* במקום flex-end */
+  margin-right: 0; /* במקום 20px */
   direction: rtl;
-  align-self: flex-end;
-  margin-right: 20px;
 }
 
 .user-input-section label {
@@ -745,14 +799,15 @@ textarea {
 
 .user-input-section input {
   direction: rtl;
-  padding: 8px 12px;
   border-radius: var(--radius-small);
   border: 1px solid rgba(255, 255, 255, 0.3);
   background: rgba(255, 255, 255, 0.15);
   color: #3e114b9e;
   font-size: 0.9em;
   transition: all 0.3s ease;
-  width: 200px;
+  width: 170px;
+  height: 34px;
+  padding: 6px 10px;
 }
 
 .user-input-section input::placeholder {
