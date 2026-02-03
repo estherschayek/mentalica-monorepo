@@ -152,6 +152,9 @@ class WebSocketService {
         // Real-time flow action updates
         this.emit('flow_action', payload);
         break;
+      case 'ai_stream':
+        this.emit('ai_stream', payload);
+        break;
       case 'error':
         this.emit('error', payload);
         break;

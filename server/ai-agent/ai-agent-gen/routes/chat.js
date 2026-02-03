@@ -1,4 +1,5 @@
 import express from 'express';
+import OpenAI from 'openai';
 // import { createContextAwareResponse } from '../modules/contextAwareAgent.js';
 import {
     createEmpathicResponse,
@@ -13,6 +14,8 @@ import {
     saveConversationState
 } from '../modules/empathyAgent.js';
 import {
+    createNewConversation,
+    addMessageToConversation,
     getUserProfile,
     deleteUserProfile,
     getConversation,
@@ -28,6 +31,7 @@ import {
 } from '../modules/summaryStore.js';
 
 const router = express.Router();
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 // אתחול המערכת המתקדמת בעת הפעלת השרת
 initializeAdvancedSystem();
@@ -98,6 +102,78 @@ router.post('/send', async (req, res) => {
             error: 'שגיאה פנימית בשרת',
             message: error.message
         });
+    }
+});
+
+// Streamed response for prompt-based calls
+router.post('/send-stream', async (req, res) => {
+    try {
+        const { userId, message, conversationId, rawUserText, fullPrompt } = req.body;
+        if (!userId || typeof userId !== 'string' || userId.trim() === '' || userId === 'unknown') {
+            return res.status(400).json({ error: 'מזהה משתמש לא תקין', success: false });
+        }
+        if (!message || typeof message !== 'string' || message.trim() === '') {
+            return res.status(400).json({ error: 'חסרה הודעה', success: false });
+        }
+
+        let currentConversationId = conversationId;
+        if (currentConversationId) {
+            const existing = await getConversation(currentConversationId);
+            if (!existing) currentConversationId = null;
+        }
+        if (!currentConversationId) {
+            currentConversationId = await createNewConversation(userId);
+        }
+
+        const userContent = rawUserText || message;
+        await addMessageToConversation(currentConversationId, {
+            type: 'user',
+            content: userContent,
+            metadata: { fullPrompt: fullPrompt || null, step: 'stream' }
+        });
+
+        res.status(200);
+        res.setHeader("Content-Type", "text/event-stream");
+        res.setHeader("Cache-Control", "no-cache");
+        res.setHeader("Connection", "keep-alive");
+        res.flushHeaders?.();
+
+        const model = process.env.OPENAI_STREAM_MODEL || "gpt-4o-mini";
+        const startedAt = Date.now();
+        let fullText = "";
+
+        const controller = new AbortController();
+        req.on("close", () => controller.abort());
+
+        const stream = await openai.chat.completions.create({
+            model,
+            messages: [{ role: "user", content: String(fullPrompt || message) }],
+            stream: true
+        }, { signal: controller.signal });
+
+        for await (const part of stream) {
+            const token = part.choices?.[0]?.delta?.content || "";
+            if (!token) continue;
+            fullText += token;
+            res.write(`data: ${JSON.stringify({ token })}\n\n`);
+        }
+
+        await addMessageToConversation(currentConversationId, {
+            type: 'agent',
+            content: fullText,
+            aiModel: model,
+            processingTime: Date.now() - startedAt,
+            metadata: { step: 'stream' }
+        });
+
+        res.write(`data: ${JSON.stringify({ done: true, fullText })}\n\n`);
+        res.end();
+    } catch (error) {
+        console.error("שגיאה בסטרימינג:", error);
+        try {
+            res.write(`data: ${JSON.stringify({ error: error.message })}\n\n`);
+        } catch (e) {}
+        res.end();
     }
 });
 

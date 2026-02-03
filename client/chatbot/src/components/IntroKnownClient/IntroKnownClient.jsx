@@ -8,7 +8,7 @@ const IntroKnownClient = ({isLoading, introKnownClient, onContinue, userName}) =
     });
     
     return (
-        <div style={{ direction: "rtl", width: "100%" }}>
+        <div style={{ direction: "rtl", width: "100%",paddingTop: "50px" }}>
             <h2 style={{ 
                 color: "#2c3e50", 
                 fontSize: "24px", 

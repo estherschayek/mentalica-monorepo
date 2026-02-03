@@ -3,6 +3,8 @@ const Chat = require("../../commonServer/models/Chat");
 const ConversationFlow = require("../../commonServer/models/flowModel");
 const flowService = require("../services/flowService");
 const { queueVectorizeChat } = require("../services/vectorDbService");
+const axios = require("axios");
+const { generateOpenQuestionAiReply, buildPromptPayload, generateFullPrompt } = require("../services/aiOrchestratorService");
 /**
  * Get flows matching topic, subtopic, age (from birthYear), and gender
  * 
@@ -17,24 +19,19 @@ const { queueVectorizeChat } = require("../services/vectorDbService");
  * - data: array of matching flows (or single best match if bestMatch=true)
  * - count: number of matches
  */
-exports.getFlowByTopicAgeGender = async (req, res) => {
+exports.getFlowByAgeGender = async (req, res) => {
     try {
-        const { topic, subTopic, birthYear, gender, bestMatch = false } = req.body;
+        const { birthYear, gender, bestMatch = false } = req.body;
         
         // Validate required parameters
-        if (!topic) {
-            return res.status(400).json({ 
-                success: false, 
-                error: 'Topic is required' 
-            });
-        }
+      
         
-        console.log('🔍 Searching flows with:', { topic, subTopic, birthYear, gender, bestMatch });
+        console.log('🔍 Searching flows with:', { birthYear, gender, bestMatch });
         
         let result;
         if (bestMatch) {
             // Return the best matching flow
-            result = await findBestMatchingFlow({ topic, subTopic, birthYear, gender });
+            result = await findBestMatchingFlow({ birthYear, gender });
             return res.status(200).json({ 
                 success: true, 
                 data: result,
@@ -42,7 +39,7 @@ exports.getFlowByTopicAgeGender = async (req, res) => {
             });
         } else {
             // Return all matching flows
-            result = await findMatchingFlows({ topic, subTopic, birthYear, gender });
+            result = await findMatchingFlows({ birthYear, gender });
             return res.status(200).json({ 
                 success: true, 
                 data: result,
@@ -56,6 +53,47 @@ exports.getFlowByTopicAgeGender = async (req, res) => {
             error: error.message 
         });
     }
+} 
+
+exports.getFlowByTopicAgeGender = async (req, res) => {
+  try {
+      const { topic, subTopic, birthYear, gender, bestMatch = false } = req.body;
+      
+      // Validate required parameters
+      if (!topic) {
+          return res.status(400).json({ 
+              success: false, 
+              error: 'Topic is required' 
+          });
+      }
+      
+      console.log('🔍 Searching flows with:', { topic, subTopic, birthYear, gender, bestMatch });
+      
+      let result;
+      if (bestMatch) {
+          // Return the best matching flow
+          result = await findBestMatchingFlow({ topic, subTopic, birthYear, gender });
+          return res.status(200).json({ 
+              success: true, 
+              data: result,
+              count: result ? 1 : 0
+          });
+      } else {
+          // Return all matching flows
+          result = await findMatchingFlows({ topic, subTopic, birthYear, gender });
+          return res.status(200).json({ 
+              success: true, 
+              data: result,
+              count: result.length
+          });
+      }
+  } catch (error) {
+      console.error('❌ Error in getFlowByTopicAgeGender:', error);
+      res.status(500).json({ 
+          success: false, 
+          error: error.message 
+      });
+  }
 } 
 
 
@@ -219,6 +257,25 @@ exports.answerAction = async (req, res) => {
       return res.status(400).json({ success: false, code: out.code, message: out.message });
     }
 
+    let aiMessage = null;
+    if (payload.text) {
+      try {
+        aiMessage = await generateOpenQuestionAiReply({
+          chatId,
+          userAnswer: payload.text,
+        });
+        if (aiMessage) {
+          await pushEvent(chatId, {
+            type: "bot",
+            content: String(aiMessage),
+            meta: { actionType: "ai", source: "ai-agent-gen" },
+          });
+        }
+      } catch (err) {
+        console.warn("⚠️ AI orchestrator failed:", err.message);
+      }
+    }
+
     // If flow ended, update Chat status to "ended"
     if (out.ended) {
       try {
@@ -244,9 +301,137 @@ exports.answerAction = async (req, res) => {
       }
     }
 
-    return res.json({ success: true, ended: out.ended });
+    return res.json({ success: true, ended: out.ended, aiMessage });
   } catch (err) {
     console.error("answerAction ERROR:", err?.message);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.aiAnswer = async (req, res) => {
+  try {
+    const { chatId } = req.params;
+    const { text } = req.body || {};
+
+    if (!chatId || !text) {
+      return res.status(400).json({ success: false, message: "chatId and text are required" });
+    }
+
+    await pushEvent(chatId, { type: "user", content: String(text) });
+
+    let aiMessage = null;
+    try {
+      aiMessage = await generateOpenQuestionAiReply({
+        chatId,
+        userAnswer: text,
+      });
+      if (aiMessage) {
+        await pushEvent(chatId, {
+          type: "bot",
+          content: String(aiMessage),
+          meta: { actionType: "ai", source: "ai-agent-gen" },
+        });
+      }
+    } catch (err) {
+      console.warn("⚠️ AI orchestrator failed (aiAnswer):", err.message);
+    }
+
+    return res.json({ success: true, aiMessage });
+  } catch (err) {
+    console.error("aiAnswer ERROR:", err?.message);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.aiAnswerStream = async (req, res) => {
+  try {
+    const { chatId } = req.params;
+    const { text } = req.body || {};
+
+    if (!chatId || !text) {
+      return res.status(400).json({ success: false, message: "chatId and text are required" });
+    }
+
+    await pushEvent(chatId, { type: "user", content: String(text) });
+
+    const promptPayload = await buildPromptPayload({ chatId, userAnswer: text });
+    if (!promptPayload) {
+      return res.status(404).json({ success: false, message: "Chat or user not found" });
+    }
+
+    const fullPrompt = await generateFullPrompt(promptPayload);
+    if (!fullPrompt) {
+      return res.status(500).json({ success: false, message: "Failed to generate prompt" });
+    }
+
+    res.status(200);
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders?.();
+
+    const streamRes = await axios.post(
+      `${process.env.AI_AGENT_URL || "http://localhost:3001"}/api/chat/send-stream`,
+      {
+        userId: promptPayload.userId,
+        message: String(fullPrompt),
+        rawUserText: String(text),
+        conversationId: promptPayload.conversationId,
+        fullPrompt: String(fullPrompt),
+      },
+      { responseType: "stream", timeout: 0 }
+    );
+
+    let buffer = "";
+    let fullText = "";
+
+    streamRes.data.on("data", (chunk) => {
+      const str = chunk.toString("utf8");
+      buffer += str;
+      const parts = buffer.split("\n\n");
+      buffer = parts.pop() || "";
+
+      for (const part of parts) {
+        const line = part.trim();
+        if (!line.startsWith("data:")) {
+          res.write(part + "\n\n");
+          continue;
+        }
+
+        const raw = line.replace(/^data:\s*/, "");
+        try {
+          const payload = JSON.parse(raw);
+          if (payload.token) {
+            fullText += payload.token;
+          }
+          res.write(`data: ${JSON.stringify(payload)}\n\n`);
+        } catch (err) {
+          res.write(part + "\n\n");
+        }
+      }
+    });
+
+    streamRes.data.on("end", async () => {
+      if (fullText) {
+        try {
+          await pushEvent(chatId, {
+            type: "bot",
+            content: String(fullText),
+            meta: { actionType: "ai", source: "ai-agent-gen" },
+          });
+        } catch (err) {
+          console.warn("⚠️ Failed saving streamed AI message:", err.message);
+        }
+      }
+      res.end();
+    });
+
+    streamRes.data.on("error", (err) => {
+      res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
+      res.end();
+    });
+  } catch (err) {
+    console.error("aiAnswerStream ERROR:", err?.message);
     return res.status(500).json({ success: false, message: err.message });
   }
 };

@@ -11,7 +11,8 @@ const UserDeclaration = ({ isLoading, userDeclaration,accepted, onAcceptChange, 
   
     return (
       <>
-        <h2>הצהרת משתמש</h2>
+        <h2
+        style={{ paddingTop: 50 }}>הצהרת משתמש</h2>
         <div
           style={{
             background: "#f5f5f5",

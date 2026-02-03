@@ -17,23 +17,23 @@ function ensureArrayChatContent(chat) {
 
 exports.startConversation = async (req, res) => {
   try {
-    const { userId, topic, ipAddress } = req.body;
+    const { userId, ipAddress } = req.body;
 
-    if (!userId || !topic) {
+    if (!userId) {
       return res.status(400).json({
         success: false,
-        message: "userId and topic are required",
+        message: "userId are required",
       });
     }
 
-    const topicStr = String(topic);
+   
 
     // router (אופציונלי)
-    const router = await Router.findOne({ topic: topicStr, is_active: true }).sort({ priority: -1 });
+    const router = await Router.findOne({ is_active: true }).sort({ priority: -1 });
 
     const chat = await Chat.create({
       user_id: userId,
-      topic: topicStr,
+      
       router_used: router?.name || null,
       status: "active",
       chat_content: [],

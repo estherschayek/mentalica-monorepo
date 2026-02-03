@@ -14,6 +14,7 @@ const { mongoose } = require('../../commonServer/db');
 const User = require('../../commonServer/models/User');
 const Chat = require('../../commonServer/models/Chat');
 const flowService = require('../services/flowService');
+const { generateOpenQuestionAiReply, buildPromptPayload, generateFullPrompt } = require('../services/aiOrchestratorService');
 const { queueVectorizeChat } = require('../services/vectorDbService');
 
 class WebSocketServer {
@@ -192,6 +193,10 @@ class WebSocketServer {
       
       case 'flow_action':
         await this.handleFlowAction(ws, payload);
+        break;
+      
+      case 'ai_stream':
+        await this.handleAiStream(ws, payload);
         break;
       
       default:
@@ -393,6 +398,33 @@ class WebSocketServer {
         answerPayload = {};
       }
 
+      let aiMessage = null;
+      if (actionType === 'answer' && answerPayload.text) {
+        try {
+          aiMessage = await generateOpenQuestionAiReply({
+            chatId: wsChatId,
+            userAnswer: answerPayload.text,
+          });
+          if (aiMessage) {
+            await Chat.updateOne(
+              { _id: wsChatId },
+              {
+                $push: {
+                  chat_content: {
+                    timestamp: new Date(),
+                    type: 'bot',
+                    content: String(aiMessage),
+                    meta: { actionType: 'ai', source: 'ai-agent-gen' },
+                  },
+                },
+              }
+            );
+          }
+        } catch (err) {
+          console.warn("⚠️ AI orchestrator failed (WS):", err.message);
+        }
+      }
+
       // Process the answer using flowService
       const answerResult = await flowService.answer(wsChatId, answerPayload);
       
@@ -465,6 +497,7 @@ class WebSocketServer {
           success: true,
           ended: nextResult.ended || false,
           action: nextResult.action,
+          aiMessage,
           timestamp: new Date().toISOString(),
         }
       });
@@ -528,6 +561,140 @@ class WebSocketServer {
     } catch (error) {
       console.error('❌ Error handling flow action:', error);
       this.sendError(ws, 'Failed to process flow action');
+    }
+  }
+
+  getAiAgentWsUrl() {
+    const raw = process.env.AI_AGENT_URL || 'http://localhost:3001';
+    let base = raw;
+    if (base.startsWith('/')) {
+      base = `http://localhost:3001${base}`;
+    }
+    if (!/^https?:\/\//i.test(base)) {
+      base = `http://${base}`;
+    }
+    base = base.replace(/\/$/, '');
+    base = base.replace(/^http/i, 'ws');
+    const path = process.env.AI_AGENT_WS_PATH || '/api/chat/ws';
+    return `${base}${path}`;
+  }
+
+  async handleAiStream(ws, payload) {
+    const wsChatId = ws.chatId || payload?.chatId;
+    const text = payload?.text;
+
+    if (!wsChatId || !text) {
+      this.sendError(ws, 'Chat ID and text are required for AI stream');
+      return;
+    }
+
+    try {
+      const Chat = require('../../commonServer/models/Chat');
+      const chat = await Chat.findById(wsChatId);
+      if (!chat) {
+        this.sendError(ws, 'Chat not found');
+        return;
+      }
+
+      await Chat.updateOne(
+        { _id: wsChatId },
+        {
+          $push: {
+            chat_content: {
+              timestamp: new Date(),
+              type: 'user',
+              content: String(text),
+            },
+          },
+        }
+      );
+
+      const promptPayload = await buildPromptPayload({ chatId: wsChatId, userAnswer: text });
+      if (!promptPayload) {
+        this.sendError(ws, 'Failed to build prompt payload');
+        return;
+      }
+
+      const fullPrompt = await generateFullPrompt(promptPayload);
+      if (!fullPrompt) {
+        this.sendError(ws, 'Failed to generate prompt');
+        return;
+      }
+
+      const aiWsUrl = this.getAiAgentWsUrl();
+      const aiWs = new WebSocket(aiWsUrl);
+      let fullText = '';
+
+      aiWs.on('open', () => {
+        aiWs.send(JSON.stringify({
+          type: 'prompt_stream',
+          payload: {
+            userId: promptPayload.userId,
+            message: String(fullPrompt),
+            rawUserText: String(text),
+            conversationId: promptPayload.conversationId,
+            fullPrompt: String(fullPrompt),
+          },
+        }));
+        this.broadcastToChat(wsChatId, {
+          type: 'ai_stream',
+          payload: { event: 'start', chatId: wsChatId, timestamp: new Date().toISOString() },
+        });
+      });
+
+      aiWs.on('message', async (data) => {
+        try {
+          const msg = JSON.parse(data.toString());
+          if (msg.type === 'token') {
+            fullText += msg.token || '';
+            this.broadcastToChat(wsChatId, {
+              type: 'ai_stream',
+              payload: { event: 'token', token: msg.token || '', chatId: wsChatId },
+            });
+          } else if (msg.type === 'done') {
+            const finalText = msg.fullText || fullText;
+            if (finalText) {
+              await Chat.updateOne(
+                { _id: wsChatId },
+                {
+                  $push: {
+                    chat_content: {
+                      timestamp: new Date(),
+                      type: 'bot',
+                      content: String(finalText),
+                      meta: { actionType: 'ai', source: 'ai-agent-gen' },
+                    },
+                  },
+                }
+              );
+            }
+            this.broadcastToChat(wsChatId, {
+              type: 'ai_stream',
+              payload: { event: 'end', fullText: finalText, chatId: wsChatId },
+            });
+            aiWs.close();
+          } else if (msg.type === 'error') {
+            this.broadcastToChat(wsChatId, {
+              type: 'ai_stream',
+              payload: { event: 'error', message: msg.message || 'AI stream error', chatId: wsChatId },
+            });
+            aiWs.close();
+          }
+        } catch (err) {
+          console.error('❌ AI WS parse error:', err.message);
+        }
+      });
+
+      aiWs.on('error', (err) => {
+        console.error('❌ AI WS error:', err.message);
+        this.broadcastToChat(wsChatId, {
+          type: 'ai_stream',
+          payload: { event: 'error', message: err.message, chatId: wsChatId },
+        });
+      });
+    } catch (err) {
+      console.error('❌ AI stream error:', err);
+      this.sendError(ws, err.message || 'AI stream failed');
     }
   }
 

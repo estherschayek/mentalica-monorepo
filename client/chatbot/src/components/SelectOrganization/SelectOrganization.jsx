@@ -3,7 +3,7 @@ const SelectOrganization = ({ isLoading, organizations, onSelect }) => {
     
     return (
       <>
-        <h2>בחר/י ארגון</h2>
+        <h2 style={{ paddingTop: "50px" }}>בחר/י ארגון</h2>
         {organizations.length === 0 ? (
           <div style={{ padding: 20, textAlign: "center", color: "#666" }}>
             אין ארגונים זמינים

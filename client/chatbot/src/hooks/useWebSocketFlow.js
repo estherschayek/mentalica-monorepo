@@ -17,6 +17,7 @@ export const useWebSocketFlow = (chatId, userId, uuid, enabled = true) => {
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState(null);
   const [flowUpdate, setFlowUpdate] = useState(null); // For real-time flow state updates
+  const [aiStream, setAiStream] = useState(null);
 
   // Get WebSocket URL from environment
   const getWebSocketUrl = useCallback(() => {
@@ -87,8 +88,13 @@ export const useWebSocketFlow = (chatId, userId, uuid, enabled = true) => {
         action: payload.action,
         ended: payload.ended,
         success: payload.success,
+        aiMessage: payload.aiMessage,
         timestamp: payload.timestamp,
       });
+    });
+
+    const unsubscribeAiStream = websocketService.on('ai_stream', (payload) => {
+      setAiStream(payload);
     });
 
     const unsubscribeMessage = websocketService.on('message', (payload) => {
@@ -108,6 +114,7 @@ export const useWebSocketFlow = (chatId, userId, uuid, enabled = true) => {
       unsubscribeTyping();
       unsubscribeFlowUpdate();
       unsubscribeFlowAction();
+      unsubscribeAiStream();
       unsubscribeMessage();
       unsubscribeError();
     };
@@ -152,9 +159,21 @@ export const useWebSocketFlow = (chatId, userId, uuid, enabled = true) => {
     return sendFlowAction('next', {});
   }, [sendFlowAction]);
 
+  const sendAiStream = useCallback((text) => {
+    if (!isConnected) {
+      console.warn("Cannot stream AI: WebSocket not connected");
+      return false;
+    }
+    return websocketService.send('ai_stream', { chatId, text });
+  }, [isConnected, chatId]);
+
   // Clear flow update
   const clearFlowUpdate = useCallback(() => {
     setFlowUpdate(null);
+  }, []);
+
+  const clearAiStream = useCallback(() => {
+    setAiStream(null);
   }, []);
 
   return {
@@ -163,11 +182,14 @@ export const useWebSocketFlow = (chatId, userId, uuid, enabled = true) => {
     typing,
     flowUpdate,
     error,
+    aiStream,
     sendFlowAction,
     sendFlowAnswer,
     requestNextAction,
     sendTyping,
     clearFlowUpdate,
+    sendAiStream,
+    clearAiStream,
   };
 };
 
