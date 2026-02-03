@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import DropDown from '@commonClient/components/DropDown';
 import Input from '@commonClient/components/Input';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 import circleIcon from '@commonClient/assets/circle.svg';
-// import { useFlowActions } from '../../actions/useFlowActions'; // No longer needed here
+import { flowService } from '@commonClient/api/flowApi';
 import Tooltip from '@commonClient/components/Tooltip';
 
-const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
+const AddNewFlow = ({ onToggleForm, onFlowCreated, onFlowSelected }) => {
     const { t } = useTranslation();
     // Initial form state
     const initialFormState = {
@@ -29,8 +29,26 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
         age: ''
     });
 
+    const [searchResults, setSearchResults] = useState([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
+
     const [selectedMainTopic, setSelectedMainTopic] = useState('');
     const [selectedSearchMainTopic, setSelectedSearchMainTopic] = useState('');
+    
+    // State for user's conversations
+    const [userConversations, setUserConversations] = useState([]);
+    const [loadingConversations, setLoadingConversations] = useState(false);
+    const [conversationsError, setConversationsError] = useState(null);
+    
+    // State for form data from database
+    const [formDataFromDB, setFormDataFromDB] = useState({
+        topics: [],
+        genders: [],
+        ages: []
+    });
+    const [loadingFormData, setLoadingFormData] = useState(true);
+    const [formDataError, setFormDataError] = useState(null);
     
     // State for managing dropdown visibility
     const [dropdownState, setDropdownState] = useState({
@@ -46,89 +64,82 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
         }));
     };
 
-    const mainTopics = [
-        t('topics.psychology'),
-        t('topics.personalTraining'),
-        t('topics.alternativeTherapy'),
-        t('topics.nutritionConsulting'),
-        t('topics.professionalConsulting'),
-        t('topics.organizationalConsulting'),
-        t('topics.topicNotFound')
-    ];
-
-    const getSubTopics = (mainTopic) => {
-        const subTopicsMap = {
-            [t('topics.psychology')]: [
-                t('subTopics.psychology.anxiety'),
-                t('subTopics.psychology.depression'),
-                t('subTopics.psychology.stress'),
-                t('subTopics.psychology.trauma'),
-                t('subTopics.psychology.therapy'),
-                t('subTopics.psychology.personalDevelopment')
-            ],
-            [t('topics.personalTraining')]: [
-                t('subTopics.personalTraining.fitness'),
-                t('subTopics.personalTraining.nutrition'),
-                t('subTopics.personalTraining.motivation'),
-                t('subTopics.personalTraining.goalSetting'),
-                t('subTopics.personalTraining.lifestyle'),
-                t('subTopics.personalTraining.sports')
-            ],
-            [t('topics.alternativeTherapy')]: [
-                t('subTopics.alternativeTherapy.acupuncture'),
-                t('subTopics.alternativeTherapy.massage'),
-                t('subTopics.alternativeTherapy.herbs'),
-                t('subTopics.alternativeTherapy.meditation'),
-                t('subTopics.alternativeTherapy.energy'),
-                t('subTopics.alternativeTherapy.holistic')
-            ],
-            [t('topics.nutritionConsulting')]: [
-                t('subTopics.nutritionConsulting.dietPlanning'),
-                t('subTopics.nutritionConsulting.weightLoss'),
-                t('subTopics.nutritionConsulting.healthyEating'),
-                t('subTopics.nutritionConsulting.supplements'),
-                t('subTopics.nutritionConsulting.allergies'),
-                t('subTopics.nutritionConsulting.sportsNutrition')
-            ],
-            [t('topics.professionalConsulting')]: [
-                t('subTopics.professionalConsulting.careerDevelopment'),
-                t('subTopics.professionalConsulting.jobSearch'),
-                t('subTopics.professionalConsulting.interviews'),
-                t('subTopics.professionalConsulting.skills'),
-                t('subTopics.professionalConsulting.leadership'),
-                t('subTopics.professionalConsulting.workLifeBalance')
-            ],
-            [t('topics.organizationalConsulting')]: [
-                t('subTopics.organizationalConsulting.management'),
-                t('subTopics.organizationalConsulting.teamBuilding'),
-                t('subTopics.organizationalConsulting.processes'),
-                t('subTopics.organizationalConsulting.strategy'),
-                t('subTopics.organizationalConsulting.communication'),
-                t('subTopics.organizationalConsulting.change')
-            ],
-            [t('topics.topicNotFound')]: [
-                // No sub-topics for "topic not found" option
-            ]
+    // Load form data (topics, genders, ages) from database when component mounts
+    useEffect(() => {
+        const loadFormData = async () => {
+            setLoadingFormData(true);
+            setFormDataError(null);
+            try {
+                const response = await flowService.getFlowLinkFormData();
+                if (response.success && response.data) {
+                    setFormDataFromDB({
+                        topics: response.data.topics || [],
+                        genders: response.data.genders || [],
+                        ages: response.data.ages || []
+                    });
+                } else {
+                    setFormDataError('שגיאה בטעינת נתוני הטופס');
+                }
+            } catch (error) {
+                console.error('Error loading form data:', error);
+                setFormDataError('שגיאה בטעינת נתוני הטופס');
+            } finally {
+                setLoadingFormData(false);
+            }
         };
-        return subTopicsMap[mainTopic] || [];
+
+        loadFormData();
+    }, []);
+
+    // Load user conversations when component mounts
+    useEffect(() => {
+        const loadUserConversations = async () => {
+            setLoadingConversations(true);
+            setConversationsError(null);
+            try {
+                const response = await flowService.getUserFlows();
+                if (response.success) {
+                    setUserConversations(response.data || []);
+                } else {
+                    setConversationsError(response.message || 'שגיאה בטעינת השיחות');
+                }
+            } catch (error) {
+                setConversationsError('שגיאה בטעינת השיחות שלך');
+            } finally {
+                setLoadingConversations(false);
+            }
+        };
+
+        loadUserConversations();
+    }, []);
+
+    // Handle conversation selection
+    const handleConversationSelect = (conversation) => {
+        if (onFlowSelected) {
+            onFlowSelected(conversation);
+        }
     };
 
-    const genderOptions = [
-        t('genderOptions.male'),
-        t('genderOptions.female'),
-        t('genderOptions.other'),
-        t('genderOptions.preferNotToSay')
-    ];
+    // Get main topics from database
+    const mainTopics = formDataFromDB.topics.map(topic => topic.topic);
 
-    const ageRangeOptions = [
-        t('ageRanges.under18'),
-        t('ageRanges.18-25'),
-        t('ageRanges.26-35'),
-        t('ageRanges.36-45'),
-        t('ageRanges.46-55'),
-        t('ageRanges.56-65'),
-        t('ageRanges.over65')
-    ];
+    // Get sub-topics for a selected main topic
+    const getSubTopics = (mainTopic) => {
+        if (!mainTopic || !formDataFromDB.topics || formDataFromDB.topics.length === 0) {
+            return [];
+        }
+        const selectedTopic = formDataFromDB.topics.find(t => t.topic === mainTopic);
+        if (!selectedTopic || !selectedTopic.subTopics) {
+            return [];
+        }
+        return Array.isArray(selectedTopic.subTopics) ? selectedTopic.subTopics : [];
+    };
+
+    // Get gender options from database
+    const genderOptions = formDataFromDB.genders.map(gender => gender.nameHeb);
+
+    // Get age range options from database
+    const ageRangeOptions = formDataFromDB.ages.map(age => age.range);
 
     // No longer need useFlowActions here - flow creation moved to FlowBuilder
 
@@ -139,12 +150,14 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                                 formData.gender.trim() !== '' &&
                                 formData.ageRange.trim() !== '';
         
-        // Special case: if "topic not found" is selected, don't require sub-topic
-        if (formData.mainTopic === t('topics.topicNotFound')) {
+        // For all topics, require sub-topic as well (if sub-topics exist for the topic)
+        const subTopicsForTopic = getSubTopics(formData.mainTopic);
+        if (subTopicsForTopic.length === 0) {
+            // If no sub-topics exist for this topic, don't require sub-topic
             return isBasicInfoValid;
         }
         
-        // For regular topics, require sub-topic as well
+        // For topics with sub-topics, require sub-topic as well
         return isBasicInfoValid && formData.subTopic.trim() !== '';
     };
 
@@ -165,8 +178,6 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
             // Handle special case for "topic not found" option
             if (value === t('topics.topicNotFound')) {
                 // TODO: Implement special functionality for topic not found
-                // This could open a modal, redirect to a form, or show additional options
-                console.log('TODO: Handle topic not found functionality');
             }
         }
     };
@@ -186,6 +197,47 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
         }
     };
 
+    const handleSearchConversation = async () => {
+        // Perform server search using flowService.searchConversations
+        setIsSearching(true);
+        setHasSearched(false);
+        try {
+            const params = {
+                searchTerm: searchFormData.searchTerm,
+                mainTopic: searchFormData.mainTopic,
+                subTopic: searchFormData.subTopic,
+                gender: searchFormData.gender,
+                age: searchFormData.age,
+                page: 1,
+                limit: 50
+            };
+            const result = await flowService.searchConversations(params);
+            // server returns { data: conversations, page, limit } per backend change
+            const data = result?.data || result || [];
+            setSearchResults(Array.isArray(data) ? data : (data.data || data));
+            setHasSearched(true);
+        } catch (err) {
+            console.error('Search failed:', err);
+            alert(t('searchError') + ': ' + (err.message || ''));
+            setSearchResults([]);
+            setHasSearched(true);
+        } finally {
+            setIsSearching(false);
+        }
+    };
+
+    const handleSelectConversation = (conversation) => {
+        // Fill the create form with selected conversation's basic metadata
+        setFormData(prev => ({
+            ...prev,
+            conversationName: conversation.topic || prev.conversationName,
+            mainTopic: conversation.topic || prev.mainTopic,
+            subTopic: conversation.subtopic || prev.subTopic
+        }));
+        // Optionally close the search dropdown
+        setDropdownState(prev => ({ ...prev, searchConversations: false }));
+    };
+
     const handleResetSearchFilter = () => {
         // TODO: Reset search filter fields and optionally clear search results
         setSearchFormData({
@@ -196,14 +248,6 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
             age: ''
         });
         setSelectedSearchMainTopic('');
-    };
-
-    const handleSearchConversation = () => {
-        // TODO: Send search request to the server (GET or POST)
-        // TODO: Show loading state while fetching
-        // TODO: Display search results below or in a modal/section
-        // TODO: Handle server errors and show error message if needed
-        console.log('Search form submitted:', searchFormData);
     };
 
     const handleSubmit = async (e) => {
@@ -231,7 +275,17 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                     open={dropdownState.createNewFlow}
                     onToggle={() => toggleDropdown('createNewFlow')}
                 >
-                    <div className={styles.inputGroup}>
+                    {loadingFormData ? (
+                        <div className={styles.loadingMessage}>
+                            <p>טוען נתוני טופס...</p>
+                        </div>
+                    ) : formDataError ? (
+                        <div className={styles.errorMessage}>
+                            <p>{formDataError}</p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className={styles.inputGroup}>
                         <Input
                             type="text"
                             label={t('conversationName')}
@@ -263,12 +317,12 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                             placeholder={
                                 !selectedMainTopic 
                                     ? t('selectMainTopicFirst') 
-                                    : selectedMainTopic === t('topics.topicNotFound')
-                                        ? 'לא רלוונטי עבור אופציה זו'
+                                    : getSubTopics(selectedMainTopic).length === 0
+                                        ? 'לא קיימים תת-נושאים עבור נושא זה'
                                         : t('subTopic')
                             }
                             icon={circleIcon}
-                            disabled={!selectedMainTopic || selectedMainTopic === t('topics.topicNotFound')}
+                            disabled={!selectedMainTopic || getSubTopics(selectedMainTopic).length === 0}
                         />
 
                         <Input
@@ -309,11 +363,13 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                             variant="primary" 
                             onClick={handleSubmit}
                             className={styles.submitButton}
-                            disabled={!isFormValid()}
+                            disabled={!isFormValid() || loadingFormData}
                         >
                             {t('createConversation')}
                         </Button>
                     </div>
+                        </>
+                    )}
                 </DropDown>
 
                 <DropDown 
@@ -322,10 +378,50 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                     onToggle={() => toggleDropdown('myConversations')}
                 >
                     <div className={styles.inputGroup}>
-                        {/* TODO: Fetch and display user's conversations from the server */}
-                        <div className={styles.placeholderContent}>
-                            <p>תוכן יותוסף בהמשך...</p>
-                        </div>
+                        {loadingConversations ? (
+                            <div className={styles.loadingMessage}>
+                                <p>טוען את השיחות שלך...</p>
+                            </div>
+                        ) : conversationsError ? (
+                            <div className={styles.errorMessage}>
+                                <p>{conversationsError}</p>
+                            </div>
+                        ) : userConversations.length > 0 ? (
+                            <div className={styles.conversationsList}>
+                                {userConversations.map((conversation) => (
+                                    <div 
+                                        key={conversation._id} 
+                                        className={styles.conversationItem}
+                                        onClick={() => handleConversationSelect(conversation)}
+                                    >
+                                        <div className={styles.conversationHeader}>
+                                            <h4 className={styles.conversationName}>
+                                                {conversation.name}
+                                            </h4>
+                                            <span className={styles.conversationDate}>
+                                                {new Date(conversation.updatedAt).toLocaleDateString('he-IL')}
+                                            </span>
+                                        </div>
+                                        <p className={styles.conversationDescription}>
+                                            {conversation.description}
+                                        </p>
+                                        <div className={styles.conversationTags}>
+                                            <span className={styles.tag}>{conversation.topic}</span>
+                                            {conversation.subTopic && (
+                                                <span className={styles.tag}>{conversation.subTopic}</span>
+                                            )}
+                                            {conversation.audience && (
+                                                <span className={styles.tag}>{conversation.audience}</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className={styles.noConversationsMessage}>
+                                <p>עדיין לא יצרת שיחות. התחל ליצור את השיחה הראשונה שלך!</p>
+                            </div>
+                        )}
                     </div>
                 </DropDown>
 
@@ -358,6 +454,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                             options={mainTopics}
                             placeholder={t('selectMainTopic')}
                             icon={circleIcon}
+                            disabled={loadingFormData}
                         />
 
                         <Input
@@ -369,7 +466,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                             options={getSubTopics(selectedSearchMainTopic)}
                             placeholder={selectedSearchMainTopic ? t('selectSubTopic') : t('selectMainTopicFirst')}
                             icon={circleIcon}
-                            disabled={!selectedSearchMainTopic}
+                            disabled={!selectedSearchMainTopic || loadingFormData}
                         />
 
                         <div className={styles.sectionTitle}>{t('targetAudienceSection')}</div>
@@ -383,6 +480,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                             options={genderOptions}
                             placeholder={t('selectGender')}
                             icon={circleIcon}
+                            disabled={loadingFormData}
                         />
 
                         <Input
@@ -394,6 +492,7 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                             options={ageRangeOptions}
                             placeholder={t('selectAgeRange')}
                             icon={circleIcon}
+                            disabled={loadingFormData}
                         />
                     </div>
 
@@ -413,6 +512,27 @@ const AddNewFlow = ({ onToggleForm, onFlowCreated }) => {
                             {t('searchConversationButton')}
                         </Button>
                     </div>
+                    {hasSearched && (
+                        <div className={styles.searchResults}>
+                            {isSearching ? (
+                                <div>{t('searching') || 'מחפש...'}</div>
+                            ) : searchResults.length === 0 ? (
+                                <div>{t('noResults') || 'לא נמצאו תוצאות'}</div>
+                            ) : (
+                                <div className={styles.resultsList}>
+                                    {searchResults.map((conv) => (
+                                        <div key={conv._id || conv.id} className={styles.resultItem}>
+                                            <div className={styles.resultTitle}>{conv.topic} {conv.subtopic ? ` - ${conv.subtopic}` : ''}</div>
+                                            {conv.content && <div className={styles.resultSnippet}>{conv.content.substring(0, 200)}{conv.content.length > 200 ? '...' : ''}</div>}
+                                            <div style={{ marginTop: 8 }}>
+                                                <Button onClick={() => handleSelectConversation(conv)} variant="outline">{t('select') || 'בחר'}</Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </DropDown>
             </form>
         </div>

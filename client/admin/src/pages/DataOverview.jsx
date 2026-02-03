@@ -41,6 +41,13 @@ const DataOverview = () => {
       icon: '👥',
       color: 'secondary'
     },
+   {
+    title: 'טווחי גילאים',
+    description: 'ניהול רשימת הטווחי גילאים',
+    path: '/ages',
+    icon: '🎢',
+    color: 'gold'
+   },
     {
       title: 'סיבות ביטול',
       description: 'ניהול סיבות ביטול שיחות',
@@ -53,14 +60,14 @@ const DataOverview = () => {
       description: 'ניהול משתמשים ארגוניים וקהילתיים',
       path: '/org-users',
       icon: '👤',
-      color: 'contrast'
+      color: 'indigo'
     },
     {
       title: 'שיטות ייעוץ',
       description: 'ניהול שיטות הייעוץ הזמינות',
       path: '/consultingMethods',
       icon: '💬',
-      color: 'help'
+      color: 'teal'
     },
     {
       title: 'רגשות',
@@ -68,7 +75,6 @@ const DataOverview = () => {
       path: '/emotions',
       icon: '😊',
       color: 'pink'
-
     },
     {
       title: 'תכונות',
@@ -82,7 +88,21 @@ const DataOverview = () => {
       description: 'ניהול רשימת הצרכים',
       path: '/needs',
       icon: '📋',
-      color: 'teel'
+      color: 'orange'
+    },
+    {
+      title: 'נושאים ותת-נושאים',
+      description: 'ניהול רשימת הנושאים ותת-נושאים',
+      path: '/topics',
+      icon: '📚',
+      color: 'red'
+    },
+    {
+      title: 'התמחויות ראשיות ותתיות',
+      description: 'ניהול רשימת התמחויות ראשיות ותתיות',
+      path: '/specializations',
+      icon: '🎯',
+      color: 'green'
     }
   ];
 

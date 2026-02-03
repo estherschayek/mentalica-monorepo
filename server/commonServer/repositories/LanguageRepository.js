@@ -1,8 +1,12 @@
 const Language = require("../models/Language");
+const { removeCodeIndexOnce } = require("../utils/indexUtils");
 
 class LanguageRepository {
   async create(data) {
     try {
+      // Remove old code index if it exists (only runs once, then cached)
+      await removeCodeIndexOnce(Language, 'Language');
+      
       return await Language.create(data);
     } catch (error) {
       if (error.code === 11000) {

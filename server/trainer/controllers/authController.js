@@ -1,6 +1,6 @@
 // Authentication controller: handles user registration, login, and user existence check
 const User = require("../../commonServer/models/User");
-const mongoose = require("mongoose"); 
+const {mongoose} = require("../../commonServer/db");
 const jwt = require("jsonwebtoken");
 const sendMail = require("../../commonServer/utils/mailer");
 
@@ -183,16 +183,13 @@ exports.register = async (req, res) => {
       }
     }
 
-    // Upload profile image
-
-  if (req.file) try{
-    const filePath = req.file.path; // הנתיב של הקובץ
-    console.log(`🟦 [${reqId}] Profile image uploaded:`, filePath);
-    profileImage = filePath; // שמירת הנתיב במסד הנתונים
-    res.status(200).send("Profile image uploaded successfully");
-  } catch (err) {
-    res.status(500).send("Error uploading profile image");
-  }
+    // Handle profile image (BASE64 string from client)
+    if (profileImage && typeof profileImage === 'string' && profileImage.startsWith('data:image/')) {
+      console.log(`🟦 [${reqId}] Profile image received as BASE64 string`);
+      // profileImage is already set from req.body, will be saved to DB as BASE64 string
+    } else if (profileImage) {
+      console.log(`🟦 [${reqId}] Profile image received (format: ${typeof profileImage})`);
+    }
 
     // Check if user already exists
      // 1) בדיקה אם המשתמש קיים
@@ -371,15 +368,8 @@ exports.getCurrentUser = async (req, res) => {
       });
     }
 
-    // FIX: Use req.user._id because authMiddleware attaches the full User document
-    const user = await User.findById(req.user._id).select('-password');
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        authenticated: false,
-        message: "User not found",
-      });
-    }
+    const user = req.user;
+ 
     return res.json({
       success: true,
       authenticated: true,
@@ -406,6 +396,172 @@ exports.getCurrentUser = async (req, res) => {
     });
   } catch (error) {
     console.error("Error in getCurrentUser:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
+  }
+};
+
+// Update user profile
+exports.updateProfile = async (req, res) => {
+  const reqId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  console.log(`🟦 [${reqId}] ▶️ /auth/profile PUT called. body:`, req.body);
+
+  try {
+    // Check if user is authenticated (middleware should set req.user)
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Not authenticated",
+      });
+    }
+
+    const userId = req.user._id;
+    console.log(`🟦 [${reqId}] Updating profile for user: ${userId}`);
+
+    // Get update data from request body
+    let updateData = { ...req.body };
+
+    // Remove fields that shouldn't be updated via this endpoint
+    delete updateData._id;
+    delete updateData.createdAt;
+
+    // Handle profile image (BASE64 string from client)
+    if (updateData.profileImage && typeof updateData.profileImage === 'string' && updateData.profileImage.startsWith('data:image/')) {
+      console.log(`🟦 [${reqId}] Profile image received as BASE64 string`);
+      // profileImage is already in updateData from req.body, will be saved to DB as BASE64 string
+    } else if (updateData.profileImage === null || updateData.profileImage === '') {
+      // Allow removing profile image by setting to null
+      updateData.profileImage = null;
+      console.log(`🟦 [${reqId}] Profile image removed`);
+    } else if (updateData.profileImage) {
+      console.log(`🟦 [${reqId}] Profile image received (format: ${typeof updateData.profileImage})`);
+    }
+
+    // Validate email format if provided
+    if (updateData.email && typeof updateData.email === 'string') {
+      updateData.email = updateData.email.trim().toLowerCase();
+      
+      // Check if email is already taken by another user
+      if (updateData.email !== req.user.email) {
+        const existingUser = await User.findOne({ 
+          email: updateData.email, 
+          _id: { $ne: userId } 
+        });
+        if (existingUser) {
+          return res.status(400).json({
+            success: false,
+            message: "Email is already taken by another user",
+          });
+        }
+      }
+    }
+
+    // Validate phone number if provided and different from current
+    if (updateData.phone && updateData.phone !== req.user.phone) {
+      const existingUser = await User.findOne({ 
+        phone: updateData.phone, 
+        _id: { $ne: userId } 
+      });
+      if (existingUser) {
+        return res.status(400).json({
+          success: false,
+          message: "Phone number is already taken by another user",
+        });
+      }
+    }
+
+    // Convert string numbers to actual numbers
+    if (updateData.fullSessionPrice && typeof updateData.fullSessionPrice === 'string') {
+      updateData.fullSessionPrice = parseFloat(updateData.fullSessionPrice);
+    }
+    if (updateData.shortSessionPrice && typeof updateData.shortSessionPrice === 'string') {
+      updateData.shortSessionPrice = parseFloat(updateData.shortSessionPrice);
+    }
+    if (updateData.yearsOfExperience && typeof updateData.yearsOfExperience === 'string') {
+      updateData.yearsOfExperience = parseInt(updateData.yearsOfExperience);
+    }
+
+    // Convert boolean strings to actual booleans
+    if (updateData.videoConsulting !== undefined) {
+      updateData.videoConsulting = updateData.videoConsulting === true || updateData.videoConsulting === 'true';
+    }
+
+    // Handle languages array (if it comes as string, split it)
+    if (updateData.languages && typeof updateData.languages === 'string') {
+      updateData.languages = updateData.languages.split(',').map(lang => lang.trim()).filter(lang => lang);
+    }
+
+    console.log(`🟦 [${reqId}] Processed update data:`, updateData);
+
+    // Update user in database
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { $set: updateData },
+      { 
+        new: true, // Return updated document
+        runValidators: true // Run mongoose validators
+      }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    console.log(`✅ [${reqId}] Profile updated successfully for user: ${userId}`);
+
+    // Return updated user data (excluding password)
+    const responseUser = {
+      email: updatedUser.email,
+      phone: updatedUser.phone,
+      organisation: updatedUser.organisation,
+      education: updatedUser.education,
+      yearsOfExperience: updatedUser.yearsOfExperience,
+      consultingMethod: updatedUser.consultingMethod,
+      languages: updatedUser.languages,
+      fullSessionPrice: updatedUser.fullSessionPrice,
+      shortSessionPrice: updatedUser.shortSessionPrice,
+      videoConsulting: updatedUser.videoConsulting,
+      profileImage: updatedUser.profileImage,
+      role: updatedUser.role,
+      fullName: updatedUser.fullName,
+      licenseNumber: updatedUser.licenseNumber,
+      majorSpecialization: updatedUser.majorSpecialization,
+      secondSpecialization: updatedUser.secondSpecialization,
+    };
+
+    return res.json({
+      success: true,
+      message: "Profile updated successfully",
+      user: responseUser,
+    });
+
+  } catch (error) {
+    console.error(`❌ [${reqId}] Error in updateProfile:`, error);
+    
+    // Handle mongoose validation errors
+    if (error.name === 'ValidationError') {
+      const validationErrors = Object.values(error.errors).map(err => err.message);
+      return res.status(400).json({
+        success: false,
+        message: "Validation error",
+        errors: validationErrors,
+      });
+    }
+
+    // Handle duplicate key errors
+    if (error.code === 11000) {
+      const field = Object.keys(error.keyValue)[0];
+      return res.status(400).json({
+        success: false,
+        message: `${field} is already taken`,
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Server error",

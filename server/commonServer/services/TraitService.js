@@ -19,7 +19,7 @@ class TraitService {
 
   async addTrait(data) {
     try {
-      if (!data.code || !data.nameHeb) {
+      if (!data.nameHeb) {
         throw new Error("נדרשים שדות חובה: קוד ושם בעברית");
       }
       return await TraitRepository.create(data);

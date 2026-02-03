@@ -121,6 +121,8 @@ ${currentConversationMessages
 
 🚨 תזכורת חשובה: 
 התמקד רק בנקודה אחת! אל תשלב כמה נושאים. המטרה היא שיחה מתקדמת על פני כמה תגובות.
+
+// ${professionalInfoSection}
 `;
   console.log("[AdvisorAgent] Prompt שנשלח ל-AI:", prompt);
 

@@ -3,11 +3,18 @@ import useAuthStore from '../../stores/authStore';
 import Button from '@commonClient/components/Button/Button';
 import styles from './style.module.scss';
 import { useTranslation } from 'react-i18next';
+import { useEffect } from 'react';
 
 const Dashboard = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
+  const checkAuth = useAuthStore(state => state.checkAuth);
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
 
   const handleLogout = async () => {
     await logout(); // The new function already calls the server

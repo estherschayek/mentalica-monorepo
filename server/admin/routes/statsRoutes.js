@@ -6,10 +6,8 @@ const StatsService = require("../services/StatsService");
 router.get("/", async (req, res, next) => {
   try {
     const stats = await StatsService.getStats();
-    if (!stats) {
-      return res.status(404).json({ success: false, message: 'סטטיסטיקות לא נמצאו' });
-    }
-    res.json({ success: true, data: stats });
+    // Return empty object instead of 404 if no stats exist
+    res.json({ success: true, data: stats || {} });
   } catch (error) {
     next(error);
   }

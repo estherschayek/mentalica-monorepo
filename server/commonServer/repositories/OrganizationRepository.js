@@ -1,12 +1,32 @@
 const Organization = require("../models/Organization");
+const { removeCodeIndexOnce } = require("../utils/indexUtils");
 
 class OrganizationRepository {
   async create(data) {
     try {
+      // Remove old code index if it exists (only runs once, then cached)
+      await removeCodeIndexOnce(Organization, 'Organization');
+      
       return await Organization.create(data);
     } catch (error) {
       if (error.code === 11000) {
-        throw new Error('ארגון עם קוד זה כבר קיים במערכת');
+        // MongoDB duplicate key error - find which field caused it
+        const duplicateField = error.keyPattern ? Object.keys(error.keyPattern)[0] : 'unknown';
+        const duplicateValue = error.keyValue ? error.keyValue[duplicateField] : 'unknown';
+        console.error('Duplicate key error details:', {
+          field: duplicateField,
+          value: duplicateValue,
+          keyPattern: error.keyPattern,
+          keyValue: error.keyValue,
+          fullError: error
+        });
+        
+        // Special handling for code field (old index that should be removed)
+        if (duplicateField === 'code') {
+          throw new Error('שגיאה: קיים אינדקס ישן על שדה "code" במסד הנתונים. יש להסיר אותו ידנית או לנסות שוב (האינדקס יוסר אוטומטית בנסיון הבא).');
+        }
+        
+        throw new Error(`ארגון עם ${duplicateField === 'nameHeb' ? 'שם בעברית' : duplicateField} "${duplicateValue}" כבר קיים במערכת`);
       }
       throw new Error(`שגיאה ביצירת ארגון: ${error.message}`);
     }

@@ -10,8 +10,30 @@ const { createGateway } = require("./gateway");
 
 const notificationsRoutes = require("./src/routes/notifications");
 
+const { register } = require("./src/metrics/metrics");
+const httpMetrics = require("http");
+const { createClient } = require("redis");
+const redisClient = createClient({
+  socket: {
+    host: process.env.REDIS_HOST || "localhost", // אם לא קיים משתנה סביבה
+    port: process.env.REDIS_PORT || 6379
+  }
+});
+
+redisClient.on("error", (err) => console.error("❌ Redis error:", err));
+redisClient.on("connect", () => console.log("✅ Connected to Redis successfully"));
+
+(async () => {
+  await redisClient.connect();
+})();
+
+
+
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+
+
 
 const corsOptions = {
   origin: ["http://localhost:5173"], // אפשר גם RegExp אם צריך
@@ -49,8 +71,23 @@ app.set("trust proxy", true);
     console.log(`Notification Center listening on http://localhost:${PORT}`)
   );
   server.on("error", (e) => console.error("[server.listen] error:", e));
+  // -------------------
+  // metrics server
+  httpMetrics.createServer(async (req, res) => {
+    if (req.url === "/metrics") {
+      res.setHeader("Content-Type", register.contentType);
+      res.end(await register.metrics());
+    } else {
+      res.statusCode = 404;
+      res.end("Not Found");
+    }
+  }).listen(9100, () => console.log("[metrics] API metrics running on :9100"));
+  // -------------------
+
 })();
 
 //משימה 4
 app.use('/send', sendRoutes);
-app.listen(3000, () => console.log('Server running on port 3000'));
+// app.listen(3000, () => console.log('Server running on port 3000'));
+
+

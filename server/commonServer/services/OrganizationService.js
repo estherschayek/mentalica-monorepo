@@ -19,8 +19,8 @@ class OrganizationService {
 
   async addOrganization(data) {
     try {
-      if (!data.code || !data.nameHeb) {
-        throw new Error('נדרשים שדות חובה: קוד ושם בעברית');
+      if (!data.nameHeb) {
+        throw new Error('נדרשים שדות חובה: שם בעברית');
       }
       return await OrganizationRepository.create(data);
     } catch (error) {

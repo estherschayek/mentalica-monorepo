@@ -2,7 +2,8 @@ import axios from 'axios';
 
 // קריאת משתני סביבה מקובץ .env
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/admin/v1';
-const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT) || 10000;
+// Increased timeout for local development where DB connection might take longer
+const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT) || 50000; // 30 seconds instead of 10
 const TOKEN_KEY = import.meta.env.VITE_TOKEN_KEY || 'access_token';
 const RETRY_ATTEMPTS = parseInt(import.meta.env.VITE_API_RETRY_ATTEMPTS) || 3;
 
@@ -112,14 +113,26 @@ export const apiService = {
         return [];
       }
       
-      const response = await api.get(endpoint);
+      // Ensure endpoint starts with / if baseURL is relative
+      const fullUrl = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+      const requestUrl = `${API_BASE_URL}${fullUrl}`;
+      
+      if (import.meta.env.VITE_ENABLE_DEBUG === 'true') {
+        console.log(`🔍 Making request to: ${requestUrl}`);
+        console.log(`🔍 Full axios URL will be: ${api.defaults.baseURL}${fullUrl}`);
+      }
+      
+      const response = await api.get(fullUrl);
       return response.data.data || response.data;
     } catch (error) {
       console.error(`שגיאה בקבלת נתונים מ-${endpoint}:`, error);
+      console.error('Request URL:', error.config?.url);
+      console.error('Base URL:', API_BASE_URL);
+      console.error('Full URL:', error.config?.baseURL + error.config?.url);
       if (error.response?.status === 401) {
         clearTokenAndRedirect(navigate);
       }
-      throw new Error(error.response?.data?.message || 'שגיאה בקבלת הנתונים');
+      throw new Error(error.response?.data?.message || error.message || 'שגיאה בקבלת הנתונים');
     }
   },
 
@@ -241,6 +254,7 @@ export const logout = (navigate) => {
     console.error('שגיאה בהתנתקות:', error);
   }
 };
+
 
 // פונקציות עזר נוספות
 export const apiUtils = {

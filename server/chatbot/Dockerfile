@@ -1,28 +1,23 @@
-FROM node:20
+FROM node:18-alpine
 
 WORKDIR /app
 
-COPY package*.json ./
-# --- NETFREE CERT INTSALL ---
-# ADD https://netfree.link/dl/unix-ca.sh /home/netfree-unix-ca.sh 
-# RUN cat  /home/netfree-unix-ca.sh | sh
-# ENV NODE_EXTRA_CA_CERTS=/etc/ca-bundle.crt
-# ENV REQUESTS_CA_BUNDLE=/etc/ca-bundle.crt
-# ENV SSL_CERT_FILE=/etc/ca-bundle.crt
-# --- END NETFREE CERT INTSALL ---
+# Copy package files first
+COPY server/chatbot/package.json ./package.json
+COPY server/chatbot/package-lock.json ./package-lock.json
 
-# ---Disable SSL strict verification for NATIVE---
-    RUN npm config set strict-ssl false
-# ---END disabling SSL strict verification NATIVE ---
-     
-# הפעלת production
-ENV NODE_ENV=production
+# Copy source code
+COPY server/chatbot ./chatbot
 
-# התקנה מדויקת
-RUN npm ci --omit=dev
+# Copy commonServer code
+COPY server/commonServer ./commonServer
 
-COPY . .
+# Install all dependencies (production only)
+# Using npm install instead of npm ci because package-lock.json may be missing some dependencies
+RUN npm install --omit=dev --no-audit --no-fund
 
-EXPOSE 3000
+# Expose port
+EXPOSE 3005
 
-CMD ["npm", "run", "start"]
+# Start the application
+CMD ["npm", "start"]

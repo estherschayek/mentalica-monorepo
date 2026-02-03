@@ -1,97 +1,68 @@
-import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import styles from './style.module.scss';
-import ProgressStatus from '@commonClient/components/ProgressStatus';
-import ChatLogin from './steps/ChatLogin';
-import ChatStep from './steps/ChatStep';
 
-/**
- * ChatFlow - Main component managing user registration and chat flow
- * Architecture: Two main steps with hierarchical substeps
- * 1. login: ChatLogin component (email → code → setup substeps)
- * 2. chat: ChatStep component (active chat interface)
- */
+
+import React, { useEffect, useState } from "react";
+import useChatStore from "../../stores/chatStore";
+import { startConversation } from "../../api/chatApi";
+
+import ChatStep from "./steps/ChatStep";
+
 const ChatFlow = ({ onBack }) => {
-  const { t } = useTranslation();
-  const [mainStep, setMainStep] = useState('login'); // login | chat
-  const [currentSubStep, setCurrentSubStep] = useState(0); // Track ChatLogin internal steps
+  const { getField, setUserData } = useChatStore();
+  const userId = getField("userId");
+  const topic = getField("selectedTopic");
+  const chatId = getField("chatId");
 
-  // Unified progress display - shows all 4 steps across both components
-  const allSteps = [
-    { label: t('stepEmailInput') },    // ChatLogin substep 0
-    { label: t('stepCodeInput') },     // ChatLogin substep 1  
-    { label: t('stepSetup') },         // ChatLogin substep 2
-    { label: t('stepChat') }           // ChatStep main step
-  ];
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // Handle successful completion of ChatLogin flow
-  const handleLoginSuccess = () => {
-    setMainStep('chat');
-    setCurrentSubStep(3); // Set to chat step index
-  };
+  // ✅ יוצרים שיחה פעם אחת כשיש userId + topic ועדיין אין chatId
+  useEffect(() => {
+    (async () => {
+      try {
+        setError("");
 
-  // Handle substep progression within ChatLogin
-  const handleSubStepChange = (stepIndex) => {
-    setCurrentSubStep(stepIndex);
-  };
+        if (chatId) return;
+        if (!userId || !topic) return;
 
-  const handleBack = () => {
-    if (mainStep === 'chat') {
-      // Go back to setup step in ChatLogin
-      setMainStep('login');
-      setCurrentSubStep(2); // setup step
-    } else if (onBack) {
-      // Back to topic selection from ChatLogin
-      onBack();
-    }
-  };
+        setLoading(true);
+        const res = await startConversation({ userId, topic });
 
-  // Render current main step
-  const renderMainStep = () => {
-    switch (mainStep) {
-      case 'login':
-        return (
-          <ChatLogin 
-            onLoginSuccess={handleLoginSuccess}
-            onSubStepChange={handleSubStepChange}
-            onBack={handleBack}
-            hideBackButton={true} // We handle back navigation at ChatFlow level
-          />
-        );
-      case 'chat':
-        return (
-          <ChatStep 
-            onBack={handleBack}
-          />
-        );
-      default:
-        return null;
-    }
-  };
+        if (!res?.success || !res?.chat?._id) {
+          throw new Error(res?.message || "Failed to start conversation");
+        }
 
-  // Different layout for chat step - no progress bar or other elements
-  if (mainStep === 'chat') {
+        setUserData({
+          chatId: res.chat._id,
+          routerUsed: res.chat.router_used || null,
+        });
+      } catch (e) {
+        console.error(e);
+        setError("לא הצלחתי לפתוח שיחה. נסי שוב.");
+      } finally {
+        setLoading(false);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, topic, chatId]);
+
+  if (loading) return <div style={{ direction: "rtl", padding: 16 }}>פותח שיחה…</div>;
+
+  if (error) {
     return (
-      <div className={styles.chatFlow}>
-        {renderMainStep()}
+      <div style={{ direction: "rtl", padding: 16 }}>
+        <div style={{ background: "#ffecec", border: "1px solid #ffb3b3", padding: 10, borderRadius: 8 }}>
+          {error}
+        </div>
+        <button style={{ marginTop: 12 }} onClick={onBack}>
+          חזרה
+        </button>
       </div>
     );
   }
 
-  // Standard layout for login flow - includes progress bar
-  return (
-    <div className={styles.chatFlow}>
-      {/* Unified ProgressStatus showing all 4 steps */}
-      <ProgressStatus 
-        steps={allSteps} 
-        currentStep={currentSubStep}
-        className={styles.progressStatus}
-      />
+  if (!chatId) return <div style={{ direction: "rtl", padding: 16 }}>מכין את הצ׳אט…</div>;
 
-      {/* Main Content - renders ChatLogin which handles its own layout */}
-      {renderMainStep()}
-    </div>
-  );
+  return <ChatStep onBack={onBack} />;
 };
 
 export default ChatFlow;

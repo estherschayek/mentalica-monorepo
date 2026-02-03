@@ -40,6 +40,16 @@ const FileUploadAction = ({ isDisabled = false, onSave, value = null, onChange, 
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState(null);
 
+    // Convert file to base64
+    const fileToBase64 = (file) => {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    };
+
     // handle file selection and upload
     const handleFileSelect = async (file) => {
         if (file && !isDisabled) {
@@ -47,20 +57,41 @@ const FileUploadAction = ({ isDisabled = false, onSave, value = null, onChange, 
             setUploadError(null);
             
             try {
-                // Upload to server
-                const uploadResult = await uploadService.uploadFile(file);
+                let fileUrl = null;
+                
+                // Try to upload to server first
+                try {
+                    const uploadResult = await uploadService.uploadFile(file);
+                    fileUrl = uploadResult.fileUrl;
+                    console.log('File uploaded to server successfully:', uploadResult);
+                } catch (serverError) {
+                    console.warn('Server upload failed, using base64 fallback:', serverError);
+                    // Fallback to base64 if server upload fails
+                    fileUrl = await fileToBase64(file);
+                    console.log('File converted to base64');
+                }
                 
                 setFileStep(prev => ({
                     ...prev,
                     selectedFile: file,
                     hasFile: true,
-                    fileUrl: uploadResult.fileUrl
+                    fileUrl: fileUrl
                 }));
                 
-                console.log('File uploaded successfully:', uploadResult);
+                // Notify parent of the change
+                if (onChange) {
+                    onChange({ 
+                        type: 'UPDATE_FILE', 
+                        payload: { 
+                            selectedFile: file, 
+                            hasFile: true, 
+                            fileUrl: fileUrl 
+                        } 
+                    });
+                }
             } catch (error) {
-                console.error('File upload error:', error);
-                setUploadError(error.message);
+                console.error('File processing error:', error);
+                setUploadError(error.message || 'שגיאה בעיבוד הקובץ');
                 // Reset file selection on error
                 setFileStep(prev => ({
                     ...prev,

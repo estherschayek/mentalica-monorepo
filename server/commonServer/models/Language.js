@@ -1,7 +1,6 @@
-const mongoose = require("mongoose");
+const {mongoose} = require("../db");
 
 const LanguageSchema = new mongoose.Schema({
-  code: { type: String, required: true, unique: true },
   nameHeb: { type: String, required: true },
   nameEng: { type: String, required: true }
 }, { timestamps: true });

@@ -2,15 +2,25 @@
 @use '@commonClient/styles/abstracts/_vars.scss' as *;
 
 .chatPage {
-    @include page-layout;
     display: flex;
     flex-direction: column;
     background-color: $bg-secondary;
-    height: calc(100vh - 80px);
+    height: calc(100vh - 120px);
     overflow: hidden;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: $spacing-xl;
+    gap: $spacing-md;
+    justify-content: space-between;
     @media (min-width: 500px) {
         width: 420px;
+        max-width: 420px;
         height: 100vh;
+    }
+    @media (min-width: 769px) {
+        width: 100%;
+        max-width: 1200px;
     }
 
     .pageHeader{
@@ -21,14 +31,27 @@
         width: 100%;
         padding: $spacing-md;
         // height: 80px;
-        .logo{
-            height: 150px;
-            transition: height 0.3s ease;
-        }
+        .logo {
+            width: 100%;             // scales with screen width
+            max-width: 220px;       // prevents it from growing too large
+            height: auto;           // maintains aspect ratio
+            display: block;         // ensures proper centering
+            margin: 0 auto;         // centers horizontally
+          }
+          
+          .logoSmall {
+            width: 50%;             // smaller on other screens
+            max-width: 160px;
+            height: auto;
+          }
+        // .logo{
+        //     height: 150px;
+        //     transition: height 0.3s ease;
+        // }
         
-        .logoSmall{
-            height: 80px;
-        }
+        // .logoSmall{
+        //     height: 80px;
+        // }
         .backButton {
           outline: none;
           border: none;
@@ -64,6 +87,7 @@
         justify-content: center;
         flex: 1;
         height: 100%;
+        width: 100%;
 
         .chatHeader{
             background-color: $bright-secondary-color;

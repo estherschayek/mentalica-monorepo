@@ -19,7 +19,7 @@ class ConsultingMethodService {
 
   async addConsultingMethod(data) {
     try {
-      if (!data.code || !data.nameHeb) {
+      if (!data.nameHeb) {
         throw new Error('נדרשים שדות חובה: קוד ושם בעברית');
       }
       return await ConsultingMethodRepository.create(data);

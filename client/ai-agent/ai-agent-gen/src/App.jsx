@@ -100,10 +100,10 @@ const App = () => {
         for (let i = 0; i < messages.length; i += 2) {
           const userMsg = messages[i];
           const aiMsg = messages[i + 1];
-
           if (userMsg && userMsg.type === "user") {
             conversationHistory.push({
               user: userMsg.content,
+              originalUserText: userMsg.content, // ✅ חשוב
               ai: aiMsg && aiMsg.type === "agent" ? aiMsg.content : null,
               agentName:
                 aiMsg && aiMsg.agentName
@@ -115,6 +115,9 @@ const App = () => {
               conversationObj: res.data.conversation || null,
               userMessageObj: userMsg || null,
               agentMessageObj: aiMsg || null,
+              summaryObj: res.data.summaryObj || res.data.summary || null,
+              profileObj: res.data.profileObj || null,
+              saveStateObj: res.data.saveStateObj || null,
             });
           }
         }
@@ -163,6 +166,7 @@ const App = () => {
       ...prev,
       {
         user: userMessage,
+        originalUserText: userMessage,
         ai: null, // תשובת הסוכן עדיין לא התקבלה
         agentName: null,
         timestamp: new Date(),
@@ -190,7 +194,7 @@ const App = () => {
       if (res.data.success) {
         console.log("[CLIENT] תגובת שרת:", res.data);
       } else {
-        console.error("Error connecting to server:", err.message);
+        console.error("Error connecting to server:", "Unknown error");
       }
 
       // נניח שהשרת מחזיר גם agentName (listener/investigator/advisor)
@@ -207,6 +211,7 @@ const App = () => {
           if (userMsg && userMsg.type === "user") {
             conversationHistory.push({
               user: userMsg.content,
+              originalUserText: userMsg.content,
               ai: aiMsg && aiMsg.type === "agent" ? aiMsg.content : null,
               agentName:
                 aiMsg && aiMsg.agentName

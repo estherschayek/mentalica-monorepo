@@ -148,6 +148,7 @@ const SignIn = ({ onToggleForm }) => {
               label={t('emailAddress')}
               name="email"
               value={email}
+              autoComplete="email"
               onChange={handleEmailChange}
             />
 

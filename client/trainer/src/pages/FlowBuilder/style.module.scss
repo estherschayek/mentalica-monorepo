@@ -5,10 +5,12 @@
   flex-direction: column;
   height: 100vh;
   overflow: auto;
-  .mobileSideBar{
+  justify-content: center; /* מרכז אופקית */
+  align-items: center;     /* מרכז אנכית */
+  .mobileSideBar {
     display: none;
   }
-  
+
   // Hide mobile sidebar icon on desktop
   .mobileSideBarIcon {
     display: none;
@@ -16,32 +18,43 @@
 }
 
 .mainLayout {
-  display: flex;
-  flex: 1;
+  // display: flex;
+  // flex: 1;
   overflow: hidden;
-}
-
-.contentContainer{
+  // justify-content: center; // מרכז אופקית
+  // align-items: center; // או center אם רוצה גם אנכית
+  width: 100%;
+  // max-width: 1200px; // רוחב מקסימלי
+  // margin: 0 auto; // מרכז את כל הקונטיינר
+  // padding: 20px;
   display: flex;
   flex-direction: row;
-  gap: $spacing-xl;
+  gap: 20px; // מרווח בין הקולומנות
+  width: 100%;
+  height: 100%; // לקחת את כל הגובה
+  flex: 1;
+}
+
+.contentContainer {
+  display: flex;
   width: 100%;
   min-height: 100%;
   padding: $spacing-xl;
+  gap: 10px;
+}
+
+.sidebar {
   flex: 1;
-  overflow: auto;
 }
 
 .activeColumn {
   flex: 1;
-  max-width: 400px;
 }
 
 .historyColumn {
   flex: 1;
-  width: 400px;
-  max-width: 400px;
 }
+
 
 .divider {
   width: 1px;
@@ -51,8 +64,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  img{
-   transform: rotate(90deg);
+
+  img {
+    transform: rotate(90deg);
   }
 }
 
@@ -88,7 +102,7 @@
 
 .preview {
   margin-bottom: 16px;
-  
+
   .formContainer.disabled {
     opacity: 0.6;
     background-color: #fafafa;
@@ -108,7 +122,7 @@
   font-size: 16px;
 }
 
-.formContainer{
+.formContainer {
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
@@ -117,17 +131,17 @@
 
 .branchHeader {
   // margin-bottom: $spacing-md;
-  
+
   h3 {
     // color: $primary-color;
     font-size: $font-size-lg;
     font-weight: $font-weight-light;
-    // margin: 0;
-    // padding: $spacing-sm;
-    // background-color: #f8fafc;
-    // border: 1px solid #e2e8f0;
-    // border-radius: 8px;
-    // text-align: center;
+    margin: 0;
+    padding: $spacing-sm;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    text-align: center;
   }
 }
 
@@ -138,7 +152,7 @@
   align-items: center;
   padding: $spacing-xl;
   gap: $spacing-lg;
-  
+
   p {
     color: $primary-color;
     font-size: $font-size-lg;
@@ -152,7 +166,7 @@
   flex-direction: column;
   align-items: center;
   gap: $spacing-md;
-  
+
   p {
     color: $gray-text;
     font-size: $font-size-sm;
@@ -170,11 +184,11 @@
   font-weight: $font-weight-medium;
   cursor: pointer;
   transition: background-color 0.2s ease;
-  
+
   &:hover {
     background-color: #d97706;
   }
-  
+
   &:active {
     background-color: #92400e;
   }
@@ -182,13 +196,14 @@
 
 // Sidebar styles
 .sidebar {
+
   // Desktop - show normally
   @media (min-width: calc($breakpoint-md + 1px)) {
     position: relative;
-    width: 300px;
+
     height: 100%;
   }
-  
+
   // Mobile - hidden by default, overlay when open
   @media (max-width: $breakpoint-md) {
     position: fixed;
@@ -199,7 +214,7 @@
     z-index: 1001;
     background: white;
     transition: right 0.3s ease;
-    
+
     &.sidebarOpen {
       right: 0; // Slide in
     }
@@ -215,7 +230,7 @@
   height: 100%;
   background: rgba(0, 0, 0, 0.5);
   z-index: 1000;
-  
+
   // Only show on mobile
   @media (min-width: calc($breakpoint-md + 1px)) {
     display: none;
@@ -225,7 +240,8 @@
 @media (max-width: $breakpoint-md) {
   .container {
     position: relative;
-    .mobileSideBarIcon{
+
+    .mobileSideBarIcon {
       display: block;
       position: absolute;
       bottom: $spacing-sm;
@@ -235,12 +251,13 @@
       z-index: 1000;
     }
   }
-  
+
   .contentContainer {
     flex-direction: column;
   }
 
-  .historyColumn, .activeColumn {
+  .historyColumn,
+  .activeColumn {
     width: 100%;
     flex: none;
   }
@@ -249,346 +266,16 @@
     width: 100%;
     height: 1px;
     border-top: 1px solid $border-color;
-    img{
+
+    img {
       transform: rotate(0deg);
     }
   }
 
- 
+
 }
 
-// @use '@commonClient/styles/abstracts/_vars.scss' as *;
 
-// .container {
-//   height: 100vh;
-//   display: flex;
-//   flex-direction: column;
-//   direction: rtl;
-//   background: #f5f5f5;
-// }
-
-// // Top Navigation Bar
-// .topBar {
-//   background: white;
-//   border-bottom: 1px solid #e0e0e0;
-//   padding: 1rem 2rem;
-//   display: flex;
-//   justify-content: space-between;
-//   align-items: center;
-//   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-  
-//   .navigationControls {
-//     display: flex;
-//     align-items: center;
-//     gap: 1rem;
-    
-//     .navButton {
-//       background: $primary-color;
-//       color: white;
-//       border: none;
-//       border-radius: 50%;
-//       width: 40px;
-//       height: 40px;
-//       display: flex;
-//       align-items: center;
-//       justify-content: center;
-//       cursor: pointer;
-//       font-size: 1.2rem;
-//       transition: $transition-base;
-      
-//       &:hover:not(:disabled) {
-//         background: darken($primary-color, 10%);
-//         transform: scale(1.05);
-//       }
-      
-//       &:disabled {
-//         background: #ccc;
-//         cursor: not-allowed;
-//       }
-//     }
-    
-//     .stepCounter {
-//       font-weight: bold;
-//       color: $primary-color;
-//       font-size: 1.1rem;
-//       padding: 0.5rem 1rem;
-//       background: $bright-primary-color;
-//       border-radius: 20px;
-//     }
-//   }
-  
-//   .stepTitle {
-//     text-align: center;
-//     flex: 1;
-    
-//     h2 {
-//       margin: 0;
-//       color: #333;
-//       font-size: 1.5rem;
-//     }
-    
-//     p {
-//       margin: 0.25rem 0 0 0;
-//       color: #666;
-//       font-size: 0.9rem;
-//     }
-//   }
-  
-//   .topActions {
-//     .saveButton {
-//       background: $primary-color;
-//       color: white;
-//       border: none;
-//       padding: 0.75rem 1.5rem;
-//       border-radius: 25px;
-//       cursor: pointer;
-//       font-weight: 500;
-//       transition: $transition-base;
-      
-//       &:hover {
-//         background: darken($primary-color, 10%);
-//         transform: translateY(-2px);
-//         box-shadow: 0 4px 12px rgba($primary-color, 0.3);
-//       }
-//     }
-//   }
-// }
-
-// // Main Layout Container
-// .mainLayout {
-//   flex: 1;
-//   display: flex;
-//   overflow: hidden;
-// }
-
-// // Right Panel - Navigation Tree
-// .rightPanel {
-//   width: 300px;
-//   background: #fafafa;
-//   border-left: 1px solid #e0e0e0;
-//   overflow-y: auto;
-  
-//   .navigationTree {
-//     padding: 1.5rem;
-    
-//     h3 {
-//       margin: 0 0 1.5rem 0;
-//       color: #333;
-//       font-size: 1.1rem;
-//       text-align: center;
-//       border-bottom: 1px solid #e0e0e0;
-//       padding-bottom: 1rem;
-//     }
-//   }
-// }
-
-// .navItem {
-//   padding: 0.75rem 1rem;
-//   margin-bottom: 0.5rem;
-//   border-radius: 8px;
-//   cursor: pointer;
-//   transition: all 0.2s ease;
-//   position: relative;
-  
-//   &:hover {
-//     background: #e3f2fd;
-//   }
-  
-//   &.current {
-//     background: $bright-primary-color;
-//     border-right: 3px solid $primary-color;
-//   }
-  
-//   .navItemContent {
-//     display: flex;
-//     align-items: center;
-//     gap: 0.5rem;
-    
-//     .currentIndicator {
-//       color: $primary-color;
-//       font-weight: bold;
-//       font-size: 1.2rem;
-//     }
-    
-//     .editingIndicator {
-//       color: #ff9800;
-//       font-size: 1rem;
-//     }
-    
-//     .stepMarker {
-//       color: $primary-color;
-//       font-size: 1rem;
-//       width: 16px;
-//       text-align: center;
-//     }
-    
-//     .stepText {
-//       flex: 1;
-//       font-size: 0.9rem;
-      
-//       .questionText {
-//         color: #333;
-//         font-weight: 500;
-//       }
-      
-//       .answerText {
-//         color: $primary-color;
-//         font-weight: 400;
-//         font-style: italic;
-//       }
-//     }
-//   }
-// }
-
-// // Main Content Area
-// .mainContent {
-//   flex: 1;
-//   display: flex;
-//   overflow: hidden;
-// }
-
-// // Center Panel - Current Step Editor
-// .centerPanel {
-//   flex: 1;
-//   background: white;
-//   padding: 2rem;
-//   overflow-y: auto;
-  
-//   .stepEditor {
-//     max-width: 600px;
-//     margin: 0 auto;
-    
-//     > * {
-//       margin-bottom: 2rem;
-//     }
-    
-//     .answerLabel {
-//       background: $bright-primary-color;
-//       color: $primary-color;
-//       padding: 0.75rem;
-//       border-radius: 8px;
-//       font-size: 0.9rem;
-//       font-weight: 500;
-//       margin-bottom: 1.5rem;
-//       text-align: center;
-//       border: 1px solid rgba($primary-color, 0.2);
-//     }
-//   }
-// }
-
-// // Left Panel - Next Step Editor
-// .leftPanel {
-//   width: 350px;
-//   background: white;
-//   border-right: 1px solid #e0e0e0;
-//   padding: 2rem;
-//   overflow-y: auto;
-  
-//   .nextStepEditor {
-//     h4 {
-//       margin: 0 0 1.5rem 0;
-//       color: #333;
-//       font-size: 1.1rem;
-//       text-align: center;
-//       border-bottom: 1px solid #e0e0e0;
-//       padding-bottom: 1rem;
-//     }
-//   }
-  
-//   .createNextStep {
-//     text-align: center;
-//     padding: 2rem 1rem;
-//     color: #666;
-    
-//     h4 {
-//       margin: 0 0 1rem 0;
-//       color: #333;
-//     }
-    
-//     p {
-//       margin: 0;
-//       font-size: 0.9rem;
-//       line-height: 1.5;
-//     }
-//   }
-  
-//   .leftPanelStepForm {
-//     margin-top: 1.5rem;
-//     padding-top: 1.5rem;
-//     border-top: 1px solid #e0e0e0;
-//   }
-// }
-
-// .nextStepItem {
-//   background: white;
-//   border-radius: 8px;
-//   padding: 1rem;
-//   margin-bottom: 1rem;
-//   border: 1px solid #e0e0e0;
-  
-//   .answerLabel {
-//     background: $bright-primary-color;
-//     color: $primary-color;
-//     padding: 0.5rem;
-//     border-radius: 4px;
-//     font-size: 0.9rem;
-//     font-weight: 500;
-//     margin-bottom: 1rem;
-//     text-align: center;
-//   }
-  
-//   .editChildButton {
-//     background: $primary-color;
-//     color: white;
-//     border: none;
-//     padding: 0.5rem 1rem;
-//     border-radius: 4px;
-//     cursor: pointer;
-//     font-size: 0.9rem;
-//     margin-top: 1rem;
-//     width: 100%;
-//     transition: $transition-base;
-    
-//     &:hover {
-//       background: darken($primary-color, 10%);
-//     }
-//   }
-// }
-
-// // Responsive Design
-// @media (max-width: $breakpoint-lg) {
-//   .mainLayout {
-//     flex-direction: column;
-//   }
-  
-//   .rightPanel {
-//     width: 100%;
-//     height: 200px;
-//     order: -1;
-//     border-left: none;
-//     border-bottom: 1px solid #e0e0e0;
-//   }
-  
-//   .mainContent {
-//     flex-direction: column;
-//   }
-  
-//   .leftPanel {
-//     width: 100%;
-//     order: 1;
-//     border-right: none;
-//     border-top: 1px solid #e0e0e0;
-//   }
-  
-//   .topBar {
-//     padding: 0.75rem 1rem;
-    
-//     .stepTitle h2 {
-//       font-size: 1.2rem;
-//     }
-//   }
-
-// Completion screen styles
 .completionMessage {
   display: flex;
   flex-direction: column;
@@ -621,8 +308,9 @@
   justify-content: center;
 
   // Ensure buttons have consistent width
-  > * {
+  >* {
     min-width: 180px;
   }
 }
+
 // } 

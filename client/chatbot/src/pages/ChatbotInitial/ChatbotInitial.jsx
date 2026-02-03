@@ -1,0 +1,1087 @@
+
+import React, { useEffect, useMemo, useState } from "react";
+import Swal from "sweetalert2";
+import "../../styles/chatbot.css";
+import useChatStore from "../../stores/chatStore";
+import { useWebSocketEarly } from "../../hooks/useWebSocketEarly";
+import {
+  initAuth,
+  generateUUID,
+  sendUUIDByEmail,
+  loginWithUUID,
+  completeProfile,
+  updateProfile,
+  getOrganizations,
+  getChatBotInitializeByOrganization,
+  getTopics,
+  getLanguagesGendersFormData
+} from "../../api/authApi";
+
+import UuidDelivery from "../../components/Uuid/UuidDelivery";
+import EnterUuid from "../../components/Uuid/EnterUuid";
+import SelectTopics from "../../components/SelectTopics/SelectTopics";
+import ProfileForm from "../../components/ProfileForm/ProfileForm";
+import Introduction from "../../components/Introduction/Introduction";
+import UserDeclaration from "../../components/UserDeclaration/UserDeclaration";
+import SelectOrganization from "../../components/SelectOrganization/SelectOrganization";
+import IntroKnownClient from "../../components/IntroKnownClient/IntroKnownClient";
+import FlowChatPage from "../FlowChatPage/FlowChatPage";
+import logo from '@commonClient/assets/logo.svg';
+
+const LS_KEY = "mentalica_uuid";
+const getLocalUUID = () => localStorage.getItem(LS_KEY) || "";
+const setLocalUUID = (uuid) => localStorage.setItem(LS_KEY, uuid || "");
+
+const STEPS = {
+  LOADING: "loading",
+  SELECT_LANGUAGE: "select_language",
+  NEW_OR_EXISTING: "new_or_existing",
+  ENTER_UUID: "enter_uuid",
+  UUID_DELIVERY: "uuid_delivery",
+  SELECT_ORGANIZATION: "select_organization",
+  USER_DECLARATION: "user_declaration",
+  INTRODUCTION: "introduction",
+  INTRODUCTION_KNOWN_CLIENT: "introduction_known_client",
+  COMPLETE_PROFILE: "complete_profile",
+  SELECT_TOPICS: "select_topics",
+  READY: "ready",
+};
+
+export default function ChatbotInitial({ onComplete }) {
+  const { getUserData, setUserData } = useChatStore();
+  const userData = getUserData();
+
+
+  const [step, setStep] = useState(STEPS.LOADING);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [organizations, setOrganizations] = useState([]);
+  const [selectedOrganization, setSelectedOrganization] = useState(null);
+  const [chatBotInitialize, setChatBotInitialize] = useState(null);
+  const [userDeclarationAccepted, setUserDeclarationAccepted] = useState(false);
+  const [topics, setTopics] = useState([]);
+  const [selectedMainTopic, setSelectedMainTopic] = useState(null);
+  const [selectedSubTopic, setSelectedSubTopic] = useState(null);
+  const [languages, setLanguages] = useState([]);
+  const [genders, setGenders] = useState([]);
+
+  const uuid = (userData.uuid || getLocalUUID()).trim();
+
+  // Connect WebSocket early (as soon as we have UUID)
+  const {
+    isConnected: wsConnected,
+    isConnecting: wsConnecting,
+    guidance,
+    sendOnboardingEvent,
+    clearGuidance,
+  } = useWebSocketEarly(uuid, userData.userId, !!uuid);
+
+  // Send onboarding events to WebSocket
+  useEffect(() => {
+    if (!wsConnected || !uuid) return;
+
+    // Send step change events
+    const eventType = `step_${step}`;
+    sendOnboardingEvent(eventType, {
+      step,
+      userId: userData.userId,
+      timestamp: new Date().toISOString(),
+    });
+  }, [step, wsConnected, uuid, userData.userId, sendOnboardingEvent]);
+
+  // 0) identify on load
+  useEffect(() => {
+    (async () => {
+      try {
+    
+        // אם אין UUID בכלל -> מתחילים מבחירת שפה
+        if (!uuid) {
+          setStep(STEPS.SELECT_LANGUAGE);
+          return;
+        }
+
+        const data = await initAuth(uuid);
+
+        if (data?.success && data?.exists && data?.user) {
+          const u = String(data.user.uuid || uuid).trim();
+          const userId = data.user.id || data.user._id;
+
+          const preferredLanguage =
+            data.user.preferredLanguage ||
+            (Array.isArray(data.user.languages) && data.user.languages[0]) ||
+            userData.language ||
+            "he";
+
+          setLocalUUID(u);
+          setUserData({
+            uuid: u,
+            userId,
+            email: data.user.email || undefined,
+            fullName: data.user.fullName || "",
+            nickname: data.user.nickname || "",
+            gender: data.user.gender || "",
+            birthYear: data.user.birthYear || "",
+            language: preferredLanguage,
+            languages: data.user.languages?.length
+              ? data.user.languages
+              : [preferredLanguage],
+            organizationId: data.user.organizationId || userData.organizationId || null,
+            organization: data.user.organization || userData.organization || null,
+          });
+
+          // Send user authenticated event via WebSocket
+          if (wsConnected) {
+            sendOnboardingEvent('user_authenticated', {
+              userId,
+              uuid: u,
+              isExistingUser: true,
+            });
+          }
+
+          // For existing users (who already have UUID), skip onboarding and go directly to topic selection
+          const hasSelectedTopic = data.user.selectedTopic || userData.selectedTopic || 
+                                  data.user.selectedMainTopic || userData.selectedMainTopic ||
+                                  data.user.selectedSubTopic || userData.selectedSubTopic;
+          
+          // If user already has a topic selected, go to ready
+          if (hasSelectedTopic) {
+            console.log("✅ Existing user with topic selected, going to READY");
+            setStep(STEPS.READY);
+            onComplete?.({ userId, exists: true });
+            return;
+          }
+
+          // Otherwise, show introduction to known client for existing users
+          console.log("🔵 Existing user, showing introduction...");
+          try {
+            // Check if user has organizationId to fetch chatBotInitialize data
+            const organizationId = data.user.organizationId || userData.organizationId;
+            
+            if (organizationId) {
+              console.log("🔵 Fetching chatBotInitialize for organization:", organizationId);
+              const initDataResponse = await getChatBotInitializeByOrganization(organizationId);
+              
+              if (initDataResponse?.success && initDataResponse?.data && initDataResponse.data.length > 0) {
+                const initData = initDataResponse.data[0];
+                console.log("✅ ChatBot Initialize data loaded:", initData);
+                console.log("🔵 isKnownClient field:", initData.isKnownClient);
+                console.log("🔵 Full initData keys:", Object.keys(initData));
+                setChatBotInitialize(initData);
+              } else {
+                console.log("⚠️ No ChatBot Initialize data found for organization");
+                console.log("   Response:", initDataResponse);
+              }
+            } else {
+              console.log("⚠️ No organizationId found for existing user");
+            }
+            
+            // Set step to show introduction to known client
+            // Topics will be fetched when user clicks continue
+            setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
+          } catch (initError) {
+            console.error("❌ Error fetching chatBotInitialize:", initError);
+            // Still show the introduction step even if fetch fails
+            setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
+          }
+        
+          return;
+          
+          // Fallback: go to profile completion
+          setStep(STEPS.COMPLETE_PROFILE);
+        }
+
+        // לא זוהה UUID -> שואלים שפה
+        setStep(STEPS.SELECT_LANGUAGE);
+      } catch (e) {
+        console.error(e);
+        setStep(STEPS.SELECT_LANGUAGE);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    fetchLanguagesAndGenders()
+  }, []);
+  // תמיד אפשר לערוך פרופיל (אחרי שיש UUID)
+  const openEditProfilePopup = async () => {
+    const current = useChatStore.getState().userData;
+    const u = (current.uuid || getLocalUUID()).trim();
+    if (!u) return;
+
+    const resolvedGenders = genders.length
+      ? genders
+      : [
+          { nameHeb: "זכר" },
+          { nameHeb: "נקבה" },
+          { nameHeb: "אחר" },
+        ];
+
+    const resolvedLanguages = languages.length
+      ? languages
+      : [
+          { nameHeb: "עברית" },
+          { nameHeb: "English" },
+          { nameHeb: "العربية" },
+          { nameHeb: "Русский" },
+        ];
+
+    const html = `
+      <div style="text-align:right; direction:rtl;">
+        <label style="display:block; font-weight:bold; margin-top:8px;">כינוי</label>
+        <input id="p_nickname" class="swal2-input" value="${current.nickname || ""}" />
+
+        <label style="display:block; font-weight:bold; margin-top:8px;">מגדר</label>
+        <select id="p_gender" class="swal2-select" style="width:85%;">
+          <option value="">בחר/י</option>
+          ${resolvedGenders.map(
+            (g) =>
+              `<option value="${g.nameHeb}" ${
+                (current.gender || "") === g.nameHeb ? "selected" : ""
+              }>${g.nameHeb}</option>`
+          ).join("")}
+        </select>
+
+        <label style="display:block; font-weight:bold; margin-top:8px;">שנת לידה</label>
+        <input id="p_birthYear" type="number" class="swal2-input" value="${current.birthYear || ""}" />
+
+        <label style="display:block; font-weight:bold; margin-top:8px;">שפה</label>
+        <select id="p_language" class="swal2-select" style="width:85%;">
+          ${resolvedLanguages.map(
+            (l) =>
+              `<option value="${l.nameHeb}" ${
+                (current.language || "") === l.nameHeb? "selected" : ""
+              }>${l.nameHeb}</option>`
+          ).join("")}
+        </select>
+      </div>
+    `;
+
+    const result = await Swal.fire({
+      title: "עריכת פרטים",
+      html,
+      showCancelButton: true,
+      confirmButtonText: "שמור",
+      cancelButtonText: "ביטול",
+      preConfirm: () => {
+        const nickname = document.getElementById("p_nickname")?.value?.trim();
+        const gender = document.getElementById("p_gender")?.value;
+        const birthYearRaw = document.getElementById("p_birthYear")?.value || "";
+        const birthYear = birthYearRaw ? parseInt(birthYearRaw, 10) : null;
+        const language = document.getElementById("p_language")?.value;
+
+        if (!nickname || !gender || !birthYear || !language) {
+          Swal.showValidationMessage("אנא מלא/י כינוי, מגדר, שנת לידה ושפה");
+          return false;
+        }
+        return { nickname, gender, birthYear, language };
+      },
+    });
+
+    if (!result.isConfirmed) return;
+
+    setIsLoading(true);
+    setError("");
+    try {
+      const saved = await updateProfile({
+        uuid: u,
+        nickname: result.value.nickname,
+        gender: result.value.gender,
+        birthYear: result.value.birthYear,
+        language: result.value.language,
+        languages: [result.value.language],
+      });
+
+      if (!saved?.success || !saved?.user) {
+        setError(saved?.message || "עדכון פרופיל נכשל");
+        return;
+      }
+
+      const preferredLanguage =
+        saved.user.preferredLanguage ||
+        (Array.isArray(saved.user.languages) && saved.user.languages[0]) ||
+        result.value.language;
+
+      setUserData({
+        nickname: saved.user.nickname || result.value.nickname,
+        gender: saved.user.gender || result.value.gender,
+        birthYear: saved.user.birthYear || result.value.birthYear,
+        language: preferredLanguage,
+        languages: saved.user.languages?.length
+          ? saved.user.languages
+          : [preferredLanguage],
+      });
+
+      Swal.fire({ icon: "success", title: "עודכן", timer: 1000, showConfirmButton: false });
+    } catch (e) {
+      console.error(e);
+      setError("שגיאה בעדכון פרופיל");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const selectLanguage = (lang) => {
+    setError("");
+    setUserData({ language: lang, languages: [lang] });
+    setStep(STEPS.NEW_OR_EXISTING);
+  };
+
+  const chooseExisting = () => {
+    setError("");
+    setStep(STEPS.ENTER_UUID);
+  };
+
+  const chooseNew = async () => {
+    setError("");
+    setIsLoading(true);
+    try {
+      const data = await generateUUID();
+      if (!data?.uuid) throw new Error("No uuid");
+
+      setLocalUUID(data.uuid);
+      setUserData({ uuid: data.uuid });
+      setStep(STEPS.UUID_DELIVERY);
+    } catch (e) {
+      console.error(e);
+      setError("לא הצלחתי ליצור UUID חדש");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Fetch organizations when needed
+  const fetchOrganizations = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const data = await getOrganizations();
+      if (data?.success && data?.data) {
+        setOrganizations(data.data);
+      } else {
+        throw new Error(data?.message || "Failed to fetch organizations");
+      }
+    } catch (e) {
+      console.error(e);
+      setError("לא הצלחתי לטעון את רשימת הארגונים");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Fetch chatbot initialize data for selected organization
+  const fetchChatBotInitialize = async (organizationId) => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const data = await getChatBotInitializeByOrganization(organizationId);
+      if (data?.success && data?.data && data.data.length > 0) {
+        // Get the first one (or handle multiple if needed)
+        setChatBotInitialize(data.data[0]);
+        return data.data[0];
+      } else {
+        throw new Error("No chatbot initialize data found for this organization");
+      }
+    } catch (e) {
+      console.error(e);
+      setError("לא הצלחתי לטעון את נתוני הארגון");
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchLanguagesAndGenders = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const data = await getLanguagesGendersFormData();
+      console.log("🔵 Languages and genders response:", data);
+      if (data?.success && data?.data) {
+        const nextLanguages = Array.isArray(data.data.languages) ? data.data.languages : [];
+        const nextGenders = Array.isArray(data.data.genders) ? data.data.genders : [];
+        setLanguages(nextLanguages);
+        setGenders(nextGenders);
+        console.log("✅ Languages fetched:", data.data.languages);
+        console.log("✅ Genders fetched:", data.data.genders);
+        return { languages: nextLanguages, genders: nextGenders };
+      } else {
+        throw new Error(data?.message || "Failed to fetch languages/genders");
+      }
+    } catch (e) {
+      console.error(e);
+      setError("לא הצלחתי לטעון את רשימת השפות והמגדרים");
+      return { languages: [], genders: [] };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  // Fetch topics
+  const fetchTopics = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const data = await getTopics();
+      console.log("🔵 Topics response:", data);
+      
+      // Handle different response structures - topics might be in data.topics or data.data.topics
+      let topicsList = null;
+      if (data?.success && data?.data) {
+        topicsList = data.data.topics || data.data;
+      } else if (data?.data && Array.isArray(data.data)) {
+        topicsList = data.data;
+      } else if (Array.isArray(data)) {
+        topicsList = data;
+      }
+      
+      if (topicsList && Array.isArray(topicsList) && topicsList.length > 0) {
+        console.log("✅ Setting topics:", topicsList);
+        setTopics(topicsList);
+        return topicsList; // Return the topics data
+      } else {
+        throw new Error(data?.message || "Failed to fetch topics");
+      }
+    } catch (e) {
+      console.error("❌ Error fetching topics:", e);
+      setError("לא הצלחתי לטעון את רשימת הנושאים");
+      return []; // Return empty array on error
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle organization selection
+  const handleOrganizationSelect = async (organizationId) => {
+    setError("");
+    setIsLoading(true);
+    try {
+      const org = organizations.find(o => o._id === organizationId || o.id === organizationId);
+      if (!org) {
+        setError("ארגון לא נמצא");
+        setIsLoading(false);
+        return;
+      }
+      
+      setSelectedOrganization(org);
+      console.log("🔵 Selected organization:", org);
+      
+      // Fetch chatbot initialize data
+      const initDataResponse = await getChatBotInitializeByOrganization(organizationId);
+      console.log("📋 ChatBot Initialize response:", initDataResponse);
+      
+      if (initDataResponse?.success && initDataResponse?.data && initDataResponse.data.length > 0) {
+        const initData = initDataResponse.data[0];
+        setChatBotInitialize(initData);
+        console.log("✅ ChatBot Initialize data:", initData);
+        setUserData({ organizationId, organization: org });
+        setStep(STEPS.USER_DECLARATION);
+      } else {
+        setError("לא נמצאו נתוני אתחול עבור הארגון שנבחר");
+      }
+    } catch (e) {
+      console.error("❌ Error in handleOrganizationSelect:", e);
+      setError("שגיאה בבחירת ארגון: " + (e.message || "שגיאה לא ידועה"));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle user declaration acceptance
+  const handleUserDeclarationAccept = () => {
+    console.log("🔵 handleUserDeclarationAccept called, accepted:", userDeclarationAccepted);
+    if (userDeclarationAccepted) {
+      console.log("✅ Moving to INTRODUCTION step");
+      setStep(STEPS.INTRODUCTION);
+    } else {
+      console.log("⚠️ User declaration not accepted yet");
+    }
+  };
+
+  // Handle introduction continue
+  const handleIntroductionContinue = () => {
+    setStep(STEPS.COMPLETE_PROFILE);
+  };
+
+  const handleIntroductionKnownClientContinue = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      console.log("🔵 Fetching topics after introduction...");
+      const topicsData = await getTopics();
+      fetchLanguagesAndGenders()
+      console.log("🔵 Topics response:", topicsData);
+      
+      // Handle different response structures - topics might be in data.topics or data.data.topics
+      let topicsList = null;
+      if (topicsData?.success && topicsData?.data) {
+        // Check if topics are in data.topics or data.data.topics
+        topicsList = topicsData.data.topics || topicsData.data;
+      } else if (topicsData?.data && Array.isArray(topicsData.data)) {
+        topicsList = topicsData.data;
+      } else if (Array.isArray(topicsData)) {
+        topicsList = topicsData;
+      }
+      
+      if (topicsList && Array.isArray(topicsList) && topicsList.length > 0) {
+        console.log("✅ Found topics, going to SELECT_TOPICS");
+        setTopics(topicsList);
+        setStep(STEPS.SELECT_TOPICS);
+      } else {
+        console.log("⚠️ No topics found, going to READY");
+        setStep(STEPS.READY);
+        const userId = useChatStore.getState().userData.userId;
+        onComplete?.({ userId, exists: true });
+      }
+    } catch (topicsError) {
+      console.error("❌ Error fetching topics:", topicsError);
+      setError("שגיאה בטעינת נושאים");
+      setStep(STEPS.READY);
+      const userId = useChatStore.getState().userData.userId;
+      onComplete?.({ userId, exists: true });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLoginWithUUID = async (inputUuid) => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const clean = String(inputUuid || "").trim();
+      const data = await loginWithUUID(clean);
+
+      if (!data?.success || !data?.user?.id) {
+        setError(data?.message || "UUID לא נמצא");
+        return;
+      }
+
+      
+      setLocalUUID(data.user.uuid);
+
+      const preferredLanguage =
+        data.user.preferredLanguage ||
+        (Array.isArray(data.user.languages) && data.user.languages[0]) ||
+        userData.language ||
+        "he";
+
+      setUserData({
+        uuid: data.user.uuid,
+        userId: data.user.id,
+        email: data.user.email || undefined,
+        fullName: data.user.fullName || "",
+        nickname: data.user.nickname || "",
+        gender: data.user.gender || "",
+        birthYear: data.user.birthYear || "",
+        language: preferredLanguage,
+        languages: data.user.languages?.length ? data.user.languages : [preferredLanguage],
+        organizationId: data.user.organizationId || userData.organizationId || null,
+        organization: data.user.organization || userData.organization || null,
+      });
+
+      if (data.nextStep === "topic" || data.profileComplete === true) {
+        // If profile is complete, check if they have a topic selected
+        const hasSelectedTopic = data.user.selectedTopic || data.user.selectedMainTopic || data.user.selectedSubTopic ||
+                                userData.selectedTopic || userData.selectedMainTopic || userData.selectedSubTopic;
+        
+        // If user already has a topic selected, go to ready
+        if (hasSelectedTopic) {
+          console.log("✅ User with topic selected, going to READY");
+          setStep(STEPS.READY);
+          onComplete?.({ userId: data.user.id, exists: true });
+          return;
+        }
+
+        // Otherwise, show introduction to known client
+        console.log("🔵 Existing user via UUID entry, showing introduction...");
+        try {
+          // Check if user has organizationId to fetch chatBotInitialize data
+          const organizationId = data.user.organizationId || userData.organizationId;
+          
+          if (organizationId) {
+            console.log("🔵 Fetching chatBotInitialize for organization:", organizationId);
+            const initDataResponse = await getChatBotInitializeByOrganization(organizationId);
+            
+            if (initDataResponse?.success && initDataResponse?.data && initDataResponse.data.length > 0) {
+              const initData = initDataResponse.data[0];
+              console.log("✅ ChatBot Initialize data loaded:", initData);
+              console.log("🔵 isKnownClient field:", initData.isKnownClient);
+              console.log("🔵 Full initData keys:", Object.keys(initData));
+              setChatBotInitialize(initData);
+            } else {
+              console.log("⚠️ No ChatBot Initialize data found for organization");
+              console.log("   Response:", initDataResponse);
+            }
+          } else {
+            console.log("⚠️ No organizationId found for user");
+          }
+          
+          // Set step to show introduction to known client
+          // Topics will be fetched when user clicks continue
+          setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
+        } catch (initError) {
+          console.error("❌ Error fetching chatBotInitialize:", initError);
+          // Still show the introduction step even if fetch fails
+          setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
+        }
+        return;
+      }
+
+      // Profile incomplete - fetch organizations first
+      await fetchOrganizations();
+      if (organizations.length > 0) {
+        setStep(STEPS.SELECT_ORGANIZATION);
+      } else {
+      setStep(STEPS.COMPLETE_PROFILE);
+      }
+    } catch (e) {
+      console.error(e);
+      setError("שגיאת תקשורת עם השרת");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSendUuidEmail = async (email) => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const u = (useChatStore.getState().userData.uuid || getLocalUUID()).trim();
+      if (!u) throw new Error("missing uuid");
+
+      const data = await sendUUIDByEmail({ email, uuid: u });
+      if (!data?.success) {
+        setError(data?.message || "שליחת המייל נכשלה");
+        setIsLoading(false);
+        return;
+      }
+
+      setUserData({ email });
+      await Swal.fire({ icon: "success", title: "נשלח!", text: "שלחנו לך את קוד ה-UUID למייל." });
+
+      // After sending email, fetch organizations and go to organization selection
+      console.log("🔵 Fetching organizations after email sent...");
+      try {
+        const orgsData = await getOrganizations();
+        console.log("🔵 Full organizations response:", JSON.stringify(orgsData, null, 2));
+        console.log("🔵 Response type:", typeof orgsData);
+        console.log("🔵 Response keys:", orgsData ? Object.keys(orgsData) : "null/undefined");
+        
+        // Check different possible response structures
+        let orgsList = null;
+        if (orgsData?.success && orgsData?.data) {
+          orgsList = orgsData.data;
+        } else if (orgsData?.data && Array.isArray(orgsData.data)) {
+          orgsList = orgsData.data;
+        } else if (Array.isArray(orgsData)) {
+          orgsList = orgsData;
+        }
+        
+        console.log("🔵 Extracted orgsList:", orgsList);
+        console.log("🔵 Is array?", Array.isArray(orgsList));
+        console.log("🔵 Length?", orgsList?.length);
+        
+        if (orgsList && Array.isArray(orgsList) && orgsList.length > 0) {
+          console.log("✅ Found", orgsList.length, "organizations:", orgsList);
+          setOrganizations(orgsList);
+          setStep(STEPS.SELECT_ORGANIZATION);
+        } else {
+          console.log("⚠️ No organizations found or invalid response structure");
+          console.log("   orgsList:", orgsList);
+          console.log("   orgsList type:", typeof orgsList);
+          // If no organizations, skip to profile completion
+      setStep(STEPS.COMPLETE_PROFILE);
+        }
+      } catch (orgError) {
+        console.error("❌ Error fetching organizations:", orgError);
+        console.error("   Error details:", orgError.response?.data || orgError.message);
+        console.error("   Error stack:", orgError.stack);
+        setError("שגיאה בטעינת רשימת הארגונים: " + (orgError.message || "שגיאה לא ידועה"));
+        // On error, still go to organization selection (user can retry) or skip to profile
+        setStep(STEPS.COMPLETE_PROFILE);
+      }
+    } catch (e) {
+      console.error("❌ Error in handleSendUuidEmail:", e);
+      setError("שליחת המייל נכשלה");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleShowUuidOnScreen = async () => {
+    const u = (useChatStore.getState().userData.uuid || getLocalUUID()).trim();
+    await Swal.fire({
+      title:"הקוד שלך",
+      html: `
+        <div style="direction:ltr; font-size:22px; font-weight:bold; padding:10px; background:#f5f5f5; border-radius:8px;">
+          ${u}
+        </div>
+        <div style="margin-top:10px; font-size:13px; color:#666;">
+          שמר/י אותו כדי להתחבר שוב בעתיד.
+        </div>
+      `,
+      confirmButtonText: "המשך",
+    });
+
+    // After showing UUID, fetch organizations and go to organization selection
+    setIsLoading(true);
+    setError("");
+    try {
+      console.log("🔵 Fetching organizations after showing UUID...");
+      const data = await getOrganizations();
+      console.log("🔵 Full organizations response:", JSON.stringify(data, null, 2));
+      
+      // Check different possible response structures
+      let orgsList = null;
+      if (data?.success && data?.data) {
+        orgsList = data.data;
+      } else if (data?.data && Array.isArray(data.data)) {
+        orgsList = data.data;
+      } else if (Array.isArray(data)) {
+        orgsList = data;
+      }
+      
+      if (orgsList && Array.isArray(orgsList) && orgsList.length > 0) {
+        console.log("✅ Found", orgsList.length, "organizations:", orgsList);
+        setOrganizations(orgsList);
+        setStep(STEPS.SELECT_ORGANIZATION);
+      } else {
+        console.log("⚠️ No organizations found or invalid response structure");
+        console.log("   Response keys:", Object.keys(data || {}));
+        console.log("   orgsList:", orgsList);
+        // If no organizations, skip to profile completion
+    setStep(STEPS.COMPLETE_PROFILE);
+      }
+    } catch (e) {
+      console.error("❌ Error fetching organizations:", e);
+      console.error("   Error details:", e.response?.data || e.message);
+      setError("שגיאה בטעינת ארגונים: " + (e.message || "שגיאה לא ידועה"));
+      // If error, skip to profile completion
+      setStep(STEPS.COMPLETE_PROFILE);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCompleteProfile = async ({ nickname, gender, birthYear }) => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const state = useChatStore.getState().userData;
+      const u = (state.uuid || getLocalUUID()).trim();
+      if (!u) throw new Error("missing uuid");
+
+      const fullName = state.fullName?.trim() || nickname?.trim() || "User";
+
+      const payload = {
+        uuid: u,
+        fullName,
+        nickname,
+        gender,
+        birthYear: Number(birthYear),
+        language: state.language || "he",
+        languages: [state.language || "he"],
+        email: state.email || undefined,
+        organizationId: state.organizationId || undefined,
+      };
+
+      console.log("🔵 Saving profile with organizationId:", payload.organizationId);
+      const data = await completeProfile(payload);
+      console.log("✅ Profile saved, user organizationId:", data.user?.organizationId);
+
+      if (!data?.success || !data?.user) {
+        setError(data?.message || "שמירת פרופיל נכשלה");
+        return;
+      }
+
+      const userId = data.user.id || data.user._id;
+      const preferredLanguage =
+        data.user.preferredLanguage ||
+        (Array.isArray(data.user.languages) && data.user.languages[0]) ||
+        state.language ||
+        "he";
+
+      setUserData({
+        uuid: u,
+        userId,
+        fullName: data.user.fullName || fullName,
+        nickname: data.user.nickname || nickname,
+        gender: data.user.gender,
+        birthYear: data.user.birthYear,
+        language: preferredLanguage,
+        languages: data.user.languages?.length ? data.user.languages : [preferredLanguage],
+        organizationId: data.user.organizationId || state.organizationId || null,
+        organization: state.organization || null, // Keep the organization object if we have it
+      });
+
+      // Send profile completed event via WebSocket
+      if (wsConnected) {
+        sendOnboardingEvent('profile_completed', {
+          userId,
+          nickname,
+          gender,
+          birthYear,
+        });
+      }
+
+      // Send profile completed event via WebSocket
+      if (wsConnected) {
+        sendOnboardingEvent('profile_completed', {
+          userId,
+          nickname,
+          gender,
+          birthYear,
+        });
+      }
+
+      // After profile completion, fetch topics and go to topic selection
+      const topicsList = await fetchTopics();
+      console.log("🔵 Topics fetched after profile:", topicsList);
+      if (topicsList && Array.isArray(topicsList) && topicsList.length > 0) {
+        console.log("✅ Found topics, going to SELECT_TOPICS");
+        setStep(STEPS.SELECT_TOPICS);
+      } else {
+        console.log("⚠️ No topics found, going to READY");
+        // If no topics, go to ready
+      setStep(STEPS.READY);
+      onComplete?.({ userId, exists: true });
+      }
+    } catch (e) {
+      console.error(e);
+      setError("שגיאה בשמירת פרופיל");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (step === STEPS.LOADING) return <div style={{ direction: "rtl" }}>טוען…</div>;
+
+  // Debug: Log current step
+  console.log("🔵 Current step:", step, "organizations:", organizations.length, "chatBotInitialize:", !!chatBotInitialize);
+
+  return (
+    <div style={{ 
+      direction: "rtl", 
+      width: "100%",
+      maxWidth: step === STEPS.READY ? "100%" : 550, 
+      margin: "0 auto", 
+      padding: step === STEPS.READY ? 0 : "clamp(1rem, 4vw, 2rem)", 
+      paddingBottom: step === STEPS.READY ? 0 : "clamp(3rem, 8vw, 5rem)",
+      minHeight: "100vh", 
+      maxHeight: "100vh",
+      overflowY: "auto",
+      display: "flex", 
+      flexDirection: "column",
+      color: "#333333",
+      fontSize: "14px",
+      justifyContent: step === STEPS.READY ? "stretch" : "flex-start",
+      alignItems: step === STEPS.READY ? "stretch" : "center",
+      position: "relative"
+    }}>
+      {/* Logo - Always visible at the top */}
+      {logo && (
+        <div style={{ 
+          display: "flex", 
+          justifyContent: "center", 
+          alignItems: "center",
+          padding: step === STEPS.READY ? "1rem" : "1rem 0",
+          marginBottom: step === STEPS.READY ? "0" : "1rem"
+        }}>
+          <img src={logo} alt="logo" width={90} style={{ maxWidth: "80px", height: "auto" }} />
+        </div>
+      )}
+      {(userData.uuid || getLocalUUID()) && step !== STEPS.SELECT_LANGUAGE && (
+        <div style={{ display: "flex", justifyContent: "flex-start", marginBottom: 10 }}>
+          <button onClick={openEditProfilePopup} disabled={isLoading}>
+            ⚙️ עריכת פרטים
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div style={{ background: "#ffecec", border: "1px solid #ffb3b3", padding: 10, borderRadius: 8 }}>
+          {error}
+        </div>
+      )}
+
+      {/* WebSocket Connection Status (optional, for debugging) */}
+      {process.env.NODE_ENV === 'development' && (
+        <div style={{ 
+          position: "fixed", 
+          bottom: 50,
+          left: 10, 
+          padding: "4px 8px", 
+          background: wsConnected ? "#4CAF50" : wsConnecting ? "#FF9800" : "#F44336",
+          color: "white",
+          borderRadius: 4,
+          fontSize: 14,
+          zIndex: 1000
+        }}>
+          WS: {wsConnected ? "Connected" : wsConnecting ? "Connecting..." : "Disconnected"}
+        </div>
+      )}
+
+      {/* Real-time Guidance from WebSocket */}
+      {/* {guidance && (
+        <div style={{ 
+          background: "#e3f2fd", 
+          border: "1px solid #2196F3", 
+          padding: 12, 
+          borderRadius: 8,
+          marginBottom: 16
+        }}>
+          <div style={{ fontWeight: "bold", marginBottom: 4 }}>💡 Guidance:</div>
+          <div>{guidance.message || guidance.text}</div>
+          <button 
+            onClick={clearGuidance}
+            style={{ marginTop: 8, padding: "4px 8px", fontSize: 12 }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )} */}
+      
+      {step === STEPS.SELECT_LANGUAGE && (
+        <>
+          <h2>בחירת שפה</h2>
+          <h6>Select language</h6>
+          <span style={{ fontSize: 24 }}>🌐</span>
+          <div style={{ display: "grid", gap: 10 }}>
+            {languages.map((l) => (
+              <button key={l.nameHeb} onClick={() => selectLanguage(l.nameHeb)} disabled={isLoading}>
+                {l.nameHeb}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {step === STEPS.NEW_OR_EXISTING && (
+        <>
+          <h2>האם זו השיחה הראשונה שלך עם מנטליקה?</h2>
+          <div style={{ display: "grid", gap: 10 }}>
+            <button onClick={chooseNew} disabled={isLoading}>
+              {isLoading ? "יוצר קוד…" : "אני משתמש/ת חדש/ה"}
+            </button>
+            <button onClick={chooseExisting} disabled={isLoading}>
+              כבר דיברתי איתכם בעבר
+            </button>
+          </div>
+        </>
+      )}
+
+      {step === STEPS.ENTER_UUID && <EnterUuid isLoading={isLoading} onSubmit={handleLoginWithUUID} />}
+
+      {step === STEPS.UUID_DELIVERY && (
+        <UuidDelivery
+          isLoading={isLoading}
+          uuid={userData.uuid || getLocalUUID()}
+          onSendEmail={handleSendUuidEmail}
+          onShowOnScreen={handleShowUuidOnScreen}
+        />
+      )}
+
+      {step === STEPS.SELECT_ORGANIZATION && (
+        <SelectOrganization
+          isLoading={isLoading}
+          organizations={organizations}
+          onSelect={handleOrganizationSelect}
+        />
+      )}
+
+      {step === STEPS.USER_DECLARATION && (
+        <UserDeclaration
+          isLoading={isLoading}
+          userDeclaration={chatBotInitialize?.userDeclaration || ""}
+          accepted={userDeclarationAccepted}
+          onAcceptChange={setUserDeclarationAccepted}
+          onContinue={handleUserDeclarationAccept}
+        />
+      )}
+
+      {step === STEPS.INTRODUCTION && (
+        <Introduction
+          isLoading={isLoading}
+          introduction={chatBotInitialize?.introduction || ""}
+          onContinue={handleIntroductionContinue}
+        />
+      )}
+      {step === STEPS.INTRODUCTION_KNOWN_CLIENT && (
+        <>
+          <IntroKnownClient
+            isLoading={isLoading}
+            introKnownClient={chatBotInitialize?.isKnownClient || ""}
+            onContinue={handleIntroductionKnownClientContinue}
+            userName={userData.nickname || ""}
+          />
+        </>
+      )}
+
+      {step === STEPS.COMPLETE_PROFILE && (
+        <ProfileForm
+          isLoading={isLoading}
+          genders={genders}
+          initial={{
+            nickname: userData.nickname || "",
+            gender: userData.gender || "",
+            birthYear: userData.birthYear || "",
+          }}
+          languageLabel={languages.find((x) => x.nameHeb === userData.language)?.nameHeb || userData.language || ""}
+          anonymousExplanation={chatBotInitialize?.anonymousExplanation}
+          birthExplanation={chatBotInitialize?.birthExplanation}
+          genderExplanation={chatBotInitialize?.genderExplanation}
+          onSubmit={handleCompleteProfile}
+        />
+      )}
+
+      {step === STEPS.SELECT_TOPICS && (
+        <SelectTopics
+          gender={userData.gender}
+          isLoading={isLoading}
+          topics={topics}
+          selectedMainTopic={selectedMainTopic}
+          selectedSubTopic={selectedSubTopic}
+          onSelectMainTopic={setSelectedMainTopic}
+          onSelectSubTopic={setSelectedSubTopic}
+          onBack={() => {
+            setSelectedMainTopic(null);
+            setSelectedSubTopic(null);
+          }}
+          onContinue={() => {
+            console.log("🔵 Topic selection complete, mainTopic:", selectedMainTopic, "subTopic:", selectedSubTopic);
+            // Save both main topic and subtopic (if selected)
+            const topicData = {
+              selectedMainTopic,
+              selectedSubTopic: selectedSubTopic || null,
+              selectedTopic: selectedSubTopic || selectedMainTopic // Keep for backward compatibility
+            };
+            setUserData(topicData);
+            
+            // Send topic selected event via WebSocket
+            if (wsConnected) {
+              sendOnboardingEvent('topic_selected', {
+                userId: useChatStore.getState().userData.userId,
+                mainTopic: selectedMainTopic,
+                subTopic: selectedSubTopic,
+              });
+            }
+            
+            setStep(STEPS.READY);
+            const userId = useChatStore.getState().userData.userId;
+            onComplete?.({ userId, exists: true });
+          }}
+        />
+      )}
+
+      {step === STEPS.READY && (
+        <div style={{ width: "100%", height: "100vh", display: "flex", flexDirection: "column", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+          <FlowChatPage 
+            userId={userData.userId} 
+            topic={selectedMainTopic} 
+            gender={userData.gender} 
+            birthYear={userData.birthYear} 
+            subTopic={selectedSubTopic} />
+        </div>
+      )}
+    </div>
+  );
+}

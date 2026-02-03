@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const {mongoose} = require("../../commonServer/db");
 
 const StatsSchema = new mongoose.Schema({
   therapistsRegistered: { type: Number, default: 0 },

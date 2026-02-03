@@ -3,12 +3,19 @@ import { useTranslation } from 'react-i18next';
 import styles from './NavigationSidebar.module.scss';
 import TreeNode from './TreeNode';
 import { buildNavigationTree } from './flowTreeUtils';
+// import { normalizeFlowActions } from '../../pages/FlowBuilder/utils/normalizationFlow';
 
 const NavigationSidebar = ({ conversationFlow, onNavigate, currentContextStack = [] }) => {
     const { t } = useTranslation();
+    
 
-    // Transform the raw flow data into a simple tree structure for rendering
-    const navigationTree = buildNavigationTree(conversationFlow?.actions || []);
+    let navigationTree = [];
+    
+    try {
+        navigationTree = buildNavigationTree(conversationFlow?.actions || []);
+    } catch (error) {
+        navigationTree = [];
+    }
 
     return (
         <div className={styles.sidebar}>

@@ -53,7 +53,16 @@ export async function createEmpathicResponse(
   const userTurnsSoFar = countUserTurns(currentConversationMessages);
   const agentName = decideNextAgentByFixedFlow(userTurnsSoFar);
 
-  const safePersonalContext = "";
+  //לדמו
+  const lastAgentMsg = [...currentConversationMessages]
+    .reverse()
+    .find((m) => m.type === "agent");
+
+  const safePersonalContext = lastAgentMsg
+    ? `שאלה פתוחה אחרונה: ${lastAgentMsg.content}`
+    : "";
+  //לדמו
+  //const safePersonalContext = "";
   const safeLastConversationsSummary = "";
 
   // 3) הפעל סוכן (בלי רגש/קונטקסט) עם המחלקה החדשה שהוספתי

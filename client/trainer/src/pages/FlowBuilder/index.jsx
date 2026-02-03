@@ -28,6 +28,7 @@ const FlowBuilder = () => {
         choiceFormData,
         selectedActionOption,
         initialStateMap,
+        editingActionId,
 
         // Derived state
         isCreatingMode,
@@ -50,24 +51,39 @@ const FlowBuilder = () => {
         handleSelectSiblingBranch,
         handleSidebarNavigate,
         handleAddNewAction,
+        handleUpdateAction,
+        handleDeleteAction,
+        handleStartEditingAction,
+        handleCancelEditingAction,
+        handleUpdateChoice,
+        handleDeleteChoice,
+        handleStartEditingChoice,
+        handleCancelEditingChoice,
+        handleDeleteOption,
+        editingChoiceId,
         navigateUp,
         navigateToNextJunction,
         handleSaveFlow,
         handleMobileSideBar,
-        handleCreateNewFlow
+        handleCreateNewFlow,
+        handleLoadExistingFlow
     } = useFlowBuilderState();
 
     // -- RENDER --
     return (
         <div className={styles.container}>
+            <h2>{t('flowBuilder')}</h2>
             {/* If there is no active conversation, show the creation form */}
             {!isFlowCreated ? (
-                <AddNewFlow onFlowCreated={handleFlowCreated} />
+                <AddNewFlow 
+                    onFlowCreated={handleFlowCreated} 
+                    onFlowSelected={handleLoadExistingFlow} 
+                />
             ) : (
                 <>
                         <SubHeader
                             conversationName={conversationFlow?.name}
-                            lastUpdated={conversationFlow?.lastUpdated}
+                            lastUpdated={conversationFlow?.updatedAt}
                             description={conversationFlow?.description}
                             topic={conversationFlow?.topic}
                             subTopic={conversationFlow?.subTopic}
@@ -107,15 +123,24 @@ const FlowBuilder = () => {
                             {showSideBar && <div className={styles.overlay} onClick={handleMobileSideBar} />}
 
                             {/* Navigation Sidebar - display only */}
+                            {/* <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
+                                
+                                <NavigationSidebar
+                                    conversationFlow={conversationFlow}
+                                    onNavigate={handleSidebarNavigate}
+                                    currentContextStack={contextStack}
+                                />
+                            </div> */}
+
+                            <div className={styles.contentContainer}>
                             <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
+                                
                                 <NavigationSidebar
                                     conversationFlow={conversationFlow}
                                     onNavigate={handleSidebarNavigate}
                                     currentContextStack={contextStack}
                                 />
                             </div>
-
-                            <div className={styles.contentContainer}>
                                 <div className={styles.activeColumn}>
                                     <BranchNavigator
                                         value={isCreatingMode ? choiceFormData : junctionToDisplay?.content}
@@ -124,20 +149,41 @@ const FlowBuilder = () => {
                                         isDisabled={!isCreatingMode}
                                         activeOptionId={activeOptionIdInJunction}
                                         onSelectOption={handleSelectSiblingBranch}
+                                        choiceActionId={junctionToDisplay?.id}
+                                        isEditingChoice={editingChoiceId}
+                                        onStartEditChoice={handleStartEditingChoice}
+                                        onCancelEditChoice={handleCancelEditingChoice}
+                                        onUpdateChoice={handleUpdateChoice}
+                                        onDeleteChoice={handleDeleteChoice}
+                                        onDeleteOption={handleDeleteOption}
                                     />
                                 </div>
                                 {isEditingBranch && <div className={styles.divider}><img src={divider} alt="divider" /></div>}
                                 <div className={styles.historyColumn}>
                                     {isEditingBranch && (
                                         <BranchEditor
-                                            actions={branchToDisplay}
-                                            selectedOption={selectedActionOption}
-                                            actionOptions={actionOptions}
-                                            initialStateMap={initialStateMap}
-                                            onAddNewAction={handleAddNewAction}
+                                            actions={branchToDisplay || {}}
+                                            selectedOption={selectedActionOption || []}
+                                            actionOptions={actionOptions || []}
+                                            initialStateMap={initialStateMap || {}}
+                                            onAddNewAction={(selectedOption, formValue, pathFromChild) => {
+                                                const fixedPath = [contextStack.at(-1).choiceActionId, activeOptionIdInJunction];
+                                            
+                                                return handleAddNewAction(
+                                                    selectedOption,
+                                                    formValue,
+                                                    fixedPath
+                                                );
+                                            }}
                                             onSelectOption={handleSelectActionOption}
                                             isComplete={isCurrentBranchComplete}
                                             contextTitle={branchContextTitle}
+                                            editingActionId={editingActionId}
+                                            onStartEditAction={handleStartEditingAction}
+                                            onCancelEditAction={handleCancelEditingAction}
+                                            onUpdateAction={handleUpdateAction}
+                                            onDeleteAction={handleDeleteAction}
+                                            path={contextStack.length > 0 ? [contextStack.at(-1).choiceActionId, activeOptionIdInJunction] : []}
                                         />
                                     )}
                                 </div>
@@ -152,3 +198,4 @@ const FlowBuilder = () => {
 };
 
 export default FlowBuilder;
+

@@ -1,24 +1,35 @@
 
 // 🛠️ שכבת השירות Flow - כל הלוגיקה העסקית
 const Flow = require('../../commonServer/models/flowModel');
+const { validateChoiceBusinessRules } = require("../validators/choiceBusinessValidator");
+const { normalizeActionsFromClient } = require("../utils/flowNormalizer");
 
 // יצירת Flow חדש עם ולידציה מלאה
 async function createFlowService(flowData) {
-    if (!flowData.name || !flowData.description) {
-        throw new Error('חסרים שדות חובה: name, description');
-    }
+
+     console.log("Server: createFlowService called with data:", flowData);
+   
 
     if (!flowData.id || flowData.id === "") {
         flowData.id = require('crypto').randomUUID();
     }
 
-    if (!flowData.audience || !flowData.topic || !flowData.subTopic) {
-        throw new Error('חסרים שדות חובה: audience, topic, subTopic');
+    if (flowData.actions) {
+      
+      // 1. נרמול והזרקת parentId לכל עומק
+      flowData.actions = normalizeActionsFromClient(flowData.actions);
+      // 2. אימות עסקי רק על choiceים
+      flowData.actions.forEach(a => {
+        validateChoiceBusinessRules(a); // 👈 מריץ רק אם זה choice
+      });
+    }
+   
+    if (!flowData.name || !flowData.description) {
+        throw new Error('חסרים שדות חובה: name, description');
     }
 
-    if (flowData.actions && flowData.actions.length > 0) {
-        validateActionsStructure(flowData.actions);
-        validateHybridStructure(flowData.actions);
+    if (!flowData.audience || !flowData.topic || !flowData.subTopic) {
+        throw new Error('חסרים שדות חובה: audience, topic, subTopic');
     }
 
     const exists = await Flow.findOne({ id: flowData.id });
@@ -26,18 +37,7 @@ async function createFlowService(flowData) {
         throw new Error('Flow עם ID זה כבר קיים במערכת');
     }
 
-    const flowToSave = {
-        ...flowData,
-        createdBy: flowData.createdBy, // חשוב! קישור ישיר ל-User
-        lastUpdated: new Date(),
-        metadata: {
-            ...flowData.metadata,
-            createdBy: flowData.createdBy, // שיהיה גם במטאדאטה
-            createdAt: flowData.metadata?.createdAt || new Date()
-        }
-    };
-
-    const newFlow = await Flow.create(flowToSave);
+    const newFlow = await Flow.create(flowData);
     console.log(`✅ Flow נוצר בהצלחה: ${newFlow.name} (ID: ${newFlow.id})`);
     return newFlow;
 }
@@ -50,18 +50,23 @@ async function getFlowService(flowId) {
 }
 
 async function updateFlowService(flowId, updateData) {
+    console.log("Server: updateFlowService called with id:", flowId, "and data:", updateData);
     if (!flowId) throw new Error('חסר Flow ID');
+    
+    if (Array.isArray(updateData.actions)) {
+          // 1. normalization + הזרקת parentId
+    updateData.actions = normalizeActionsFromClient(updateData.actions);
 
-    if (updateData.actions && updateData.actions.length > 0) {
-        validateActionsStructure(updateData.actions);
-        validateHybridStructure(updateData.actions);
+    // 2. Validator עסקי רק על choiceים
+    updateData.actions.forEach(action => validateChoiceBusinessRules(action));  
     }
-
+   
     const updatedFlow = await Flow.findOneAndUpdate(
         { id: flowId },
         { ...updateData, lastUpdated: new Date() },
         { new: true }
     );
+    console.log("Server: updatedFlow returned:", updatedFlow ? updatedFlow.actions?.length : null);
 
     if (!updatedFlow) throw new Error('Flow לא נמצא');
     console.log(`✅ Flow עודכן בהצלחה: ${updatedFlow.name} (ID: ${updatedFlow.id})`);
@@ -72,7 +77,7 @@ async function getAllUserFlows(userId) {
     if (!userId) throw new Error('חסר User ID');
 
     // חיפוש כל ה-Flows לפי createdBy
-    const userFlows = await Flow.find({ createdBy: userId });
+    const userFlows = await Flow.find({ createdBy: userId }).sort({ updatedAt: -1 });
 
     if (userFlows.length === 0) {
         console.log(`לא נמצאו Flows עבור המשתמש ${userId}`);
@@ -83,7 +88,7 @@ async function getAllUserFlows(userId) {
     return { message: 'Flows נמצאו בהצלחה', flows: userFlows };
 }
 
-async function getAllFlowsService(page = 1, limit = 10) {
+async function getAllFlowsService(page = 1, limit = 20) {
     const pageNum = Math.max(1, parseInt(page));
     const limitNum = Math.min(50, Math.max(1, parseInt(limit)));
     const skip = (pageNum - 1) * limitNum;
@@ -110,77 +115,51 @@ async function deleteFlowService(flowId) {
     return { message: 'Flow נמחק בהצלחה', deletedFlow };
 }
 
-function validateActionsStructure(actions) {
-    if (!Array.isArray(actions)) throw new Error('Actions חייב להיות מערך');
-
-    for (let i = 0; i < actions.length; i++) {
-        const action = actions[i];
-        if (!action.id || !action.type) throw new Error(`Action במיקום ${i} חסר שדות חובה`);
-        if (!action.content) throw new Error(`Action במיקום ${i} חסר content`);
-
-        if (action.type === 'choice') {
-            if (!action.content.question) throw new Error(`Choice במיקום ${i} חסר שאלה`);
-            if (!Array.isArray(action.content.options) || action.content.options.length === 0) {
-                throw new Error(`Choice במיקום ${i} חסר אפשרויות`);
-            }
-            action.content.options.forEach((opt, idx) => {
-                if (!opt.id || !opt.label) throw new Error(`אפשרות ${idx} ב־Choice ${i} חסרה`);
-            });
-        }
-    }
-
-    return true;
-}
-
-function validateHybridStructure(actions) {
-    if (!Array.isArray(actions) || actions.length === 0) return true;
-    for (const action of actions) {
-        if (action.type === 'choice' && action.branches) {
-            validateChoiceBranches(action);
-        }
-        if (action.parentId || action.nextActionId) {
-            validateLegacyReferences(action, actions);
-        }
-    }
-    console.log('✅ מבנה היברידי תקין');
-    return true;
-}
-
-function validateChoiceBranches(choiceAction) {
-    if (!choiceAction.content || !choiceAction.content.options) return;
-    if (choiceAction.branches) {
-        for (const option of choiceAction.content.options) {
-            const branchActions = choiceAction.branches[option.id];
-            if (branchActions && Array.isArray(branchActions)) {
-                branchActions.forEach((a, i) => {
-                    if (!a.id || !a.type || !a.content) {
-                        throw new Error(`Branch action במיקום ${i} עבור אפשרות ${option.label} לא תקין`);
-                    }
-                });
-            }
-        }
-    }
-}
-
-function validateLegacyReferences(action, allActions) {
-    const ids = new Set(allActions.map(a => a.id));
-    if (action.parentId && !ids.has(action.parentId)) {
-        throw new Error(`parentId ${action.parentId} לא קיים`);
-    }
-    if (action.nextActionId && !ids.has(action.nextActionId)) {
-        throw new Error(`nextActionId ${action.nextActionId} לא קיים`);
-    }
-}
-
 async function searchFlowsByFilter(filter) {
     const query = {};
-    if (filter.topic) query.topic = filter.topic;
-    if (filter.subTopic) query.subTopic = filter.subTopic;
-    if (filter.audience) query.audience = filter.audience;
-    if (filter.createdBy) query['metadata.createdBy'] = filter.createdBy;
-    if (filter.specialty) query['metadata.specialty'] = filter.specialty;
+    
+    // Topic matching: flow.topic equals mainTopic OR flow.topic includes mainTopic (case-insensitive)
+    if (filter.topic || filter.mainTopic) {
+        const topicValue = filter.topic || filter.mainTopic;
+        query.topic = { $regex: topicValue, $options: 'i' };
+    }
+    
+    // SubTopic matching: flow.subTopic equals subTopic OR flow.subTopic includes subTopic (case-insensitive)
+    if (filter.subTopic || filter.subtopic) {
+        const subTopicValue = filter.subTopic || filter.subtopic;
+        query.subTopic = { $regex: subTopicValue, $options: 'i' };
+    }
+    
+    // Audience matching: both gender and age must be included in the flow's audience
+    // When both are provided, both must be present in the audience string
+    if (filter.gender || filter.age) {
+        const audienceConditions = [];
+        
+        if (filter.gender) {
+            audienceConditions.push({ audience: { $regex: filter.gender, $options: 'i' } });
+        }
+        
+        if (filter.age) {
+            audienceConditions.push({ audience: { $regex: filter.age, $options: 'i' } });
+        }
+        
+        // Use $and to ensure all audience conditions are met
+        if (audienceConditions.length > 0) {
+            if (audienceConditions.length === 1) {
+                // Single condition, add directly
+                query.audience = audienceConditions[0].audience;
+            } else {
+                // Multiple conditions, use $and
+                query.$and = query.$and || [];
+                query.$and.push(...audienceConditions);
+            }
+        }
+    }
 
-    return await Flow.find(query).sort({ updatedAt: -1 });
+    console.log('🔍 Search query:', JSON.stringify(query, null, 2));
+    const results = await Flow.find(query).sort({ updatedAt: -1 });
+    console.log(`✅ Found ${results.length} flows matching criteria`);
+    return results;
 }
 
 module.exports = {
@@ -190,7 +169,5 @@ module.exports = {
     getAllUserFlows,
     getAllFlowsService,
     deleteFlowService,
-    validateActionsStructure,
-    validateHybridStructure,
     searchFlowsByFilter
 };

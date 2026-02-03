@@ -4,16 +4,24 @@ import { v4 as uuid } from 'uuid';
 import Input from '@commonClient/components/Input';
 import ActionRenderer from '../../ActionRenderer/Index';
 
-const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOption, addNewAction, willCompleteFlow = false }) => {
+const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOption, onAddNewAction, willCompleteFlow = false }) => {
     const { t } = useTranslation();
 
     // State to hold the data of the form currently being edited
     const [formValue, setFormValue] = useState(null);
 
+    // Safe clone (avoids structuredClone unsupported crash in some browsers)
+    const cloneTemplate = (template) => {
+        if (!template) return null;
+        return JSON.parse(JSON.stringify(template));
+    };
+
     // When the user selects a new action type, initialize its form state
     useEffect(() => {
         if (selectedOption) {
-            setFormValue(initialStateMap[selectedOption.value] || null);
+            // clone to avoid reusing shared object (ensures fresh option ids for choices)
+            const template = initialStateMap[selectedOption.value];
+            setFormValue(cloneTemplate(template));
         } else {
             setFormValue(null);
         }
@@ -38,11 +46,16 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
             case 'ADD_OPTION':
                 setFormValue(prev => ({
                     ...prev,
-                    options: [...prev.options, { id: uuid(), label: '' }]
+                    options: [...prev.options, { id: uuid() }]
                 }));
                 break;
             case 'UPDATE_CONTENT':
-                setFormValue(prev => ({ ...prev, content: payload }));
+                // For linkToExistingConversation, payload is the filter object itself
+                if (selectedOption?.value === 'linkToExistingConversation') {
+                    setFormValue(prev => ({ ...prev, ...payload }));
+                } else {
+                    setFormValue(prev => ({ ...prev, content: payload }));
+                }
                 break;
             case 'UPDATE_END_MESSAGE':
                 setFormValue(prev => ({ ...prev, endMessage: payload }));
@@ -59,6 +72,12 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
             case 'UPDATE_CAPTION':
                 setFormValue(prev => ({ ...prev, caption: payload }));
                 break;
+            case 'UPDATE_IMAGE':
+                setFormValue(prev => ({ ...prev, ...payload }));
+                break;
+            case 'UPDATE_FILE':
+                setFormValue(prev => ({ ...prev, ...payload }));
+                break;
             case 'UPDATE_DESCRIPTION':
                 setFormValue(prev => ({ ...prev, description: payload }));
                 break;
@@ -69,8 +88,25 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
         }
     };
 
-    const handleSave = () => {
-        addNewAction(formValue);
+    const handleSave = (saveData = null) => {
+        if (!selectedOption) return;
+        
+        // Use saveData from onSave callback if provided, otherwise use formValue
+        // This is important for actions like linkToExistingConversation that pass complete data via onSave
+        const dataToSave = saveData || formValue;
+        
+        if (!dataToSave) return;
+        
+        // path = [id של ה-choice action, id של option נבחר]
+        const path = [selectedOption?.parentId, selectedOption?.id];
+        debugger;
+        console.log("📌 dataToSave before add:", dataToSave);
+        console.log("📌 selectedOption before add:", selectedOption);
+        onAddNewAction(selectedOption, dataToSave, path);
+
+        // reset selection and form so user can add another action cleanly
+        onSelectOption && onSelectOption(null);
+        setFormValue(null);
     };
 
     const handleInputChange = (name, value) => {

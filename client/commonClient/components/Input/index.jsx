@@ -35,12 +35,16 @@ const Input = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // const handleChange = e => {
+  //   if (type === 'checkbox') {
+  //     onChange(name, e.target.checked);
+  //   } else {
+  //     onChange(name, e.target.value);
+  //   }
+  // };
+  
   const handleChange = e => {
-    if (type === 'checkbox') {
-      onChange(name, e.target.checked);
-    } else {
-      onChange(name, e.target.value);
-    }
+    onChange(name, e.target.value);
   };
 
   const handleOptionClick = (option) => {
@@ -68,7 +72,7 @@ const Input = ({
 
   return (
     <div className={styles.inputWrapper}>
-      {label && (
+      {label && !value &&(
         <label>
           {label}
           {tooltip && <Tooltip content={tooltip} />}
@@ -103,9 +107,11 @@ const Input = ({
         ) : (
           <input
             type={type}
+            name={name} // ← חשוב מאוד!
             value={value}
             onChange={handleChange}
             placeholder={placeholder}
+            autoComplete={rest.autoComplete} 
             className={`${styles.input} ${className}`}
             required={required}
             {...rest}

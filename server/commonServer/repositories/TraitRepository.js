@@ -1,8 +1,12 @@
 const Trait = require("../models/Traits");
+const { removeCodeIndexOnce } = require("../utils/indexUtils");
 
 class TraitRepository {
   async create(data) {
     try {
+      // Remove old code index if it exists (only runs once, then cached)
+      await removeCodeIndexOnce(Trait, 'Trait');
+      
       return await Trait.create(data);
     } catch (error) {
       if (error.code === 11000) {

@@ -9,13 +9,15 @@ import '../styles/mediaqueries.css';
 
 function Home() {
   return (
-    <div className="scroll-wrapper">
-      <section id="profile" className="scroll-section"><Profile /></section>
-      <section id="mission" className="scroll-section"><Mission /></section>
-      <section id="quiz" className="scroll-section"><Quiz /></section>
-      {/* <section id="testimonies" className="scroll-section"><Testimonies /></section> */}
-      <section id="contact" className="scroll-section"><Contact /></section>
-    </div>
+    <>
+      <div className="scroll-wrapper">
+        <section id="profile" className="scroll-section"><Profile /></section>
+        <section id="mission" className="scroll-section"><Mission /></section>
+        <section id="quiz" className="scroll-section"><Quiz /></section>
+        {/* <section id="testimonies" className="scroll-section"><Testimonies /></section> */}
+        <section id="contact" className="scroll-section"><Contact /></section>
+      </div>
+    </>
   );
 }
 

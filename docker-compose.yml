@@ -84,10 +84,10 @@ services:
 
 # VIDEO
   server-video:
-    build: ./server/video
+    build: ./server/video/videoOneOne
     container_name: server-video
     env_file:
-      - ./server/video/.env
+      - ./server/video/videoOneOne/.env
     environment:
       - NODE_ENV=production
       - PORT=3002
@@ -96,6 +96,20 @@ services:
     restart: always
     networks:
       - app-net 
+
+  server-video-group:
+    build: ./server/video/videoGroup
+    container_name: server-video-group
+    env_file:
+      - ./server/video/videoGroup/.env
+    environment:
+      - NODE_ENV=production
+      - PORT=3004
+    ports:
+      - "3004:3004"
+    restart: always
+    networks:
+      - app-net
 
 # ADMIN
   server-admin:
@@ -113,6 +127,27 @@ services:
     restart: always
     networks:
       - app-net 
+
+# CHATBOT
+  server-chatbot:
+    build:
+     context: ./
+     dockerfile: server/chatbot/Dockerfile
+    container_name: server-chatbot
+    env_file:
+      - ./server/chatbot/.env
+    environment:
+      - NODE_ENV=production
+      - PORT=3005
+    ports:
+      - "3005:3005"
+    restart: always
+    networks:
+      - app-net 
+
+
+
+
 
 networks:
     app-net:

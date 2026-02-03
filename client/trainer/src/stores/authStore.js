@@ -31,6 +31,9 @@ const useAuthStore = create(
             user: null,
             isInitialized: true,
           });
+
+           // Clear persisted data as well
+           localStorage.removeItem('auth-storage');
           console.log('[AuthStore] User logged out');
         }
       },
@@ -64,7 +67,24 @@ const useAuthStore = create(
         }
       },
 
-      // Update user data
+      // Update user profile
+      updateProfile: async (profileData) => {
+        try {
+          const response = await authService.updateProfile(profileData);
+          if (response.success && response.user) {
+            set((state) => ({
+              user: state.user ? { ...state.user, ...response.user } : response.user,
+            }));
+            return true;
+          }
+          return false;
+        } catch (error) {
+          console.error('[AuthStore] Update profile error:', error);
+          throw error;
+        }
+      },
+
+      // Update local user data (without API call)
       updateUser: (newUserData) => {
         set((state) => ({
           user: state.user ? { ...state.user, ...newUserData } : newUserData,

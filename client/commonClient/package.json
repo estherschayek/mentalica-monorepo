@@ -6,11 +6,11 @@
     "license": "MIT",
     "private": true,
     "peerDependencies": {
-        "axios": "^1.7.0",
+        "axios": "^1.12.2",
+        "i18next": "^25.5.2",
         "react": "^18.0.0",
         "react-dom": "^18.0.0",
-        "sass": "^1.70.0",
-        "i18next": "^25.5.2",
-        "react-i18next": "^15.7.3"
+        "react-i18next": "^15.7.3",
+        "sass": "^1.70.0"
     }
 }

@@ -17,6 +17,11 @@ FROM node:22 AS client
 # ---END disabling SSL strict verification NATIVE ---
 WORKDIR /app
 
+# --- Build commonClient first (so dependencies like axios exist and assets are available) ---
+COPY client/commonClient/package*.json ./commonClient/
+RUN cd commonClient && npm install
+COPY client/commonClient ./commonClient
+
 # --- Build Marketing ---
 COPY client/marketing/package*.json ./marketing/
 # נוסיף ניקוי לפני ההתקנה
@@ -24,11 +29,6 @@ RUN rm -rf marketing/node_modules marketing/package-lock.json
 RUN cd marketing && npm install
 COPY client/marketing ./marketing
 RUN cd marketing && npm run build
-
-# --- Build commonClient first (so dependencies like axios exist) ---
-COPY client/commonClient/package*.json ./commonClient/
-RUN cd commonClient && npm install
-COPY client/commonClient ./commonClient
 
 # --- Build Trainer ---
 COPY client/trainer/package*.json ./trainer/
@@ -48,18 +48,36 @@ RUN cd ai-agent-gen && npm install
 COPY client/ai-agent/ai-agent-gen ./ai-agent-gen
 RUN cd ai-agent-gen && npm run build
 
+# --- Build commonVideo first (so dependencies exist) ---
+COPY client/video/commonVideo/package*.json ./commonVideo/
+RUN cd commonVideo && npm install
+COPY client/video/commonVideo ./commonVideo
+    
 
-# --- Build Video ---
-COPY client/video/package*.json ./video/
-RUN cd video && npm install
-COPY client/video ./video
-RUN cd video && npm run build
+# --- Build Video OneOne ---
+COPY client/video/videoOneOne/package*.json ./videoOneOne/
+RUN cd videoOneOne && npm install
+COPY client/video/videoOneOne ./videoOneOne
+RUN cd videoOneOne && npm run build
 
-# --- Build Video ---
+# --- Build Video Group ---
+COPY client/video/videoGroup/package*.json ./videoGroup/
+RUN cd videoGroup && npm install
+COPY client/video/videoGroup ./videoGroup
+RUN cd videoGroup && npm run build
+
+# --- Build Admin ---
 COPY client/admin/package*.json ./admin/
 RUN cd admin && npm install
 COPY client/admin ./admin
 RUN cd admin && npm run build
+
+# --- Build Chatbot ---
+COPY client/chatbot/package*.json ./chatbot/
+RUN cd chatbot && npm install
+COPY client/chatbot ./chatbot
+RUN cd chatbot && npm run build
+
 
 # ---------------------------
 # Prepare final Marketing dist
@@ -68,8 +86,10 @@ WORKDIR /app/marketing
 # העתקת build של Trainer ו-Agent Video לתוך Marketing dist
 RUN mkdir -p dist/trainer && cp -r ../trainer/dist/* dist/trainer
 RUN mkdir -p dist/ai-agent-gen && cp -r ../ai-agent-gen/dist/* dist/ai-agent-gen
-RUN mkdir -p dist/video && cp -r ../video/dist/* dist/video
+RUN mkdir -p dist/videoOneOne && cp -r ../videoOneOne/dist/* dist/videoOneOne
+RUN mkdir -p dist/videoGroup && cp -r ../videoGroup/dist/* dist/videoGroup
 RUN mkdir -p dist/admin && cp -r ../admin/dist/* dist/admin
+RUN mkdir -p dist/chatbot && cp -r ../chatbot/dist/* dist/chatbot
 
 # ---------------------------
 # Production NGINX stage

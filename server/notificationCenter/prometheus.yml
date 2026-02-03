@@ -5,7 +5,7 @@ scrape_configs:
   - job_name: "notification_api"
     metrics_path: /notification/metrics
     static_configs:
-      - targets: ["my-notification-server:3000"]
+      - targets: ["notification-center:3000"]
 
   - job_name: "notification_worker"
     metrics_path: /metrics
