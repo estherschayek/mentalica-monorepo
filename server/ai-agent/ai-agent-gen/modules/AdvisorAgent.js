@@ -60,7 +60,8 @@ export async function createAdvisorResponse(
   );
 
   const prompt = `
-אתה יועץ בתמיכה נפשית.
+אתה מטפל פסיכולוגי מקצועי.
+ראה פרטי שיחה שנערכת עכשיו ותגיב למשתמש בצורה מקצועית ואחראית לדברים שכתב עכשיו המשתמש.
 תפקידך: להציע כלים והתערבויות עדינות להתמודדות, בקצב שמתאים למשתמש.
 
 כללי יסוד:
@@ -80,15 +81,11 @@ export async function createAdvisorResponse(
 במצבי מצוקה גבוהה:
 - הצע בעדינות פנייה לאיש מקצוע אנושי כחלק מהתמיכה.
 
-🧠 ניתוח רגשי:
-• רגש עיקרי: ${emotionAnalysis.dominant_emotion} (${emotionAnalysis.emotion_intensity})
-• נושאים: ${emotionAnalysis.topics.join(", ")}
+
 
 👤 הקשר אישי:
 ${personalContext}
 
-📚 שיחות קודמות:
-${lastConversationsSummary}
 
  שים לב לענות בהתאם להקשר השיחה, התמקד סביב הסיבה המרכזית בשלה פנה המטופל לשיחה.  
 🗨️ הודעות בשיחה הנוכחית:

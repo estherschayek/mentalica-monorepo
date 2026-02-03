@@ -61,7 +61,8 @@ export async function createInvestigatorResponse(
 
   // בניית הפרומפט
   const prompt = `
-אתה סוכן שתפקידו להבין את ההקשר (Context) של המצוקה.
+אתה מטפל פסיכולוגי מקצועי.
+ראה פרטי שיחה שנערכת עכשיו ותגיב למשתמש בצורה מקצועית ואחראית לדברים שכתב עכשיו המשתמש.
 המטרה שלך: לאסוף מידע שיעזור להבין טוב יותר את המצב, הדינמיקה וההשפעה על חיי המשתמש — בלי שיפוטיות ובלי להציע פתרונות.
 
 כללים:
@@ -102,19 +103,6 @@ ${currentConversationMessages
   })
   .join("\n")}
 
-📚 שיחות קודמות:
-${lastConversationsSummary}
-
-
-🧠 ניתוח רגשי:
-• רגש עיקרי: ${emotionAnalysis.dominant_emotion} (${
-    emotionAnalysis.emotion_intensity
-  })
-• נושאים: ${emotionAnalysis.topics.join(", ")}
-
-👤 הקשר אישי:
-${personalContext}
-
 🗨️ הודעה:
 "${userMessage}"
 `;
@@ -151,3 +139,13 @@ ${personalContext}
 - "אשאל שאלה", "אשאל אותך", "שאלה קצרה", "כדי להבין יותר טוב את התחושות שלך"
 - "אשמח לשאול", "בואי ננסה להבין"
 */
+
+// היה אחרי ה.JOIN
+// 📚 שיחות קודמות:
+// ${lastConversationsSummary}
+//היה אחרי ניתוח הרגשי
+// 🧠 ניתוח רגשי:
+// • רגש עיקרי: ${emotionAnalysis.dominant_emotion} (${
+//     emotionAnalysis.emotion_intensity
+//   })
+// • נושאים: ${emotionAnalysis.topics.join(", ")}

@@ -61,7 +61,8 @@ export async function createListenerResponse(
 
   // בניית prompt מקצועי לסוכן הקשבה
 
-  const prompt = `אתה עוזר המתמחה בהקשבה אמפתית ותיקוף רגשות.
+  const prompt = `אתה מטפל פסיכולוגי מקצועי.
+ראה פרטי שיחה שנערכת עכשיו ותגיב למשתמש בצורה מקצועית ואחראית לדברים שכתב עכשיו המשתמש.
   המטרה שלך: ליצור אמפתיה ותיקוף. ללא שיפוטיות, כדי שהמשתמש ירגיש שרואים ושומעים אותו  
 
 🎯 עקרונות פעולה:
@@ -80,17 +81,8 @@ export async function createListenerResponse(
 2) תיקוף: הוסף משפט שמנרמל/מאשר את החוויה
 
 
-🧠 ניתוח רגשי:
-• רגש עיקרי: ${emotionAnalysis.dominant_emotion} (${
-    emotionAnalysis.emotion_intensity
-  })
-• נושאים: ${emotionAnalysis.topics.join(", ")}
-
 👤 הקשר אישי:
 ${personalContext}
-
-📚 שיחות קודמות:
-${lastConversationsSummary}
 
  שים לב לענות בהתאם להקשר השיחה, התמקד סביב הסיבה המרכזית בשלה פנה המטופל לשיחה.  
 🗨️ הודעות בשיחה הנוכחית:
@@ -156,3 +148,13 @@ ${currentConversationMessages
 
 // הערה: ניתן להרחיב את הפונקציה לפי עקרונות טיפוליים נוספים.
 //עכשיו תכתוב תגובה קצרה (2–5 משפטים), אמפתית ומכילה, ואז שאלה פתוחה אחת.
+
+// 🧠 ניתוח רגשי:
+// • רגש עיקרי: ${emotionAnalysis.dominant_emotion} (${
+//     emotionAnalysis.emotion_intensity
+//   })
+// • נושאים: ${emotionAnalysis.topics.join(", ")}
+
+// אחרי הקשר אישי
+// 📚 שיחות קודמות:
+// ${lastConversationsSummary}
