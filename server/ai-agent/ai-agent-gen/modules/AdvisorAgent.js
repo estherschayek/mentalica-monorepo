@@ -98,6 +98,7 @@ ${currentConversationMessages
     } else {
       // הודעות AI לפי השלב שבו נוצרו
       const step = msg.metadata?.step;
+      console.log("step:", step);
       switch (step) {
         case "listener":
           agentType = "מקשיב";
@@ -122,7 +123,6 @@ ${currentConversationMessages
 🚨 תזכורת חשובה: 
 התמקד רק בנקודה אחת! אל תשלב כמה נושאים. המטרה היא שיחה מתקדמת על פני כמה תגובות.
 
-// ${professionalInfoSection}
 `;
   console.log("[AdvisorAgent] Prompt שנשלח ל-AI:", prompt);
 
