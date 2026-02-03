@@ -88,8 +88,7 @@ const App = () => {
             console.log('[CLIENT] תגובת שרת (המשך שיחה):', res.data);
             if (res.data.success && res.data.conversation) {
                 const conversationHistory = [];
-                const messages = res.data.conversation.messages || [];
-
+                const messages = res.data.conversation.messages || [];               
                 for (let i = 0; i < messages.length; i += 2) {
                     const userMsg = messages[i];
                     const aiMsg = messages[i + 1];

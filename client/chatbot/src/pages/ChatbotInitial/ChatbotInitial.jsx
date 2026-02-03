@@ -64,6 +64,9 @@ export default function ChatbotInitial({ onComplete }) {
   const [selectedSubTopic, setSelectedSubTopic] = useState(null);
   const [languages, setLanguages] = useState([]);
   const [genders, setGenders] = useState([]);
+  const [languageDropdownOpen, setLanguageDropdownOpen] = useState(false);
+  const [stepHistory, setStepHistory] = useState([]);
+  const isGoingBackRef = React.useRef(false);
 
   const uuid = (userData.uuid || getLocalUUID()).trim();
 
@@ -88,6 +91,53 @@ export default function ChatbotInitial({ onComplete }) {
       timestamp: new Date().toISOString(),
     });
   }, [step, wsConnected, uuid, userData.userId, sendOnboardingEvent]);
+
+  useEffect(() => {
+    if (step === STEPS.LOADING || step === STEPS.READY) return;
+    if (isGoingBackRef.current) {
+      isGoingBackRef.current = false;
+      return;
+    }
+    setStepHistory((prev) => {
+      if (prev[prev.length - 1] === step) return prev;
+      return [...prev, step];
+    });
+  }, [step]);
+
+  const BACK_ALLOWED_STEPS = new Set([
+    STEPS.SELECT_LANGUAGE,
+    STEPS.NEW_OR_EXISTING,
+    STEPS.ENTER_UUID,
+    STEPS.UUID_DELIVERY,
+    STEPS.SELECT_ORGANIZATION,
+    STEPS.USER_DECLARATION,
+    STEPS.INTRODUCTION,
+    STEPS.INTRODUCTION_KNOWN_CLIENT,
+    STEPS.COMPLETE_PROFILE,
+  ]);
+
+  const canGoBack = BACK_ALLOWED_STEPS.has(step) && stepHistory.length > 1;
+  const showHeader = step !== STEPS.READY && step !== STEPS.SELECT_LANGUAGE;
+  const showEditProfile = [
+    STEPS.INTRODUCTION_KNOWN_CLIENT,
+    STEPS.SELECT_TOPICS,
+    STEPS.READY,
+  ].includes(step);
+  const headerHeight = 96;
+
+  const handleGoBack = () => {
+    if (!canGoBack) return;
+    setError("");
+    setIsLoading(false);
+    setStepHistory((prev) => {
+      if (prev.length <= 1) return prev;
+      const nextHistory = prev.slice(0, -1);
+      const prevStep = nextHistory[nextHistory.length - 1];
+      isGoingBackRef.current = true;
+      setStep(prevStep);
+      return nextHistory;
+    });
+  };
 
   // 0) identify on load
   useEffect(() => {
@@ -506,35 +556,9 @@ export default function ChatbotInitial({ onComplete }) {
     setIsLoading(true);
     setError("");
     try {
-      console.log("🔵 Fetching topics after introduction...");
-      const topicsData = await getTopics();
-      fetchLanguagesAndGenders()
-      console.log("🔵 Topics response:", topicsData);
-      
-      // Handle different response structures - topics might be in data.topics or data.data.topics
-      let topicsList = null;
-      if (topicsData?.success && topicsData?.data) {
-        // Check if topics are in data.topics or data.data.topics
-        topicsList = topicsData.data.topics || topicsData.data;
-      } else if (topicsData?.data && Array.isArray(topicsData.data)) {
-        topicsList = topicsData.data;
-      } else if (Array.isArray(topicsData)) {
-        topicsList = topicsData;
-      }
-      
-      if (topicsList && Array.isArray(topicsList) && topicsList.length > 0) {
-        console.log("✅ Found topics, going to SELECT_TOPICS");
-        setTopics(topicsList);
-        setStep(STEPS.SELECT_TOPICS);
-      } else {
-        console.log("⚠️ No topics found, going to READY");
-        setStep(STEPS.READY);
-        const userId = useChatStore.getState().userData.userId;
-        onComplete?.({ userId, exists: true });
-      }
-    } catch (topicsError) {
-      console.error("❌ Error fetching topics:", topicsError);
-      setError("שגיאה בטעינת נושאים");
+      console.log("✅ Known client continue: skipping topic selection");
+      setSelectedMainTopic(null);
+      setSelectedSubTopic(null);
       setStep(STEPS.READY);
       const userId = useChatStore.getState().userData.userId;
       onComplete?.({ userId, exists: true });
@@ -833,18 +857,9 @@ export default function ChatbotInitial({ onComplete }) {
         });
       }
 
-      // After profile completion, fetch topics and go to topic selection
-      const topicsList = await fetchTopics();
-      console.log("🔵 Topics fetched after profile:", topicsList);
-      if (topicsList && Array.isArray(topicsList) && topicsList.length > 0) {
-        console.log("✅ Found topics, going to SELECT_TOPICS");
-        setStep(STEPS.SELECT_TOPICS);
-      } else {
-        console.log("⚠️ No topics found, going to READY");
-        // If no topics, go to ready
-      setStep(STEPS.READY);
-      onComplete?.({ userId, exists: true });
-      }
+      // After profile completion, go to known-client intro
+      console.log("✅ Profile complete, going to INTRODUCTION_KNOWN_CLIENT");
+      setStep(STEPS.INTRODUCTION_KNOWN_CLIENT);
     } catch (e) {
       console.error(e);
       setError("שגיאה בשמירת פרופיל");
@@ -872,29 +887,81 @@ export default function ChatbotInitial({ onComplete }) {
       display: "flex", 
       flexDirection: "column",
       color: "#333333",
-      fontSize: "14px",
+      fontSize: "clamp(16px, 0.6vw + 14px, 19px)",
       justifyContent: step === STEPS.READY ? "stretch" : "flex-start",
       alignItems: step === STEPS.READY ? "stretch" : "center",
       position: "relative"
     }}>
-      {/* Logo - Always visible at the top */}
-      {logo && (
-        <div style={{ 
-          display: "flex", 
-          justifyContent: "center", 
-          alignItems: "center",
-          padding: step === STEPS.READY ? "1rem" : "1rem 0",
-          marginBottom: step === STEPS.READY ? "0" : "1rem"
-        }}>
-          <img src={logo} alt="logo" width={90} style={{ maxWidth: "80px", height: "auto" }} />
-        </div>
-      )}
-      {(userData.uuid || getLocalUUID()) && step !== STEPS.SELECT_LANGUAGE && (
-        <div style={{ display: "flex", justifyContent: "flex-start", marginBottom: 10 }}>
-          <button onClick={openEditProfilePopup} disabled={isLoading}>
-            ⚙️ עריכת פרטים
-          </button>
-        </div>
+      {showHeader && (
+        <>
+          <div
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              zIndex: 100,
+              background: "#ffffff",
+              boxShadow: "0 1px 6px rgba(0, 0, 0, 0.08)",
+              borderBottom: "3px solid transparent",
+              borderImage: "linear-gradient(135deg, rgb(189, 198, 241) 0%, rgb(213, 188, 241) 100%) 1",
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 550,
+                margin: "0 auto",
+                padding: "0.5rem 0.75rem",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+                minHeight: 56,
+              }}
+            >
+              <div style={{ minWidth: 80, display: "flex", justifyContent: "flex-start" }}>
+                {canGoBack && (
+                  <button
+                    onClick={handleGoBack}
+                    disabled={isLoading}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      color: "#333",
+                      cursor: "pointer",
+                      color: "hsl(288, 67.90%, 78.00%)",
+                      fontSize: 16,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                    aria-label="Back"
+                  >
+                    ◀
+                  </button>
+                )}
+              </div>
+              <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center" }}>
+                {logo && (
+                  <img src={logo} alt="logo" width={100} style={{ maxWidth: "100px", height: "auto" }} />
+                )}
+              </div>
+              <div style={{ minWidth: 80, display: "flex", justifyContent: "flex-end" }}>
+                {showEditProfile && (userData.uuid || getLocalUUID()) && (
+                  <button
+                    onClick={openEditProfilePopup}
+                    disabled={isLoading}
+                    style={{ padding: "6px 10px", marginRight: 6 }}
+                  >
+                    ⚙️ עריכת פרטים
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+          <div style={{ height: headerHeight }} />
+        </>
       )}
 
       {error && (
@@ -942,22 +1009,85 @@ export default function ChatbotInitial({ onComplete }) {
       
       {step === STEPS.SELECT_LANGUAGE && (
         <>
-          <h2>בחירת שפה</h2>
-          <h6>Select language</h6>
-          <span style={{ fontSize: 24 }}>🌐</span>
-          <div style={{ display: "grid", gap: 10 }}>
-            {languages.map((l) => (
-              <button key={l.nameHeb} onClick={() => selectLanguage(l.nameHeb)} disabled={isLoading}>
-                {l.nameHeb}
+          {logo && (
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+              <img src={logo} alt="logo" width={260} style={{ maxWidth: "260px", height: "auto" , paddingTop: "80px"}} />
+            </div>
+          )}
+          <h2 style={{ textAlign: "center" }}>ברוכים הבאים ל‑Mentalica</h2>
+          <p style={{ textAlign: "center", color: "#444", maxWidth: 420 }}>
+            Mentalica מעניקה תמיכה מנטלית מקצועית ונגישה בכל זמן, עם ליווי מותאם אישית
+            ותקשורת בטוחה ודיסקרטית.
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "center", marginTop: 12 }}>
+            <label style={{ fontWeight: 600 }}>
+              בחירת שפה <span style={{ fontSize: 24 }}>🌐</span> Select language 
+            </label>
+            <div style={{ position: "relative", width: "100%", maxWidth: 320 }}>
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => setLanguageDropdownOpen((v) => !v)}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  textAlign: "right",
+                  borderRadius: 8,
+                  border: "1px solid #ccc",
+                  background: "#fff",
+                  cursor: "pointer",
+                }}
+              >
+                {userData.language!="he"? userData.language :  "בחר/י שפה"}
               </button>
-            ))}
+              {languageDropdownOpen && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    left: 0,
+                    right: 0,
+                    marginBottom: 6,
+                    background: "#fff",
+                    border: "1px solid #ddd",
+                    borderRadius: 8,
+                    boxShadow: "0 6px 16px rgba(0,0,0,0.08)",
+                    zIndex: 5,
+                    maxHeight: 200,
+                    overflowY: "auto",
+                  }}
+                >
+                  {languages.map((l) => (
+                    <button
+                      key={l.nameHeb}
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() => {
+                        setLanguageDropdownOpen(false);
+                        selectLanguage(l.nameHeb);
+                      }}
+                      style={{
+                        width: "100%",
+                        padding: "10px 12px",
+                        textAlign: "right",
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {l.nameHeb} / {l.nameEng}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </>
       )}
 
       {step === STEPS.NEW_OR_EXISTING && (
         <>
-          <h2>האם זו השיחה הראשונה שלך עם מנטליקה?</h2>
+          <h2 style={{ paddingTop: "60px", textAlign: "center" }}>האם זו השיחה הראשונה שלך עם מנטליקה?</h2>
           <div style={{ display: "grid", gap: 10 }}>
             <button onClick={chooseNew} disabled={isLoading}>
               {isLoading ? "יוצר קוד…" : "אני משתמש/ת חדש/ה"}
@@ -1033,7 +1163,7 @@ export default function ChatbotInitial({ onComplete }) {
         />
       )}
 
-      {step === STEPS.SELECT_TOPICS && (
+      {/* {step === STEPS.SELECT_TOPICS && (
         <SelectTopics
           gender={userData.gender}
           isLoading={isLoading}
@@ -1070,16 +1200,17 @@ export default function ChatbotInitial({ onComplete }) {
             onComplete?.({ userId, exists: true });
           }}
         />
-      )}
+      )} */}
 
       {step === STEPS.READY && (
         <div style={{ width: "100%", height: "100vh", display: "flex", flexDirection: "column", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
           <FlowChatPage 
             userId={userData.userId} 
-            topic={selectedMainTopic} 
+            // topic={selectedMainTopic} 
             gender={userData.gender} 
             birthYear={userData.birthYear} 
-            subTopic={selectedSubTopic} />
+            clickProfile={openEditProfilePopup}
+             />
         </div>
       )}
     </div>

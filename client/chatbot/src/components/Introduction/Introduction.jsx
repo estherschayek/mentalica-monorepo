@@ -1,7 +1,7 @@
 const Introduction = ({ isLoading, introduction, onContinue }) => {
     return (
         <>
-            <h2>הקדמה</h2>
+            <h2 style={{ paddingTop: "50px" }}></h2>
             <div
                 style={{
                     background: "#f5f5f5",
@@ -14,7 +14,21 @@ const Introduction = ({ isLoading, introduction, onContinue }) => {
             >
                 {introduction}
             </div>
-            <button onClick={onContinue} disabled={isLoading} style={{ marginTop: 10 }}>
+            <button onClick={onContinue} disabled={isLoading}
+               style={{ 
+                marginTop: "10px",
+                padding: "12px 24px",
+                fontSize: "16px",
+                cursor: isLoading ? "not-allowed" : "pointer",
+                backgroundColor: "#4a90e2",
+                color: "white",
+                border: "none",
+                borderRadius: "8px",
+                fontWeight: "500",
+                width: "80%",
+                maxWidth: "200px"
+            }}
+            className="cb-btn cb-btn--primary" >
                 {isLoading ? "טוען…" : "המשך"}
             </button>
         </>
