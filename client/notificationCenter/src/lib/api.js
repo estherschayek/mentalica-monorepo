@@ -64,11 +64,6 @@ export async function getTemplateByKey(key) {
   return r.json();
 }
 
-// export async function getTemplateByKey(key) {
-//   const list = await listTemplates();
-//   return list.find((t) => t.key === key) || null;
-// }
-
 //עבור preview לפני שליחה במסך שליחת הודעה
 export async function renderTemplate(templateKey, payload = {}) {
   const r = await fetch(`${API_BASE}/templates/render`, {

@@ -1,4 +1,7 @@
+<<<<<<< HEAD
+=======
 // services/notificationService.js
+>>>>>>> origin/main
 const Message = require("../models/message");
 const { Feedback } = require("../models/feedback");
 const logger = require("../logger/logger");

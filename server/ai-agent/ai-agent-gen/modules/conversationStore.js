@@ -14,106 +14,112 @@ let isMongoAvailable = false;
 let keepAliveInterval = null;
 // Fallback: זיכרון זמני אם מונגו לא זמין
 let memoryStore = {
-    conversations: new Map(),
-    userProfiles: new Map()
+  conversations: new Map(),
+  userProfiles: new Map(),
 };
 
 export async function connectMongo(forceReconnect = false) {
-    try {
-      // אם אין חיבור פעיל או שמבקשים חיבור מחדש
-      if (!client || !db || forceReconnect) {
-        console.log('📡 מנסה להתחבר מחדש למונגו...');
-  
-        // סוגר חיבור קודם אם קיים
-        if (client) {
-          await client.close().catch(() => {});
-        }
-        console.log('uri:', uri);
-        // יוצר לקוח חדש
-        client = new MongoClient(uri, {
-          serverSelectionTimeoutMS: 5000,
-          connectTimeoutMS: 5000
-        });
-  
-        // מנסה להתחבר
-        await client.connect();
-        db = client.db(dbName);
-        isMongoAvailable = true;
-        console.log('✅ התחברות למונגו הצליחה');
-  
-        // מתחיל מנגנון keep-alive רק פעם אחת
-        if (!keepAliveInterval) {
-          console.log('🕐 מפעיל מנגנון שמירת חיבור (keep-alive)');
-          keepAliveInterval = setInterval(async () => {
-            try {
-              if (db) {
-                await db.command({ ping: 1 });
-                console.log('✅ MongoDB connection is alive');
-              } else {
-                console.warn('⚠️ db לא מוגדר, מנסה להתחבר מחדש...');
-                await connectMongo(true);
-              }
-            } catch (err) {
-              console.warn('⚠️ איבדנו חיבור למונגו, מנסה להתחבר מחדש...', err.message);
+  const uri = process.env.MONGODB_URI;
+  const dbName = process.env.MONGODB_DB;
+  console.log("DEBUG: MONGODB_URI is:", uri);
+  try {
+    // אם אין חיבור פעיל או שמבקשים חיבור מחדש
+    if (!client || !db || forceReconnect) {
+      console.log("📡 מנסה להתחבר מחדש למונגו...");
+
+      // סוגר חיבור קודם אם קיים
+      if (client) {
+        await client.close().catch(() => {});
+      }
+      console.log("uri:", uri);
+      // יוצר לקוח חדש
+      client = new MongoClient(uri, {
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 5000,
+      });
+
+      // מנסה להתחבר
+      await client.connect();
+      db = client.db(dbName);
+      isMongoAvailable = true;
+      console.log("✅ התחברות למונגו הצליחה");
+
+      // מתחיל מנגנון keep-alive רק פעם אחת
+      if (!keepAliveInterval) {
+        console.log("🕐 מפעיל מנגנון שמירת חיבור (keep-alive)");
+        keepAliveInterval = setInterval(async () => {
+          try {
+            if (db) {
+              await db.command({ ping: 1 });
+              console.log("✅ MongoDB connection is alive");
+            } else {
+              console.warn("⚠️ db לא מוגדר, מנסה להתחבר מחדש...");
               await connectMongo(true);
             }
-          }, 300000); // כל 5 דקות
-        }
-      } else {
-        // אם כבר יש חיבור, בודק תקינות
-        await db.command({ ping: 1 });
+          } catch (err) {
+            console.warn(
+              "⚠️ איבדנו חיבור למונגו, מנסה להתחבר מחדש...",
+              err.message,
+            );
+            await connectMongo(true);
+          }
+        }, 300000); // כל 5 דקות
       }
-  
-      return db;
-    } catch (error) {
-      console.error('❌ שגיאה בחיבור למונגו:', error.message);
-      isMongoAvailable = false;
-      db = null;
-      client = null;
-      return null;
+    } else {
+      // אם כבר יש חיבור, בודק תקינות
+      await db.command({ ping: 1 });
     }
+
+    return db;
+  } catch (error) {
+    console.error("❌ שגיאה בחיבור למונגו:", error.message);
+    isMongoAvailable = false;
+    db = null;
+    client = null;
+    return null;
   }
-  
+}
+
 // פונקציה נפרדת לבדיקת זמינות המונגו
 export async function isMongoConnected() {
-    if (!isMongoAvailable || !client || !db) {
-        console.log('⚠️ isMongoConnected: לא מחובר למסד');
-        return false;
-    }
-    try {
-        await db.command({ ping: 1 });
-        return true;
-    } catch (error) {
-        console.error('⚠️ isMongoConnected: איבדנו חיבור למסד:', error.message);
-        return false;
-    }
+  if (!isMongoAvailable || !client || !db) {
+    console.log("⚠️ isMongoConnected: לא מחובר למסד");
+    return false;
+  }
+  try {
+    await db.command({ ping: 1 });
+    return true;
+  } catch (error) {
+    console.error("⚠️ isMongoConnected: איבדנו חיבור למסד:", error.message);
+    return false;
+  }
 }
 
 // Collections
 async function getConversationsCollection() {
-    try {
-        const database = await connectMongo();
-        if (!database) {
-            throw new Error('Database connection is not available');
-        }
-        return database.collection('conversations');
-    } catch (error) {
-        console.error('❌ שגיאה בגישה לקולקצית השיחות:', error.message);
-        throw error;
+  try {
+    const database = await connectMongo();
+    if (!database) {
+      throw new Error("Database connection is not available");
     }
+    return database.collection("conversations");
+  } catch (error) {
+    console.error("❌ שגיאה בגישה לקולקצית השיחות:", error.message);
+    throw error;
+  }
 }
 
 async function getUserProfilesCollection() {
-    try {
-        const database = await connectMongo();
-        if (!database) {
-            throw new Error('Database connection is not available');
-        }
-        return database.collection('user_profiles');
-    } catch (error) {
-        console.error('❌ שגיאה בגישה לקולקצית הפרופילים:', error.message);
-        throw error;
+  try {
+    const database = await connectMongo();
+    if (!database) {
+      throw new Error("Database connection is not available");
     }
+    return database.collection("user_profiles");
+  } catch (error) {
+    console.error("❌ שגיאה בגישה לקולקצית הפרופילים:", error.message);
+    throw error;
+  }
 }
 
 // ==================== CONVERSATION MANAGEMENT ====================
