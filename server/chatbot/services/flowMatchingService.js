@@ -159,19 +159,19 @@ function extractMaxAge(rangeStr) {
  * @param {string} params.gender - Gender
  * @returns {Promise<Array>} Array of matching flows
  */
-async function findMatchingFlows({ topic, subTopic, birthYear, gender }) {
+async function findMatchingFlows({birthYear, gender }) {
   try {
     const query = {};
     
     // 1. Topic matching: includes or equals (case-insensitive)
-    if (topic) {
-      query.topic = { $regex: topic, $options: 'i' };
-    }
+    // if (topic) {
+    //   query.topic = { $regex: topic, $options: 'i' };
+    // }
     
     // 2. SubTopic matching: includes or equals (case-insensitive)
-    if (subTopic) {
-      query.subTopic = { $regex: subTopic, $options: 'i' };
-    }
+      // if (subTopic) {
+      //   query.subTopic = { $regex: subTopic, $options: 'i' };
+      // }
     
     // 3. Age and Gender matching in audience
     if (birthYear || gender) {
@@ -232,8 +232,8 @@ async function findMatchingFlows({ topic, subTopic, birthYear, gender }) {
  * 2. Exact topic + exact subTopic + age range + gender
  * 3. Topic includes + subTopic includes + age range + gender
  */
-async function findBestMatchingFlow({ topic, subTopic, birthYear, gender }) {
-  const flows = await findMatchingFlows({ topic, subTopic, birthYear, gender });
+async function findBestMatchingFlow({ birthYear, gender }) {
+  const flows = await findMatchingFlows({ birthYear, gender });
   
   if (flows.length === 0) {
     return null;
@@ -253,19 +253,19 @@ async function findBestMatchingFlow({ topic, subTopic, birthYear, gender }) {
   const scoredFlows = flows.map(flow => {
     let score = 0;
     
-    // Exact topic match
-    if (flow.topic && topic && flow.topic.toLowerCase() === topic.toLowerCase()) {
-      score += 10;
-    } else if (flow.topic && topic && flow.topic.toLowerCase().includes(topic.toLowerCase())) {
-      score += 5;
-    }
+    // // Exact topic match
+    // if (flow.topic && topic && flow.topic.toLowerCase() === topic.toLowerCase()) {
+    //   score += 10;
+    // } else if (flow.topic && topic && flow.topic.toLowerCase().includes(topic.toLowerCase())) {
+    //   score += 5;
+    // }
     
-    // Exact subTopic match
-    if (flow.subTopic && subTopic && flow.subTopic.toLowerCase() === subTopic.toLowerCase()) {
-      score += 10;
-    } else if (flow.subTopic && subTopic && flow.subTopic.toLowerCase().includes(subTopic.toLowerCase())) {
-      score += 5;
-    }
+    // // Exact subTopic match
+    // if (flow.subTopic && subTopic && flow.subTopic.toLowerCase() === subTopic.toLowerCase()) {
+    //   score += 10;
+    // } else if (flow.subTopic && subTopic && flow.subTopic.toLowerCase().includes(subTopic.toLowerCase())) {
+    //   score += 5;
+    // }
     
     // Audience match (both gender and age)
     if (flow.audience) {

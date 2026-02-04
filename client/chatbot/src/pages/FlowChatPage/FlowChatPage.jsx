@@ -9,6 +9,7 @@ import {
   initFlow,
   getNextAction,
   answerAction,
+  answerOpenQuestionAi,
   flowMatch,
   updateChatStatus,
 } from "../../api/chatApi";
@@ -23,7 +24,7 @@ import UploadCard from "../../components/FlowChatPage/UploadCard"
 
 const API_ROOT = import.meta.env.VITE_CHATBOT_API_URL || "http://localhost:3004";
 
-const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
+const FlowChatPage = ({userId,  gender, birthYear, clickProfile}) => {
  
   // ====== מצב 2: עם פתיחת שיחה (אם כן עובד לך) ======
   
@@ -32,6 +33,7 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
   const [chatId, setChatId] = useState(null);
   const[ flowId,setFlowId] = useState(null);
   const [currentAction, setCurrentAction] = useState(null);
+  const [agentMode, setAgentMode] = useState(false);
   const [messages, setMessages] = useState([]); // {id, role, kind, text, meta?}
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -55,10 +57,14 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
     sendFlowAnswer,
     requestNextAction,
     sendTyping,
+    aiStream,
+    sendAiStream,
+    clearAiStream,
   } = useWebSocketFlow(chatId, userId, uuid, !!chatId && !!userId && !!uuid);
 
   const bootedRef = useRef(false);
   const listRef = useRef(null);
+  const streamingBotIdRef = useRef(null);
 
   const scrollToBottom = () => {
     requestAnimationFrame(() => {
@@ -67,6 +73,10 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
     });
   };
   useEffect(scrollToBottom, [messages, loading]);
+
+  useEffect(() => {
+    setAgentMode(false);
+  }, [chatId]);
 
   const textFromAction = (action) => {
     const c = action?.content || {};
@@ -99,6 +109,57 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
     ]);
   };
 
+  const pushStreamingBot = (meta = {}) => {
+    const id = crypto.randomUUID();
+    setMessages((prev) => [
+      ...prev,
+      {
+        id,
+        role: "bot",
+        kind: "text",
+        text: "",
+        meta: { ...meta, streaming: true },
+      },
+    ]);
+    return id;
+  };
+
+  const appendBotText = (id, chunk, finalText = null) => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              text: finalText !== null ? finalText : m.text + chunk,
+              meta: finalText !== null ? { ...m.meta, streaming: false } : m.meta,
+            }
+          : m
+      )
+    );
+  };
+
+  useEffect(() => {
+    if (!aiStream) return;
+    if (aiStream.event === "start") {
+      streamingBotIdRef.current = pushStreamingBot({ type: "ai" });
+    } else if (aiStream.event === "token" && streamingBotIdRef.current) {
+      appendBotText(streamingBotIdRef.current, aiStream.token || "");
+    } else if (aiStream.event === "end") {
+      if (streamingBotIdRef.current) {
+        appendBotText(streamingBotIdRef.current, "", aiStream.fullText || null);
+      }
+      streamingBotIdRef.current = null;
+      setLoading(false);
+      if (wsConnected) sendTyping(false);
+    } else if (aiStream.event === "error") {
+      setError(aiStream.message || "AI stream error");
+      streamingBotIdRef.current = null;
+      setLoading(false);
+      if (wsConnected) sendTyping(false);
+    }
+    clearAiStream();
+  }, [aiStream, wsConnected, sendTyping, clearAiStream]);
+
   const pushUser = (text, meta = {}) => {
     setMessages((prev) => [
       ...prev,
@@ -113,8 +174,8 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
   };
 
   const matchFlow = useCallback(async () => {
-    if (!topic) {
-      console.warn("⚠️ Cannot match flow: topic is required");
+    if (!birthYear && !gender) {
+      console.warn("⚠️ Cannot match flow: gender or birthYear is required");
       return;
     }
     
@@ -122,8 +183,7 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
       setLoading(true);
       // Call the imported flowMatch function with bestMatch: true to get single best flow
       const flowMatchRes = await flowMatch({ 
-        topic, 
-        subTopic, 
+       
         birthYear, 
         gender,
         bestMatch: true 
@@ -148,14 +208,14 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
     } finally {
       setLoading(false);
     }
-  }, [topic, subTopic, birthYear, gender]);
+  }, [ birthYear, gender]);
 
   // Match flow when topic is available
   useEffect(() => {
-    if (topic && !flowId) {
+    if ( !flowId) {
       matchFlow();
     }
-  }, [topic, flowId, matchFlow]);
+  }, [ flowId, matchFlow]);
 
   const loadNext = async (cid) => {
     const nextRes = await getNextAction(cid);
@@ -231,6 +291,10 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
       if (txt) pushBot(txt, { type: action.type });
     }
 
+    if (action?.type === "openQuestion") {
+      setAgentMode(true);
+    }
+
     return action;
   };
 
@@ -248,7 +312,7 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
 
       // אם אין chatId — פותחים שיחה (אפשר להחליף למצב קבוע למעלה)
       if (!cid) {
-        const startRes = await startConversation({ userId, topic, ipAddress: "127.0.0.1" });
+        const startRes = await startConversation({ userId, ipAddress: "127.0.0.1" });
         cid = startRes?.chat?._id;
         if (!cid) throw new Error("startConversation לא החזיר chatId");
         setChatId(cid);
@@ -273,11 +337,11 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
 
   // Boot when flowId is available
   useEffect(() => {
-    if (bootedRef.current || !flowId || !topic) return;
+    if (bootedRef.current || !flowId) return;
     bootedRef.current = true;
     boot();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flowId, topic, userId]);
+  }, [flowId, userId]);
 
   // Helper function to convert chat_content to messages format
   const convertChatContentToMessages = useCallback((chatContent) => {
@@ -415,37 +479,28 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
       // If flow is not initialized and chat is not ended, initialize it
       if (!flowInitialized && !isEnded) {
         console.log("🔄 Flow not initialized - initializing flow for selected chat");
-        // Use the topic from the selected chat or current topic
-        const chatTopic = selectedChat.topic || topic;
+        const flowMatchRes = await flowMatch({ 
+         
+          birthYear: birthYear || selectedChat.birthYear, 
+          gender: gender || selectedChat.gender,
+          bestMatch: true 
+        });
         
-        if (chatTopic) {
-          // Match flow for this topic
-          const flowMatchRes = await flowMatch({ 
-            topic: chatTopic, 
-            subTopic: subTopic || selectedChat.subTopic, 
-            birthYear: birthYear || selectedChat.birthYear, 
-            gender: gender || selectedChat.gender,
-            bestMatch: true 
-          });
+        if (flowMatchRes?.success && flowMatchRes?.data?._id) {
+          const matchedFlowId = flowMatchRes.data._id;
+          setFlowId(matchedFlowId);
           
-          if (flowMatchRes?.success && flowMatchRes?.data?._id) {
-            const matchedFlowId = flowMatchRes.data._id;
-            setFlowId(matchedFlowId);
-            
-            // Initialize the flow for this chat
-            const initRes = await initFlow({ chatId: selectedChatId, flowId: matchedFlowId });
-            if (initRes?.success) {
-              // Load the first action
-              await loadNext(selectedChatId);
-              setIsReadOnly(false); // Allow interaction after initialization
-            } else {
-              throw new Error(initRes?.message || "Failed to initialize flow");
-            }
+          // Initialize the flow for this chat
+          const initRes = await initFlow({ chatId: selectedChatId, flowId: matchedFlowId });
+          if (initRes?.success) {
+            // Load the first action
+            await loadNext(selectedChatId);
+            setIsReadOnly(false); // Allow interaction after initialization
           } else {
-            throw new Error("Failed to match flow for selected chat");
+            throw new Error(initRes?.message || "Failed to initialize flow");
           }
         } else {
-          throw new Error("No topic found for selected chat");
+          throw new Error("Failed to match flow for selected chat");
         }
       } else if (isEnded) {
         // Flow is ended - ensure read-only mode is set
@@ -469,7 +524,7 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
     } finally {
       setLoading(false);
     }
-  }, [loadNext, topic, subTopic, birthYear, gender, convertChatContentToMessages, pushBot]);
+  }, [loadNext, birthYear, gender, convertChatContentToMessages, pushBot]);
 
   // Handle WebSocket flow updates (real-time flow state changes)
   useEffect(() => {
@@ -477,6 +532,10 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
       console.log("📊 WebSocket flow update received:", flowUpdate);
       
       // Handle flow_action response from server
+      if (flowUpdate.aiMessage) {
+        pushBot(flowUpdate.aiMessage, { type: "ai" });
+      }
+
       if (flowUpdate.action) {
         setCurrentAction(flowUpdate.action);
         
@@ -524,6 +583,10 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
           const txt = textFromAction(flowUpdate.action);
           if (txt) pushBot(txt, { type: flowUpdate.action.type });
         }
+
+        if (flowUpdate.action.type === "openQuestion") {
+          setAgentMode(true);
+        }
       }
       
       // Handle flow ended
@@ -570,6 +633,25 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
         sendTyping(true);
       }
 
+      // Agent-mode: stay with AI and do not advance flow
+      if (agentMode || currentAction?.type === "openQuestion") {
+        if (wsConnected && sendAiStream) {
+          const ok = sendAiStream(value);
+          if (ok) {
+            setLoading(false);
+            return;
+          }
+        }
+
+        const aiRes = await answerOpenQuestionAi({ chatId, text: value });
+        if (!aiRes?.success) throw new Error(aiRes?.message || "aiAnswer failed");
+        if (aiRes?.aiMessage) {
+          pushBot(aiRes.aiMessage, { type: "ai" });
+        }
+        if (wsConnected) sendTyping(false);
+        return;
+      }
+
       // Try WebSocket first if connected, fallback to REST
       if (wsConnected && sendFlowAnswer) {
         const wsSuccess = sendFlowAnswer('openQuestion', { text: value });
@@ -585,6 +667,9 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
       // Fallback to REST API
       const ansRes = await answerAction({ chatId, text: value });
       if (!ansRes?.success) throw new Error(ansRes?.message || "answerAction failed");
+      if (ansRes?.aiMessage) {
+        pushBot(ansRes.aiMessage, { type: "ai" });
+      }
 
       if (wsConnected) sendTyping(false);
       await loadNext(chatId);
@@ -707,6 +792,13 @@ const FlowChatPage = ({userId, topic, gender, birthYear, subTopic}) => {
             }}
           >
             ☰
+          </button>
+          <button
+            className="cb-iconBtn"
+            onClick={clickProfile}
+            title="עריכת פרופיל"
+          >
+            👤
           </button>
           <button
             className="cb-iconBtn"

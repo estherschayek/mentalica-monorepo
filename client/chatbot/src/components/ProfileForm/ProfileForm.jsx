@@ -26,15 +26,17 @@ const ProfileForm = ({
 
     return (
         <div className="cb-profileForm">
-            <h2>כמה פרטים קצרים ונמשיך</h2>
-
+          
+       <h2 style={{ paddingTop: "120px" }}></h2>
             {anonymousExplanation && (
                 <div
                     style={{
                         background: "#e3f2fd",
+                      
                         padding: 12,
                         borderRadius: 6,
-                        marginBottom: 15,
+                        
+                        marginBottom: 10,
                         fontSize: 14,
                         textAlign: "right",
                     }}
@@ -42,7 +44,7 @@ const ProfileForm = ({
                     {anonymousExplanation}
                 </div>
             )}
-            <label>כינוי</label>
+            <label>שם או כינוי</label>
             <input
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
@@ -120,6 +122,20 @@ const ProfileForm = ({
                
                 disabled={isLoading || !nickname.trim() || !gender || !birthYear}
                 onClick={() => onSubmit({ nickname: nickname.trim(), gender, birthYear })}
+                style={{ 
+                    marginTop: "10px",
+                    padding: "12px 24px",
+                    fontSize: "16px",
+                    cursor: isLoading ? "not-allowed" : "pointer",
+                    backgroundColor: "#4a90e2",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "8px",
+                    fontWeight: "500",
+                    width: "80%",
+                    maxWidth: "200px"
+                }}
+                className="cb-btn cb-btn--primary"
             >
                 {isLoading ? "שומר…" : "המשך"}
             </button>

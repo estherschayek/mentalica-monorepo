@@ -120,7 +120,7 @@ const UploadCard=({ action, onContinue, disabled }) =>{
           disabled={disabled}
           style={{ color: "white" }}
         >
-          דלג/המשך
+          המשך
         </button>
       </div>
     );

@@ -35,8 +35,8 @@ const unwrap = async (promise) => {
 // FLOW
 // ======================
 
-export const flowMatch = async ({ topic, gender, birthYear, subTopic, bestMatch = false }) => {
-  return unwrap(axios.post(`${API_ROOT}/flow/match`, { topic, subTopic, birthYear, gender, bestMatch }));
+export const flowMatch = async ({ gender, birthYear, bestMatch = false }) => {
+  return unwrap(axios.post(`${API_ROOT}/flow/match`, { birthYear, gender, bestMatch }));
 };
 
 export const initFlow = async ({ chatId, flowId }) => {
@@ -51,11 +51,15 @@ export const answerAction = async ({ chatId, ...payload }) => {
   return unwrap(axios.post(`${API_ROOT}/flow/${chatId}/answer`, payload));
 };
 
+export const answerOpenQuestionAi = async ({ chatId, text }) => {
+  return unwrap(axios.post(`${API_ROOT}/flow/${chatId}/ai-answer`, { text }));
+};
+
 // ======================
 // CHAT (לא חובה למשימה שלך כרגע)
 // ======================
-export const startConversation = async ({ userId, topic, ipAddress }) => {
-  return unwrap(axios.post(`${API_ROOT}/chat/start`, { userId, topic, ipAddress }));
+export const startConversation = async ({ userId, ipAddress }) => {
+  return unwrap(axios.post(`${API_ROOT}/chat/start`, { userId, ipAddress }));
 };
 
 export const sendMessage = async ({ chatId, message }) => {
