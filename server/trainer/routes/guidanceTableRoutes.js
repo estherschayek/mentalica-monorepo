@@ -20,4 +20,6 @@ router.delete('/:tableId/rules/:ruleId', guidanceTableController.cancelRule);
 // קבלת כל הכללים הפעילים
 router.get('/:tableId/rules', guidanceTableController.getActiveRules);
 
+
+
 module.exports = router;

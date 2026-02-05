@@ -107,7 +107,7 @@ const BranchNavigator = ({
     return (
         <div className={`${styles.formContainer} ${isDisabled && !isEditing ? styles.disabled : ''}`}>
             <div className={styles.headerRow}>
-                <h3 className={styles.sidebarTitle}>{t('flowJoinction')}</h3>
+                <h3 className={styles.sidebarTitle}>{t('flowJoinction')}: "{value.question}"</h3>
                 {!isEditing && isDisabled && choiceActionId && (
                     <div className={styles.actionButtons}>
                         <button 

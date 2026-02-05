@@ -2,14 +2,17 @@
 
 .header {
   width: 100%;
-  height: $header-height;
+  min-height: $header-height;
   background: $bg-secondary;
   padding: $spacing-sm $spacing-xl;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid $border-color;
-  font-size: $font-size-sm;
+  font-size: 18px;
+  gap: $spacing-md;
+  flex-wrap: wrap;
+  position: relative;
 }
 
 .leftSection {
@@ -20,6 +23,9 @@
 
 .welcomeText {
   margin-left: $spacing-xl;
+  font-size: 20px;
+  font-weight:bolder;
+ 
   
   &.authenticated {
     color: $info-color;
@@ -33,15 +39,95 @@
 .navigation {
   display: flex;
   gap: $spacing-md;
+  flex-wrap: wrap;
 }
 
 .navLink {
   text-decoration: none;
   color: $primary-color;
   font-weight: $font-weight-medium;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 20px;
   
   &:hover {
-    text-decoration: underline;
+    text-decoration: none;
+    background: rgba(0, 0, 0, 0.05);
+  }
+}
+
+.logoutButton {
+  min-width: 40px;
+}
+
+@media (max-width: 760px) {
+  .header {
+    padding: $spacing-sm $spacing-md;
+    align-items: flex-start;
+  }
+
+  .leftSection {
+    width: 100%;
+    justify-content: space-between;
+    gap: $spacing-md;
+    flex-wrap: nowrap;
+  }
+
+  .welcomeText {
+    margin-left: 0;
+    font-size: 20px;
+   
+  }
+
+  .logoutButton {
+    width: auto;
+    min-width: unset;
+    height: 40px;
+    padding: 0 8px;
+    font-size: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobileMenuButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border: 1px solid $border-color;
+    background: #ffffff;
+    border-radius: 8px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  .navigation {
+    width: 100%;
+    order: 3;
+    gap: $spacing-sm;
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border-bottom: 1px solid $border-color;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    padding: $spacing-sm $spacing-md;
+    z-index: 10;
+  }
+
+  .navigationOpen {
+    display: flex;
+  }
+}
+
+@media (min-width: 761px) {
+  .mobileMenuButton {
+    display: none;
   }
 }
 

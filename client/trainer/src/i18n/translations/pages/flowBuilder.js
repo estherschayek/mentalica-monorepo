@@ -14,7 +14,7 @@ export const flowBuilderTranslations = {
     conversationEndedMessage: 'יצירת השיחה הסתיימה בהצלחה',
     branchCompletedMessage: 'הענף הזה הושלם! תוכל כעת לעבור לבניית הענף הבא.',
     continueToNextAnswer: 'המשך לתשובה {{answerName}}',
-    continueForAnswer: 'המשך עבור התשובה: "{{answerText}}"',
+    continueForAnswer: '"{{answerText}}"',
     moveToNextBranchMessage: 'עברת לשלב הבא בענף. המשך בבנייה או בחר ענף אחר.',
     
     // Navigation Sidebar

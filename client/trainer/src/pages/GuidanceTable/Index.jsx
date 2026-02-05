@@ -8,10 +8,12 @@ import styles from './style.module.scss';
 import ActionBar from '../../components/ActionBar';
 import Button from '@commonClient/components/Button/Button';
 import 'react-toastify/dist/ReactToastify.css';
+import useAuthStore from '../../stores/authStore';
 
 const GuidanceTablePage = () => {
     const { t } = useTranslation();
-    
+    const userData = useAuthStore(state => state.user);
+    console.log(userData);
     // State for managing the current view and selected conversation
     const [currentView, setCurrentView] = useState('conversations'); // 'conversations' or 'rules'
     const [selectedConversation, setSelectedConversation] = useState(null);
@@ -43,13 +45,14 @@ const GuidanceTablePage = () => {
     if (selectedConversation && useNewTable) {
         // נתונים לטבלה החדשה - ממרים מהשיחה הנבחרת
         const tableProps = {
-            therapistId: selectedConversation.therapistId || "64a7b8f9c1d2e3f4a5b6c7d8",
-            flowRouteId: selectedConversation.id || selectedConversation._id,
-            therapistName: selectedConversation.therapistName || "ד\"ר שרה כהן",
-            therapistCode: selectedConversation.therapistCode || "T001",
+            therapistId: selectedConversation.createdBy,
+            flowRouteId: selectedConversation._id,
+            therapistName: userData.fullName,
+            therapistCode: selectedConversation.createdBy,
             flowRouteName: selectedConversation.title || selectedConversation.name,
-            flowRouteCode: selectedConversation.code || "F001"
+            flowRouteCode: selectedConversation._id
         };
+        console.log(tableProps);
 
         return (
             <div className={styles.container}>
@@ -63,13 +66,13 @@ const GuidanceTablePage = () => {
                     </Button>
                     
                     {/* כפתור להחלפה בין הטבלאות - לפיתוח בלבד */}
-                    <Button 
+                    {/* <Button 
                         variant="outline" 
                         onClick={() => setUseNewTable(!useNewTable)}
                         className={styles.toggleButton}
                     >
                         {useNewTable ? 'טבלה ישנה' : 'טבלה חדשה'}
-                    </Button>
+                    </Button> */}
                 </div>
 
                 {/* הטבלה החדשה המתקדמת */}
@@ -93,42 +96,42 @@ const GuidanceTablePage = () => {
     }
 
     // הטבלה הישנה - נשארת כמו שהיתה
-    return (
-        <div className={styles.container}>
-            <div className={styles.headerSection}>
-                <Button 
-                    variant="outline" 
-                    onClick={handleBackToConversations}
-                    className={styles.backButton}
-                >
-                    {t('backToConversations')}
-                </Button>
+//     return (
+//         <div className={styles.container}>
+//             <div className={styles.headerSection}>
+//                 <Button 
+//                     variant="outline" 
+//                     onClick={handleBackToConversations}
+//                     className={styles.backButton}
+//                 >
+//                     {t('backToConversations')}
+//                 </Button>
                 
-                {/* כפתור להחלפה בין הטבלאות */}
-                <Button 
-                    variant="outline" 
-                    onClick={() => setUseNewTable(!useNewTable)}
-                    className={styles.toggleButton}
-                >
-                    {useNewTable ? 'טבלה ישנה' : 'טבלה חדשה'}
-                </Button>
+//                 {/* כפתור להחלפה בין הטבלאות */}
+//                 <Button 
+//                     variant="outline" 
+//                     onClick={() => setUseNewTable(!useNewTable)}
+//                     className={styles.toggleButton}
+//                 >
+//                     {useNewTable ? 'טבלה ישנה' : 'טבלה חדשה'}
+//                 </Button>
                 
-                <h1 className={styles.headerTitle}>
-                    {t('rulesForConversation')} {selectedConversation?.title}
-                </h1>
-            </div>
+//                 <h1 className={styles.headerTitle}>
+//                     {t('rulesForConversation')} {selectedConversation?.title}
+//                 </h1>
+//             </div>
             
-            <RulesTable
-                rules={[]} // TODO: חבר לשרת
-                onDelete={() => {}} // TODO: מימוש
-                onUpdate={() => {}} // TODO: מימוש
-                onSave={() => {}} // TODO: מימוש
-            />
-            <div className={styles.floatingActionBar}>
-                <ActionBar onAddRule={() => {}} />
-            </div>
-        </div>
-    );
+//             <RulesTable
+//                 rules={[]} // TODO: חבר לשרת
+//                 onDelete={() => {}} // TODO: מימוש
+//                 onUpdate={() => {}} // TODO: מימוש
+//                 onSave={() => {}} // TODO: מימוש
+//             />
+//             <div className={styles.floatingActionBar}>
+//                 <ActionBar onAddRule={() => {}} />
+//             </div>
+//         </div>
+//     );
 };
 
 export default GuidanceTablePage;

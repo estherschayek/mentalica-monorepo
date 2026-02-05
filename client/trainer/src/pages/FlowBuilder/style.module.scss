@@ -205,19 +205,15 @@
   }
 
   // Mobile - hidden by default, overlay when open
-  @media (max-width: $breakpoint-md) {
-    position: fixed;
-    top: 0;
-    right: -300px; // Hidden off-screen
-    width: 300px;
-    height: 100vh;
-    z-index: 1001;
-    background: white;
-    transition: right 0.3s ease;
-
-    &.sidebarOpen {
-      right: 0; // Slide in
-    }
+  @media (max-width: 760px) {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    height: auto;
+    z-index: auto;
+    background: transparent;
+    transition: none;
   }
 }
 
@@ -237,7 +233,7 @@
   }
 }
 
-@media (max-width: $breakpoint-md) {
+@media (max-width: 760px) {
   .container {
     position: relative;
 
@@ -254,12 +250,37 @@
 
   .contentContainer {
     flex-direction: column;
+    padding: $spacing-md;
+    gap: $spacing-md;
   }
 
   .historyColumn,
   .activeColumn {
     width: 100%;
     flex: none;
+  }
+
+  .sidebar {
+    width: 100%;
+  }
+
+  .historyColumn {
+    order: 3;
+  }
+
+  .activeColumn {
+    order: 2;
+  }
+
+  .mainLayout {
+    flex-direction: column;
+    height: auto;
+    gap: $spacing-md;
+  }
+
+  .accordionContent {
+    max-height: 55vh;
+    overflow-y: auto;
   }
 
   .divider {
@@ -310,6 +331,51 @@
   // Ensure buttons have consistent width
   >* {
     min-width: 180px;
+  }
+}
+
+/* Accordion controls */
+.accordionToggle {
+  display: none;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.accordionChevron {
+  font-size: 16px;
+}
+
+.accordionContent {
+  display: block;
+}
+
+.accordionCollapsed {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .accordionToggle {
+    display: flex;
+  }
+}
+
+@media (min-width: 761px) {
+  .accordionToggle {
+    display: none;
+  }
+
+  .accordionCollapsed {
+    display: block;
   }
 }
 

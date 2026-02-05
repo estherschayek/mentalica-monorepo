@@ -20,8 +20,6 @@ const App = () => {
         {/*לאפשר בדיקות ותיקונים ללא כניסה*/}
         <Route path="/home" element={<Home />} />
 
-        {/* Guidance Table - not protected for testing */}
-        <Route path="/guidance-table" element={<GuidanceTable />} />
 
         {/* כל שאר הדפים - מוגנים */}
         {/* <Route path="/" element={
@@ -51,6 +49,7 @@ const App = () => {
           <Route index element={<Dashboard />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="flow-builder" element={<FlowBuilder />} />
+          <Route path="guidance-table" element={<GuidanceTable />} />
           <Route path="tests/*" element={<Tests />} />
           <Route path="profile" element={<Profile />} />
           <Route path="update-profile" element={<UpdateProfile />} />
