@@ -84,7 +84,7 @@ const FlowSchema = new mongoose.Schema({
   subTopic: { type: String, required: true }, // Sub-topic classification
   actions: [ActionSchema], // Linear array of main flow actions
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // FK to User model
-  routingTable: [{ type: mongoose.Schema.Types.ObjectId, ref: 'GuidanceTable' }] // Array of references to FlowRouting
+  routingTable: { type: mongoose.Schema.Types.ObjectId, ref: 'GuidanceTable' }// FK to GuidanceTable model
 }, {
   timestamps: true // Automatically adds createdAt and updatedAt
 });

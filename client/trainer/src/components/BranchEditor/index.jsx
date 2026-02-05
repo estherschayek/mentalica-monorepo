@@ -54,7 +54,9 @@ const BranchEditor = ({
         <div className={styles.branchEditorContainer}>
             {/* Fixed title at the top - outside scrollable area */}
             {!isComplete && contextTitle && (
-                <h3 className={styles.fixedTitle}>{t('flowBranch')}</h3>
+                <h3 className={styles.fixedTitle}>
+                    {t('flowBranch')}: {contextTitle}
+                </h3>
             )}
            
             {/* The list of actions comes FIRST in the code */}

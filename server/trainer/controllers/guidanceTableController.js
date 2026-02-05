@@ -1,7 +1,26 @@
 const { v4: uuidv4 } = require('uuid');
 const GuidanceTable = require('../../commonServer/models/guidanceTable');
+const ConversationFlow = require('../../commonServer/models/flowModel');
 const emotions = require('../../commonServer/constants/emotions');
 const agentTypes = require('../../commonServer/constants/agentTypes');
+
+const attachGuidanceTableToFlow = async (flowRouteId, guidanceTableId) => {
+  if (!flowRouteId || !guidanceTableId) return;
+
+  let flow = await ConversationFlow.findById(flowRouteId);
+  if (!flow) {
+    flow = await ConversationFlow.findOne({ _id: flowRouteId });
+  }
+  if (!flow) {
+    console.warn('⚠️ Flow not found for routingTable update:', flowRouteId);
+    return;
+  }
+
+  await ConversationFlow.updateOne(
+    { _id: flow._id },
+    { $addToSet: { routingTable: guidanceTableId } }
+  );
+};
 
 class GuidanceTableController {
   
@@ -44,6 +63,8 @@ class GuidanceTableController {
         await guidanceTable.save();
         console.log('💾 טבלה חדשה נשמרה:', guidanceTable);
       }
+
+      await attachGuidanceTableToFlow(flowRouteId, guidanceTable._id);
 
       const activeRules = guidanceTable.rules.filter(rule => rule.isActive);
       console.log(`📋 נמצאו ${activeRules.length} כללים פעילים`);
@@ -177,6 +198,7 @@ class GuidanceTableController {
 
       guidanceTable.rules[ruleIndex] = {
         ...guidanceTable.rules[ruleIndex],
+        ruleId: guidanceTable.rules[ruleIndex].ruleId,
         emotionPattern,
         keyWords: keyWords.filter(kw => kw.trim()),
         agentType,

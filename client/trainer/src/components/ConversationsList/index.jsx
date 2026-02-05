@@ -1,53 +1,41 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
+import { flowService } from '@commonClient/api/flowApi';
 
 const ConversationsList = ({ onConversationSelect }) => {
     const { t } = useTranslation();
+    const [userConversations, setUserConversations] = useState([]);
+    const [loadingConversations, setLoadingConversations] = useState(false);
+    const [conversationsError, setConversationsError] = useState(null);
 
-    // TODO: Replace with real API call to fetch user conversations
-    // TODO: Add loading state while fetching conversations
-    // TODO: Handle server errors when loading conversations
-    const mockConversations = [
-        {
-            id: '1',
-            title: 'נתב שיחה בנושא בריאות הנפש',
-            description: 'שיחה שמתמקדת בנושאי בריאות הנפש, תמיכה רגשית ורווחה נפשית',
-            createdAt: '2024-01-15',
-            lastModified: '2024-01-20',
-            hasRules: true
-        },
-        {
-            id: '2',
-            title: 'נתב שיחה בנושא בריאות הנפש - בני נוער',
-            description: 'שיחה על בריאות הנפש בקרב בני נוער, אתגרים ופתרונות',
-            createdAt: '2024-01-10',
-            lastModified: '2024-01-18',
-            hasRules: false
-        },
-        {
-            id: '3',
-            title: 'נתב שיחה בנושא בריאות הנפש - מבוגרים',
-            description: 'שיחה על בריאות הנפש בקרב מבוגרים, התמודדות וכלים',
-            createdAt: '2024-01-05',
-            lastModified: '2024-01-12',
-            hasRules: true
-        },
-        {
-            id: '4',
-            title: 'נתב שיחה בנושא בריאות הנפש - קהילה',
-            description: 'שיחה על קידום בריאות הנפש בקהילה ותמיכה קבוצתית',
-            createdAt: '2024-01-01',
-            lastModified: '2024-01-08',
-            hasRules: false
-        }
-    ];
 
     const handleConversationClick = (conversation) => {
         if (onConversationSelect) {
             onConversationSelect(conversation);
         }
     };
+      // Load user conversations when component mounts
+      useEffect(() => {
+        const loadUserConversations = async () => {
+            setLoadingConversations(true);
+            setConversationsError(null);
+            try {
+                const response = await flowService.getUserFlows();
+                if (response.success) {
+                    setUserConversations(response.data || []);
+                } else {
+                    setConversationsError(response.message || 'שגיאה בטעינת השיחות');
+                }
+            } catch (error) {
+                setConversationsError('שגיאה בטעינת השיחות שלך');
+            } finally {
+                setLoadingConversations(false);
+            }
+        };
+
+        loadUserConversations();
+    }, []);
 
     return (
         <div className={styles.container}>
@@ -57,7 +45,7 @@ const ConversationsList = ({ onConversationSelect }) => {
             </div>
             
             <div className={styles.conversationsList}>
-                {mockConversations.map((conversation) => (
+                {userConversations.map((conversation) => (
                     <div
                         key={conversation.id}
                         className={styles.conversationItem}
@@ -65,7 +53,7 @@ const ConversationsList = ({ onConversationSelect }) => {
                     >
                         <div className={styles.conversationInfo}>
                             <h3 className={styles.conversationTitle}>
-                                {conversation.title}
+                                {conversation.name}
                             </h3>
                             <p className={styles.conversationDescription}>
                                 {conversation.description}
@@ -75,13 +63,13 @@ const ConversationsList = ({ onConversationSelect }) => {
                                     {t('createdOn')}: {conversation.createdAt}
                                 </span>
                                 <span className={styles.date}>
-                                    {t('lastModified')}: {conversation.lastModified}
+                                    {t('lastModified')}: {conversation.updatedAt}
                                 </span>
                             </div>
                         </div>
                         
                         <div className={styles.conversationStatus}>
-                            {conversation.hasRules ? (
+                            {conversation.routingTable != null && conversation.routingTable != undefined ? (
                                 <span className={styles.hasRules}>
                                     {t('hasRules')}
                                 </span>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
 import SubHeader from '../../components/SubHeader';
@@ -13,6 +13,7 @@ import { useFlowBuilderState } from './hooks/useFlowBuilderState';
 
 const FlowBuilder = () => {
     const { t } = useTranslation();
+    const [activeAccordion, setActiveAccordion] = useState('sidebar');
     const {
         // State
         isFlowCreated,
@@ -133,64 +134,98 @@ const FlowBuilder = () => {
                             </div> */}
 
                             <div className={styles.contentContainer}>
-                            <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
-                                
-                                <NavigationSidebar
-                                    conversationFlow={conversationFlow}
-                                    onNavigate={handleSidebarNavigate}
-                                    currentContextStack={contextStack}
-                                />
-                            </div>
+                                <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
+                                    <button
+                                        type="button"
+                                        className={styles.accordionToggle}
+                                        onClick={() => setActiveAccordion('sidebar')}
+                                        aria-expanded={activeAccordion === 'sidebar'}
+                                    >
+                                        <span>{t('flowOverview')}</span>
+                                        <span className={styles.accordionChevron}>{activeAccordion === 'sidebar' ? '▾' : '▸'}</span>
+                                    </button>
+                                    <div className={`${styles.accordionContent} ${activeAccordion !== 'sidebar' ? styles.accordionCollapsed : ''}`}>
+                                        <NavigationSidebar
+                                            conversationFlow={conversationFlow}
+                                            onNavigate={handleSidebarNavigate}
+                                            currentContextStack={contextStack}
+                                        />
+                                    </div>
+                                </div>
                                 <div className={styles.activeColumn}>
-                                    <BranchNavigator
-                                        value={isCreatingMode ? choiceFormData : junctionToDisplay?.content}
-                                        onChange={handleChoiceFormChange}
-                                        onSave={handleSaveChoice}
-                                        isDisabled={!isCreatingMode}
-                                        activeOptionId={activeOptionIdInJunction}
-                                        onSelectOption={handleSelectSiblingBranch}
-                                        choiceActionId={junctionToDisplay?.id}
-                                        isEditingChoice={editingChoiceId}
-                                        onStartEditChoice={handleStartEditingChoice}
-                                        onCancelEditChoice={handleCancelEditingChoice}
-                                        onUpdateChoice={handleUpdateChoice}
-                                        onDeleteChoice={handleDeleteChoice}
-                                        onDeleteOption={handleDeleteOption}
-                                    />
+                                    <button
+                                        type="button"
+                                        className={styles.accordionToggle}
+                                        onClick={() => setActiveAccordion('navigator')}
+                                        aria-expanded={activeAccordion === 'navigator'}
+                                    >
+                                        <span>{t('flowJoinction')}: "{junctionToDisplay?.content.question}"</span>
+                                        <span className={styles.accordionChevron}>{activeAccordion === 'navigator' ? '▾' : '▸'}</span>
+                                    </button>
+                                    <div className={`${styles.accordionContent} ${activeAccordion !== 'navigator' ? styles.accordionCollapsed : ''}`}>
+                                        <BranchNavigator
+                                            value={isCreatingMode ? choiceFormData : junctionToDisplay?.content}
+                                            onChange={handleChoiceFormChange}
+                                            onSave={handleSaveChoice}
+                                            isDisabled={!isCreatingMode}
+                                            activeOptionId={activeOptionIdInJunction}
+                                            onSelectOption={handleSelectSiblingBranch}
+                                            choiceActionId={junctionToDisplay?.id}
+                                            isEditingChoice={editingChoiceId}
+                                            onStartEditChoice={handleStartEditingChoice}
+                                            onCancelEditChoice={handleCancelEditingChoice}
+                                            onUpdateChoice={handleUpdateChoice}
+                                            onDeleteChoice={handleDeleteChoice}
+                                            onDeleteOption={handleDeleteOption}
+                                        />
+                                    </div>
                                 </div>
                                 {isEditingBranch && <div className={styles.divider}><img src={divider} alt="divider" /></div>}
                                 <div className={styles.historyColumn}>
                                     {isEditingBranch && (
-                                        <BranchEditor
-                                            actions={branchToDisplay || {}}
-                                            selectedOption={selectedActionOption || []}
-                                            actionOptions={actionOptions || []}
-                                            initialStateMap={initialStateMap || {}}
-                                            onAddNewAction={(selectedOption, formValue, pathFromChild) => {
-                                                const fixedPath = [contextStack.at(-1).choiceActionId, activeOptionIdInJunction];
-                                            
-                                                return handleAddNewAction(
-                                                    selectedOption,
-                                                    formValue,
-                                                    fixedPath
-                                                );
-                                            }}
-                                            onSelectOption={handleSelectActionOption}
-                                            isComplete={isCurrentBranchComplete}
-                                            contextTitle={branchContextTitle}
-                                            editingActionId={editingActionId}
-                                            onStartEditAction={handleStartEditingAction}
-                                            onCancelEditAction={handleCancelEditingAction}
-                                            onUpdateAction={handleUpdateAction}
-                                            onDeleteAction={handleDeleteAction}
-                                            path={contextStack.length > 0 ? [contextStack.at(-1).choiceActionId, activeOptionIdInJunction] : []}
-                                        />
+                                        <>
+                                            <button
+                                                type="button"
+                                                className={styles.accordionToggle}
+                                                onClick={() => setActiveAccordion('branch')}
+                                                aria-expanded={activeAccordion === 'branch'}
+                                            >
+                                                <span>{t('flowBranch')}{branchContextTitle ? `: ${branchContextTitle}` : ''}</span>
+                                                <span className={styles.accordionChevron}>{activeAccordion === 'branch' ? '▾' : '▸'}</span>
+                                            </button>
+                                            <div className={`${styles.accordionContent} ${activeAccordion !== 'branch' ? styles.accordionCollapsed : ''}`}>
+                                                <BranchEditor
+                                                    actions={branchToDisplay || {}}
+                                                    selectedOption={selectedActionOption || []}
+                                                    actionOptions={actionOptions || []}
+                                                    initialStateMap={initialStateMap || {}}
+                                                    onAddNewAction={(selectedOption, formValue, pathFromChild) => {
+                                                        const fixedPath = [contextStack.at(-1).choiceActionId, activeOptionIdInJunction];
+                                                    
+                                                        return handleAddNewAction(
+                                                            selectedOption,
+                                                            formValue,
+                                                            fixedPath
+                                                        );
+                                                    }}
+                                                    onSelectOption={handleSelectActionOption}
+                                                    isComplete={isCurrentBranchComplete}
+                                                    contextTitle={branchContextTitle}
+                                                    editingActionId={editingActionId}
+                                                    onStartEditAction={handleStartEditingAction}
+                                                    onCancelEditAction={handleCancelEditingAction}
+                                                    onUpdateAction={handleUpdateAction}
+                                                    onDeleteAction={handleDeleteAction}
+                                                    path={contextStack.length > 0 ? [contextStack.at(-1).choiceActionId, activeOptionIdInJunction] : []}
+                                                />
+                                            </div>
+                                        </>
                                     )}
                                 </div>
                             </div>
                         </div>
                     )}
-                    <img src={sideBar} alt="sideBar" className={styles.mobileSideBarIcon} onClick={handleMobileSideBar}/>
+                    
                 </>
             )}
         </div>

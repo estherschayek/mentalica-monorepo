@@ -7,7 +7,8 @@
     "start": "node trainer/app.js",
     "dev": "node app.js",
     "server": "node app.js",
-    "dev:memdb": "node scripts/dev-with-memory-db.js"
+    "dev:memdb": "node scripts/dev-with-memory-db.js",
+    "backfill:guidance": "node scripts/backfillGuidanceTables.js"
   },
   "keywords": [],
   "author": "",
