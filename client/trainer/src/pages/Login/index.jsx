@@ -29,13 +29,7 @@ const Login = () => {
           <SignUp onToggleForm={toggleForm} t={t} />
         )}
         
-        {/* תיקון: שימוש ב-navigate במקום window.location.href */}
-        <button 
-          onClick={() => navigate('/guidance-table')}
-          style={{marginTop: '20px', padding: '10px', backgroundColor: '#orange'}}
-        >
-          לחצו כאן לראות את הטבלה החדשה (זמני)
-        </button>
+       
       </div>
     </div>
   );

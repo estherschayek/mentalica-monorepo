@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import Input from '@commonClient/components/Input';
 import Button from '@commonClient/components/Button/Button';
 import FileUpload from '@commonClient/components/FileUpload';
-import { uploadService } from '@commonClient/api/uploadApi';
 import styles from './style.module.scss';
 
 // TODO: Modify the whole style of this component
@@ -11,6 +10,17 @@ import styles from './style.module.scss';
 
 const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange, initialData = null, isReadOnly = false }) => {
     const { t } = useTranslation();
+    const resolveImageUrl = (url) => {
+        if (!url || typeof url !== 'string') return url;
+        if (url.startsWith('data:')) return url;
+        if (/^https?:\/\/localhost(:\d+)?/i.test(url)) {
+            return url.replace(/^https?:\/\/localhost(:\d+)?/i, window.location.origin);
+        }
+        if (url.startsWith('/uploads')) {
+            return `${window.location.origin}${url}`;
+        }
+        return url;
+    };
     
     // initialize with existing data - prioritize value prop over initialData
     const [imageStep, setImageStep] = useState(() => {
@@ -18,14 +28,14 @@ const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange,
             return {
                 selectedFile: value.selectedFile || null,
                 caption: value.caption || '',
-                hasImage: !!value.selectedFile,
+                hasImage: !!(value.selectedFile || value.imageUrl),
                 imageUrl: value.imageUrl || null
             };
         } else if (initialData) {
             return {
                 selectedFile: initialData.selectedFile || null,
                 caption: initialData.caption || '',
-                hasImage: !!initialData.selectedFile,
+                hasImage: !!(initialData.selectedFile || initialData.imageUrl),
                 imageUrl: initialData.imageUrl || null
             };
         }
@@ -50,7 +60,7 @@ const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange,
         });
     };
 
-    // handle file selection and upload
+    // handle file selection and store as base64 for portability
     const handleFileSelect = async (file) => {
         if (file && !isDisabled) {
             setUploading(true);
@@ -58,18 +68,10 @@ const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange,
             
             try {
                 let imageUrl = null;
-                
-                // Try to upload to server first
-                try {
-                    const uploadResult = await uploadService.uploadImage(file);
-                    imageUrl = uploadResult.imageUrl;
-                    console.log('Image uploaded to server successfully:', uploadResult);
-                } catch (serverError) {
-                    console.warn('Server upload failed, using base64 fallback:', serverError);
-                    // Fallback to base64 if server upload fails
-                    imageUrl = await fileToBase64(file);
-                    console.log('Image converted to base64');
-                }
+
+                // Prefer base64 so the flow image is portable across domains
+                imageUrl = await fileToBase64(file);
+                console.log('Image converted to base64');
                 
                 setImageStep(prev => ({
                     ...prev,
@@ -164,12 +166,13 @@ const ImageUploadAction = ({ isDisabled = false, onSave, value = null, onChange,
         console.log('🔍 ImageUploadAction isReadOnly - imageStep:', imageStep);
         console.log('🔍 value prop:', value);
         
+        const resolvedImageUrl = resolveImageUrl(imageStep.imageUrl);
         return (
             <div className={styles.readOnlyContainer}>
-                {(imageStep.imageUrl || imageStep.hasImage) && (
+                {(resolvedImageUrl || imageStep.hasImage) && (
                     <div className={styles.imagePreview}>
                         <img 
-                            src={imageStep.imageUrl} 
+                            src={resolvedImageUrl} 
                             alt={imageStep.caption || t('uploadedImage')} 
                             className={styles.uploadedImage}
                         />

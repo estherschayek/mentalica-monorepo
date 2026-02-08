@@ -5,11 +5,15 @@
   font-size: $font-size-xl;
   text-align: center;
   font-weight: $font-weight-medium;
-  width: 400px;
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
 }
 
 .signupForm {
-  width: 400px;
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
@@ -21,6 +25,16 @@
   text-align: center;
   font-size: $font-size-xxl;
   margin-bottom: $spacing-xl;
+}
+
+@media (max-width: 480px) {
+  .signupForm {
+    margin-top: $spacing-lg;
+  }
+
+  .formSection {
+    padding: $spacing-md;
+  }
 }
 
 .formSection {

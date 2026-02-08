@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'; // Import useRef
+import React, { useEffect, useRef, useState } from 'react'; // Import useRef
 import NewActionCreator from './NewActionCreator';
 import ActionList from './ActionList';
 import styles from './style.module.scss';
@@ -25,6 +25,10 @@ const BranchEditor = ({
     const scrollContainerRef = useRef(null);
     const newActionWrapperRef = useRef(null);
     const { t } = useTranslation();
+    const [openPanel, setOpenPanel] = useState('list');
+    const togglePanel = (key) => {
+        setOpenPanel((prev) => (prev === key ? null : key));
+    };
     console.log('🧩 branch actions:', actions);
 
     console.log("%c🔥 FLOW EDITOR REMOUNT", "color: red; font-size: 20px");
@@ -58,35 +62,71 @@ const BranchEditor = ({
                     {t('flowBranch')}: {contextTitle}
                 </h3>
             )}
-           
-            {/* The list of actions comes FIRST in the code */}
-            <div ref={scrollContainerRef} className={styles.actionListWrapper}>
-                <ActionList
-                    actions={Array.isArray(actions) ? actions : Object.values(actions)}
-                    editingActionId={editingActionId}
-                    onStartEdit={onStartEditAction}
-                    onCancelEdit={onCancelEditAction}
-                    onUpdateAction={onUpdateAction}
-                    onDeleteAction={onDeleteAction}
-                    path={path}
-                    />
-            </div>
 
-            {/* The creator/input area comes SECOND in the code */}
+            {/* New action accordion */}
             {!isComplete && (
-                <div ref={newActionWrapperRef} className={styles.newActionWrapper}>
-                    <div className={styles.newActionContent}>
-                        <NewActionCreator
-                            options={actionOptions}
-                            selectedOption={selectedOption}
-                            initialStateMap={initialStateMap}
-                            onSelectOption={onSelectOption}
-                            onAddNewAction={onAddNewAction}
-                            willCompleteFlow={willCompleteFlow}
-                        />
+                <div className={styles.panel}>
+                    <button
+                        type="button"
+                        className={styles.panelToggle}
+                        onClick={() => togglePanel('new')}
+                        aria-expanded={openPanel === 'new'}
+                    >
+                        {`הוספת פעולה`}
+                        <span className={styles.panelChevron}>
+                            {openPanel === 'new' ? '▲' : '▼'}
+                        </span>
+                    </button>
+                    <div
+                        ref={newActionWrapperRef}
+                        className={`${styles.panelContent} ${styles.newActionPanel} ${openPanel === 'new' ? styles.panelContentActive : styles.panelContentCollapsed}`}
+                    >
+                        <div className={styles.newActionWrapper}>
+                            <div className={styles.newActionContent}>
+                                <NewActionCreator
+                                    options={actionOptions}
+                                    selectedOption={selectedOption}
+                                    initialStateMap={initialStateMap}
+                                    onSelectOption={onSelectOption}
+                                    onAddNewAction={onAddNewAction}
+                                    willCompleteFlow={willCompleteFlow}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
+
+            {/* Action list accordion */}
+            <div className={styles.panel}>
+                <button
+                    type="button"
+                    className={styles.panelToggle}
+                    onClick={() => togglePanel('list')}
+                    aria-expanded={openPanel === 'list'}
+                >
+                    {`רשימת פעולות`}
+                    <span className={styles.panelChevron}>
+                        {openPanel === 'list' ? '▲' : '▼'}
+                    </span>
+                </button>
+                <div
+                    ref={scrollContainerRef}
+                    className={`${styles.panelContent} ${openPanel === 'list' ? styles.panelContentActive : styles.panelContentCollapsed}`}
+                >
+                    <div className={styles.actionListWrapper}>
+                        <ActionList
+                            actions={Array.isArray(actions) ? actions : Object.values(actions)}
+                            editingActionId={editingActionId}
+                            onStartEdit={onStartEditAction}
+                            onCancelEdit={onCancelEditAction}
+                            onUpdateAction={onUpdateAction}
+                            onDeleteAction={onDeleteAction}
+                            path={path}
+                        />
+                    </div>
+                </div>
+            </div>
         </div>
     );
 };

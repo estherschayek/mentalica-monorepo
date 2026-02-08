@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './style.module.scss';
 import Button from '../Button/Button';
@@ -6,13 +6,20 @@ import Button from '../Button/Button';
 const OTPCodeInput = ({ onSubmit, email, isLoading, error }) => {
   const { t } = useTranslation();
   const [code, setCode] = useState(['', '', '', '', '', '']);
-  const inputRefs = Array(6).fill(0).map(() => React.createRef());
+  const inputRefs = useMemo(
+    () => Array(6).fill(0).map(() => React.createRef()),
+    []
+  );
 
   const handleChange = (index, value) => {
-    if (value.length > 1) return; // Prevent multiple digits
+    const digits = String(value).replace(/\D/g, "");
+    if (digits.length > 1) {
+      handlePaste(digits);
+      return;
+    }
     
     const newCode = [...code];
-    newCode[index] = value;
+    newCode[index] = digits;
     setCode(newCode);
 
     // Move to next input if value entered
@@ -28,6 +35,20 @@ const OTPCodeInput = ({ onSubmit, email, isLoading, error }) => {
     }
   };
 
+  const handlePaste = (raw) => {
+    const digits = String(raw).replace(/\D/g, "").slice(0, 6).split("");
+    if (digits.length === 0) return;
+    const newCode = Array(6).fill("");
+    digits.forEach((d, i) => {
+      newCode[i] = d;
+    });
+    setCode(newCode);
+    const nextIndex = Math.min(digits.length, 5);
+    if (inputRefs[nextIndex]?.current) {
+      inputRefs[nextIndex].current.focus();
+    }
+  };
+
   const handleSubmit = () => {
     const fullCode = code.join('');
     if (fullCode.length === 6) {
@@ -36,6 +57,15 @@ const OTPCodeInput = ({ onSubmit, email, isLoading, error }) => {
   };
 
   const isCodeComplete = code.every(digit => digit);
+  const lastSubmittedRef = useRef(null);
+
+  useEffect(() => {
+    if (!isCodeComplete || isLoading) return;
+    const fullCode = code.join('');
+    if (fullCode.length !== 6 || lastSubmittedRef.current === fullCode) return;
+    lastSubmittedRef.current = fullCode;
+    onSubmit(fullCode);
+  }, [code, isCodeComplete, isLoading, onSubmit]);
 
   return (
     <div className={styles.smsCode}>
@@ -49,11 +79,17 @@ const OTPCodeInput = ({ onSubmit, email, isLoading, error }) => {
           <input
             key={index}
             ref={inputRefs[index]}
-            type="text"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="one-time-code"
             maxLength={1}
             value={digit}
             onChange={(e) => handleChange(index, e.target.value)}
             onKeyDown={(e) => handleKeyDown(index, e)}
+            onPaste={(e) => {
+              e.preventDefault();
+              handlePaste(e.clipboardData.getData("text"));
+            }}
             className={styles.codeInput}
           />
         ))}

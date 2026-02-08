@@ -35,6 +35,9 @@ const originFunction = (origin, callback) => {
     return callback(null, true);
   }
 
+  const isLocalhost =
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
   // Debug logging (only in development)
   if (process.env.NODE_ENV !== 'production') {
     console.log(`🔍 CORS check - Request origin: "${origin}"`);
@@ -45,6 +48,14 @@ const originFunction = (origin, callback) => {
   if (corsOrigins.includes(origin)) {
     if (process.env.NODE_ENV !== 'production') {
       console.log(`✅ CORS allowed: ${origin}`);
+    }
+    return callback(null, true);
+  }
+
+  // Allow any localhost origin during development
+  if (process.env.NODE_ENV !== 'production' && isLocalhost) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`✅ CORS allowed (localhost dev): ${origin}`);
     }
     return callback(null, true);
   }

@@ -19,16 +19,36 @@ const Header = () => {
     return (
         <header className={styles.header}>
             <div className={styles.leftSection}>
-                <span className={`${styles.welcomeText} ${isAuthenticated ? styles.authenticated : styles.notAuthenticated}`}>
-                    {isAuthenticated
-                        ? t('welcome', { name: user?.fullName || user?.email })
-                        : t('signIn')
-                    }
-                </span>
+                <div className={styles.welcomeGroup}>
+                    {isAuthenticated && user?.profileImage && (
+                        <div className={styles.profileAvatar} aria-hidden="true">
+                            <img src={user.profileImage} alt="" />
+                        </div>
+                    )}
+                    <span className={`${styles.welcomeText} ${isAuthenticated ? styles.authenticated : styles.notAuthenticated}`}>
+                        {isAuthenticated
+                            ? t('welcome', { name: user?.fullName || user?.email })
+                            : t('signIn')
+                        }
+                    </span>
+                </div>
                 {isAuthenticated && (
-                    <Button onClick={handleLogout} variant="primary" className={styles.logoutButton}>
-                        {t('logoutButton')}
-                    </Button>
+                    <>
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            className={styles.logoutIconButton}
+                            aria-label={t('logoutButton')}
+                        >
+                            <svg viewBox="0 0 24 24" role="img" focusable="false" aria-hidden="true">
+                                <path d="M10 5h2a1 1 0 0 1 1 1v3h-2V7h-1v10h1v-2h2v3a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+                                <path d="M13 12h6m0 0-2.5-2.5M19 12l-2.5 2.5" />
+                            </svg>
+                        </button>
+                        <Button onClick={handleLogout} variant="primary" className={styles.logoutButton}>
+                            {t('logoutButton')}
+                        </Button>
+                    </>
                 )}
                 <button
                     type="button"

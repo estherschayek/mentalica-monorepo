@@ -14,6 +14,9 @@ import { useFlowBuilderState } from './hooks/useFlowBuilderState';
 const FlowBuilder = () => {
     const { t } = useTranslation();
     const [activeAccordion, setActiveAccordion] = useState('sidebar');
+    const toggleAccordion = (key) => {
+        setActiveAccordion((prev) => (prev === key ? null : key));
+    };
     const {
         // State
         isFlowCreated,
@@ -138,7 +141,7 @@ const FlowBuilder = () => {
                                     <button
                                         type="button"
                                         className={styles.accordionToggle}
-                                        onClick={() => setActiveAccordion('sidebar')}
+                                        onClick={() => toggleAccordion('sidebar')}
                                         aria-expanded={activeAccordion === 'sidebar'}
                                     >
                                         <span>{t('flowOverview')}</span>
@@ -156,7 +159,7 @@ const FlowBuilder = () => {
                                     <button
                                         type="button"
                                         className={styles.accordionToggle}
-                                        onClick={() => setActiveAccordion('navigator')}
+                                        onClick={() => toggleAccordion('navigator')}
                                         aria-expanded={activeAccordion === 'navigator'}
                                     >
                                         <span>{t('flowJoinction')}: "{junctionToDisplay?.content.question}"</span>
@@ -187,7 +190,7 @@ const FlowBuilder = () => {
                                             <button
                                                 type="button"
                                                 className={styles.accordionToggle}
-                                                onClick={() => setActiveAccordion('branch')}
+                                                onClick={() => toggleAccordion('branch')}
                                                 aria-expanded={activeAccordion === 'branch'}
                                             >
                                                 <span>{t('flowBranch')}{branchContextTitle ? `: ${branchContextTitle}` : ''}</span>

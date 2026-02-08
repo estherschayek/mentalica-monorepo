@@ -5,7 +5,9 @@
   flex-direction: column;
   align-items: center;
   padding: $spacing-xl $spacing-xxl;
-  width: 400px;
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
 
 }
 
@@ -22,6 +24,12 @@
   flex-direction: column;
   gap: $spacing-md;
   align-items: center;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: $spacing-lg $spacing-md;
+  }
 }
 
 .subtitle {
