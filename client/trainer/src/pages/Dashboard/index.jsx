@@ -46,11 +46,6 @@ const Dashboard = () => {
           </Link>
         </main>
 
-        <div className={styles.logoutSection}>
-          <Button onClick={handleLogout} variant="secondary">
-            {t('logout')}
-          </Button>
-        </div>
       </div>
     </div>
   );

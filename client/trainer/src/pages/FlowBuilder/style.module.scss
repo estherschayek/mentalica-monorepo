@@ -5,6 +5,7 @@
   flex-direction: column;
   height: 100vh;
   overflow: auto;
+  overflow-x: hidden;
   justify-content: center; /* מרכז אופקית */
   align-items: center;     /* מרכז אנכית */
   .mobileSideBar {
@@ -33,6 +34,7 @@
   width: 100%;
   height: 100%; // לקחת את כל הגובה
   flex: 1;
+  min-width: 0;
 }
 
 .contentContainer {
@@ -41,18 +43,23 @@
   min-height: 100%;
   padding: $spacing-xl;
   gap: 10px;
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 .sidebar {
   flex: 1;
+  min-width: 0;
 }
 
 .activeColumn {
   flex: 1;
+  min-width: 0;
 }
 
 .historyColumn {
   flex: 1;
+  min-width: 0;
 }
 
 
@@ -202,6 +209,8 @@
     position: relative;
 
     height: 100%;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   // Mobile - hidden by default, overlay when open
@@ -211,6 +220,8 @@
     right: auto;
     width: 100%;
     height: auto;
+    max-height: 60vh;
+    overflow-y: auto;
     z-index: auto;
     background: transparent;
     transition: none;
@@ -236,6 +247,9 @@
 @media (max-width: 760px) {
   .container {
     position: relative;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow-x: hidden;
 
     .mobileSideBarIcon {
       display: block;
@@ -252,6 +266,8 @@
     flex-direction: column;
     padding: $spacing-md;
     gap: $spacing-md;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   .historyColumn,
@@ -276,6 +292,8 @@
     flex-direction: column;
     height: auto;
     gap: $spacing-md;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   .accordionContent {
@@ -294,6 +312,22 @@
   }
 
 
+}
+
+@media (max-width: 760px) {
+  .completionMessage {
+    margin: $spacing-md;
+    padding: $spacing-lg;
+  }
+
+  .completionActions {
+    width: 100%;
+  }
+
+  .completionActions > * {
+    min-width: 0;
+    width: 100%;
+  }
 }
 
 

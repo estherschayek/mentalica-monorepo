@@ -50,7 +50,7 @@
   flex: 1;
   overflow-y: auto;
   padding: $spacing-sm 0;
-  
+  text-align: left;
 
 }
 
@@ -79,6 +79,7 @@
 .navItem {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   padding: $spacing-xs;
   transition: $transition-base;
   position: relative;
@@ -136,6 +137,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
   .actionText {
 
     font-size: $font-size-sm;
@@ -223,8 +226,47 @@
   }
 }
 
-// @media (max-width: $breakpoint-md) {
-//     .sidebar {
-//         // display: none;
-//     }
-// }
+
+
+@media (max-width: $breakpoint-md) {
+    .sidebar {
+        display: none;
+    }
+}
+
+@media (max-width: $breakpoint-md) {
+  .navItem {
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: start;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .actionContent {
+    width: 100%;
+  }
+
+  // Disable level indentation on mobile so items stack uniformly
+  .navItem.level0,
+  .navItem.level1,
+  .navItem.level2,
+  .navItem.level3,
+  .navItem.level4,
+  .navItem.level5,
+  .navItem.level6 {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .navItem.optionItem.level1,
+  .navItem.optionItem.level2,
+  .navItem.optionItem.level3,
+  .navItem.optionItem.level4 {
+    border-left: none;
+  }
+
+  .branchItem {
+    border-right: none;
+  }
+}

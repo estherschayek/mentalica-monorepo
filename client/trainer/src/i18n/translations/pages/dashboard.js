@@ -1,6 +1,6 @@
 export const dashboardTranslations = {
   he: {
-    welcome: 'ברוך הבא/ה, {{name}}',
+    welcome: 'שלום, {{name}}',
     chooseAction: 'בחר/י את הפעולה הרצויה',
     myProfile: 'הפרופיל שלי',
     myProfileDesc: 'צפייה ועריכת פרטים אישיים ומקצועיים',
