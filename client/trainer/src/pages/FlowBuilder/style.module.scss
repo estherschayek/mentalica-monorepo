@@ -50,16 +50,19 @@
 .sidebar {
   flex: 1;
   min-width: 0;
+  order: 2;
 }
 
 .activeColumn {
   flex: 1;
   min-width: 0;
+  order: 3;
 }
 
 .historyColumn {
   flex: 1;
   min-width: 0;
+  order: 1;
 }
 
 
@@ -200,7 +203,13 @@
     background-color: #92400e;
   }
 }
-
+.flowBuilderTitle{
+  font-size: 2rem;
+  font-weight: bolder;
+  color: rgb(90, 197, 243);
+  text-shadow: 5px 2px 2px rgba(0, 0, 0, 0.15);
+  margin-bottom: 10px;
+}
 // Sidebar styles
 .sidebar {
 
@@ -265,7 +274,7 @@
   .contentContainer {
     flex-direction: column;
     padding: $spacing-md;
-    gap: $spacing-md;
+    gap: 6px;
     max-width: 100%;
     overflow-x: hidden;
   }
@@ -278,22 +287,28 @@
 
   .sidebar {
     width: 100%;
+    flex: none;
+    order: 2;
   }
 
   .historyColumn {
-    order: 3;
+    order: 1;
   }
 
   .activeColumn {
-    order: 2;
+    order: 3;
   }
 
   .mainLayout {
     flex-direction: column;
     height: auto;
-    gap: $spacing-md;
+    gap: 6px;
     max-width: 100%;
     overflow-x: hidden;
+  }
+
+  .accordionToggle {
+    margin-bottom: 2px;
   }
 
   .accordionContent {
@@ -379,10 +394,10 @@
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 1.35rem;
   font-weight: 600;
   cursor: pointer;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .accordionChevron {
@@ -398,6 +413,13 @@
 }
 
 @media (max-width: 760px) {
+  .accordionCollapsed {
+    display: none;
+    max-height: 0;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+  }
   .accordionToggle {
     display: flex;
   }

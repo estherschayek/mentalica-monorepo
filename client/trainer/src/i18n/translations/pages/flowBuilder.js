@@ -20,11 +20,11 @@ export const flowBuilderTranslations = {
     // Navigation Sidebar
     flowOverview: 'סקירת הנתב 🔹',
     flowJoinction: 'עריכת צומת ✏️',
-    flowBranch: 'עריכת ענף 🌿',
+    flowBranch: ' עריכת קטע 🌿',
     flowIsEmpty: 'הנתב ריק - הוסף פעולות כדי לראות אותן כאן',
     
     // Branch Editor
-    savedActions: 'פעולות בענף זה ({{count}})',
+    savedActions: 'פעולות בקטע זה ({{count}})',
     noActionsInBranch: 'אין עדיין פעולות בענף זה.',
     mainConversationFlow: 'מהלך השיחה הראשי',
     

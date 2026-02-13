@@ -31,6 +31,7 @@ const validateIdentifyUUID = [
 
 const validateGenerateUUID = [
   body("ipAddress").optional().isIP().withMessage("Invalid IP address"),
+  body("organizationId").optional().isMongoId().withMessage("Invalid organizationId"),
   handleValidationErrors,
 ];
 

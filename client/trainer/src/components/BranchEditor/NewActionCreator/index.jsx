@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { v4 as uuid } from 'uuid';
 import Input from '@commonClient/components/Input';
 import ActionRenderer from '../../ActionRenderer/Index';
+import styles from './style.module.scss';
 
 const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOption, onAddNewAction, willCompleteFlow = false }) => {
     const { t } = useTranslation();
@@ -116,15 +117,17 @@ const NewActionCreator = ({ options, selectedOption, initialStateMap, onSelectOp
 
     return (
         <div>
-            <Input
-                name="optionSelect"
-                placeholder={t('selectAction')}
-                isDropdown={true}
-                options={options.map(opt => opt.label)}
-                onChange={handleInputChange}
-                value={selectedOption?.label || ''}
-                label={t('typeOfAction')}
-            />
+            <div className={styles.inputSizing}>
+                <Input
+                    name="optionSelect"
+                    placeholder={t('selectAction')}
+                    isDropdown={true}
+                    options={options.map(opt => opt.label)}
+                    onChange={handleInputChange}
+                    value={selectedOption?.label || ''}
+                    label={t('typeOfAction')}
+                />
+            </div>
     
             {selectedOption && formValue && (
                 <div>

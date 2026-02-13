@@ -76,7 +76,7 @@ const FlowBuilder = () => {
     // -- RENDER --
     return (
         <div className={styles.container}>
-            <h2>{t('flowBuilder')}</h2>
+            <h2 className={styles.flowBuilderTitle}>{t('flowBuilder')}</h2>
             {/* If there is no active conversation, show the creation form */}
             {!isFlowCreated ? (
                 <AddNewFlow 
@@ -126,15 +126,6 @@ const FlowBuilder = () => {
                             {/* Overlay backdrop for mobile sidebar */}
                             {showSideBar && <div className={styles.overlay} onClick={handleMobileSideBar} />}
 
-                            {/* Navigation Sidebar - display only */}
-                            {/* <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
-                                
-                                <NavigationSidebar
-                                    conversationFlow={conversationFlow}
-                                    onNavigate={handleSidebarNavigate}
-                                    currentContextStack={contextStack}
-                                />
-                            </div> */}
 
                             <div className={styles.contentContainer}>
                                 <div className={`${styles.sidebar} ${showSideBar ? styles.sidebarOpen : ''}`}>
@@ -183,47 +174,49 @@ const FlowBuilder = () => {
                                         />
                                     </div>
                                 </div>
-                                {isEditingBranch && <div className={styles.divider}><img src={divider} alt="divider" /></div>}
+                                <div className={styles.divider}><img src={divider} alt="divider" /></div>
                                 <div className={styles.historyColumn}>
-                                    {isEditingBranch && (
-                                        <>
-                                            <button
-                                                type="button"
-                                                className={styles.accordionToggle}
-                                                onClick={() => toggleAccordion('branch')}
-                                                aria-expanded={activeAccordion === 'branch'}
-                                            >
-                                                <span>{t('flowBranch')}{branchContextTitle ? `: ${branchContextTitle}` : ''}</span>
-                                                <span className={styles.accordionChevron}>{activeAccordion === 'branch' ? '▾' : '▸'}</span>
-                                            </button>
-                                            <div className={`${styles.accordionContent} ${activeAccordion !== 'branch' ? styles.accordionCollapsed : ''}`}>
-                                                <BranchEditor
-                                                    actions={branchToDisplay || {}}
-                                                    selectedOption={selectedActionOption || []}
-                                                    actionOptions={actionOptions || []}
-                                                    initialStateMap={initialStateMap || {}}
-                                                    onAddNewAction={(selectedOption, formValue, pathFromChild) => {
-                                                        const fixedPath = [contextStack.at(-1).choiceActionId, activeOptionIdInJunction];
-                                                    
-                                                        return handleAddNewAction(
-                                                            selectedOption,
-                                                            formValue,
-                                                            fixedPath
-                                                        );
-                                                    }}
-                                                    onSelectOption={handleSelectActionOption}
-                                                    isComplete={isCurrentBranchComplete}
-                                                    contextTitle={branchContextTitle}
-                                                    editingActionId={editingActionId}
-                                                    onStartEditAction={handleStartEditingAction}
-                                                    onCancelEditAction={handleCancelEditingAction}
-                                                    onUpdateAction={handleUpdateAction}
-                                                    onDeleteAction={handleDeleteAction}
-                                                    path={contextStack.length > 0 ? [contextStack.at(-1).choiceActionId, activeOptionIdInJunction] : []}
-                                                />
-                                            </div>
-                                        </>
-                                    )}
+                                    <>
+                                        <button
+                                            type="button"
+                                            className={styles.accordionToggle}
+                                            onClick={() => toggleAccordion('branch')}
+                                            aria-expanded={activeAccordion === 'branch'}
+                                        >
+                                            <span>{t('flowBranch')}{branchContextTitle ? `: ${branchContextTitle}` : ''}</span>
+                                            <span className={styles.accordionChevron}>{activeAccordion === 'branch' ? '▾' : '▸'}</span>
+                                        </button>
+                                        <div className={`${styles.accordionContent} ${activeAccordion !== 'branch' ? styles.accordionCollapsed : ''}`}>
+                                            <BranchEditor
+                                                actions={branchToDisplay || {}}
+                                                selectedOption={selectedActionOption || []}
+                                                actionOptions={actionOptions || []}
+                                                initialStateMap={initialStateMap || {}}
+                                                onAddNewAction={(selectedOption, formValue, pathFromChild) => {
+                                                    const fixedPath = contextStack.length > 0
+                                                        ? [contextStack.at(-1).choiceActionId, activeOptionIdInJunction]
+                                                        : [];
+                                                
+                                                    return handleAddNewAction(
+                                                        selectedOption,
+                                                        formValue,
+                                                        fixedPath
+                                                    );
+                                                }}
+                                                onSelectOption={handleSelectActionOption}
+                                                isComplete={isCurrentBranchComplete}
+                                                contextTitle={branchContextTitle}
+                                                editingActionId={editingActionId}
+                                                onStartEditAction={handleStartEditingAction}
+                                                onCancelEditAction={handleCancelEditingAction}
+                                                onUpdateAction={handleUpdateAction}
+                                                onDeleteAction={handleDeleteAction}
+                                                path={contextStack.length > 0 ? [contextStack.at(-1).choiceActionId, activeOptionIdInJunction] : []}
+                                                isEditingBranch={isEditingBranch}
+                                                hasFlow={(conversationFlow?.actions || []).length > 0}
+                                            />
+                                        </div>
+                                    </>
                                 </div>
                             </div>
                         </div>

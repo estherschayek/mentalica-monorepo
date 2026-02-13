@@ -13,6 +13,8 @@ const initialUserData = {
   userId: null,
   chatId: null,
   selectedTopic: "",
+  userDeclaration:false,
+  organizationId: "694cef177003323105486fa4",
 };
 
 const useChatStore = create((set, get) => ({

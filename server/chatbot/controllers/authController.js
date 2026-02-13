@@ -120,7 +120,9 @@ exports.generateUUID = async (req, res) => {
         birthYear: null,
         preferredLanguage: "he", // Use default value instead of empty string
         languages: [],
-        ipAddress: req.body?.ipAddress || null
+        ipAddress: req.body?.ipAddress || null,
+        userDeclaration: false,
+        organizationId: req.body?.organizationId || undefined,
         // Email field is intentionally omitted - will be undefined, allowing multiple users
         // with undefined email to coexist (sparse unique index handles this correctly)
       };
@@ -415,6 +417,45 @@ exports.updateProfile = async (req, res) => {
   }
 };
 
+exports.updateUserDeclaration = async (req, res) => {
+  try {
+    const { uuid, userDeclaration, organizationId } = req.body;
+
+    // 1. Validation
+    if (!uuid) {
+      return res.status(400).json({ success: false, message: "uuid is required" });
+    }
+
+    // 2. Atomic Update
+    // { new: true } returns the document after the update is applied
+    const update = { userDeclaration: userDeclaration };
+    if (organizationId !== undefined && organizationId !== null && organizationId !== "") {
+      update.organizationId = organizationId;
+    }
+
+    const updatedUser = await User.findOneAndUpdate(
+      { uuid, role: "patient" },
+      { $set: update },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    // 3. Recalculate status if necessary
+    const status = calcProfileStatus(updatedUser);
+
+    return res.json({
+      success: true,
+      message: "Declaration updated successfully",
+      profileComplete: status.profileComplete,
+      user: mapUserResponse(updatedUser),
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+};
 /* ======================================================
    7) Get Profile
 ====================================================== */

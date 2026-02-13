@@ -40,12 +40,9 @@ export const identifyUUID = async (uuid) => {
 };
 
 // 2️⃣ יצירת UUID חדש
-export const generateUUID = async (ipAddress) => {
+export const generateUUID = async (payload = {}) => {
   return unwrap(
-    axios.post(
-      `${API_ROOT}/auth/generate-uuid`,
-      ipAddress ? { ipAddress } : {}
-    )
+    axios.post(`${API_ROOT}/auth/generate-uuid`, payload)
   );
 };
 
@@ -79,6 +76,13 @@ export const updateProfile = async (payload) => {
     axios.post(`${API_ROOT}/auth/update-profile`, payload)
   );
 };
+
+// עדכון הצהרת משתמש
+export const updateUserDeclaration = async (payload) => {
+  return unwrap(
+    axios.post(`${API_ROOT}/auth/update-user-declaration`, payload)
+  )
+}
 
 // 7️⃣ קבלת פרופיל
 export const getProfile = async (uuid) => {

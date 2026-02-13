@@ -62,6 +62,13 @@ const Header = () => {
             </div>
             <nav className={`${styles.navigation} ${isMobileNavOpen ? styles.navigationOpen : ''}`}>
                 <Link
+                    to="/profile"
+                    className={styles.navLink}
+                    onClick={() => setIsMobileNavOpen(false)}
+                >
+                    {t('myProfile')}
+                </Link>
+                <Link
                     to="/flow-builder"
                     className={styles.navLink}
                     onClick={() => setIsMobileNavOpen(false)}
@@ -76,12 +83,13 @@ const Header = () => {
                     {t('guidanceTable')}
                 </Link>
                 <Link
-                    to="/profile"
+                    to="/facilitator-control-center"
                     className={styles.navLink}
                     onClick={() => setIsMobileNavOpen(false)}
                 >
-                    {t('myProfile')}
+                    {t('facilitatorControlCenter')}
                 </Link>
+                
             </nav>
         </header>
     );

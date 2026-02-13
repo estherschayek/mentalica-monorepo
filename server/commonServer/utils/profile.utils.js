@@ -13,6 +13,7 @@ function getPreferredLanguage(user) {
     if (!user.gender) missing.push("gender");
     if (!user.birthYear) missing.push("birthYear");
     if (!preferredLanguage) missing.push("language");
+    if (!user.userDeclaration) missing.push("userDeclaration");
   
     return {
       preferredLanguage: preferredLanguage || "",
@@ -37,6 +38,7 @@ function getPreferredLanguage(user) {
       profileComplete,
       missingFields,
       organizationId: user.organizationId || null,
+      userDeclaration:user.userDeclaration || false
     };
   }
   

@@ -26,4 +26,6 @@ router.post("/update-profile", validateCompleteProfile, authController.updatePro
 
 router.post("/get-profile", validateGetProfile, authController.getProfile);
 
+router.post("/update-user-declaration", authController.updateUserDeclaration)
+
 module.exports = router;

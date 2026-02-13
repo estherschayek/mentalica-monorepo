@@ -1,0 +1,8 @@
+@use '@commonClient/styles/abstracts/vars' as *;
+
+.inputSizing {
+  :global(.inputWrapper label) {
+    font-size: 1.35rem;
+  }
+}
+
