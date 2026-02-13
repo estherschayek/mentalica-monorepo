@@ -57,7 +57,7 @@ const BranchEditor = ({
     }, [selectedOption]);
 
     const showNoSelectionMessage = !isEditingBranch;
-    const canAddActions = isEditingBranch || !hasFlow;
+    const canAddActions = isEditingBranch;
     const noSelectionMessage = hasFlow
         ? 'הנך צריך לבחור קטע בנתב שברצונך לערוך'
         : 'הנך צריך להוסיף פעולה ראשונה בעריכת צומת ורק לאחר מכן בבחירת קטע בנתב תוכל לערוך קטע';
