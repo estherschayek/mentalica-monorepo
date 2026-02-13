@@ -2,20 +2,20 @@
 @use '../../../../commonClient/styles/abstracts/vars' as *;
 
 .sidebar {
-    // width: 300px;
-    min-width: 250px;
-    max-width: 400px;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
     height: 100%;
     background-color: #f8f9fa;
     border-right: 1px solid #e0e4e7;
-    padding: 24px 16px;
+    padding: 16px 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
 }
 
 .sidebarTitle {
-    font-size: 1.1rem;
+    font-size: 1.35rem;
     font-weight: 600;
     color: #2c3e50;
     margin-bottom: 20px;
@@ -75,7 +75,7 @@
 
 .toggleIcon {
     margin-left: 4px;
-    font-size: 12px;
+    font-size:1.35rem;
     color: #6c757d;
     width: 16px;
     display: flex;
@@ -90,14 +90,14 @@
 .nodeLabel {
     flex: 1;
     margin-right: 8px;
-    font-size: 14px;
+    font-size: 1.35rem;
     line-height: 1.4;
     word-break: break-word;
 }
 
 .nodeNumber {
     min-width: 48px;
-    font-size: 12px;
+    font-size: 1.35rem;
     font-weight: 700;
     color: #1e88e5; // blue
     background: #e8f3ff;
@@ -107,7 +107,7 @@
 }
 
 .nodeType {
-    font-size: 11px;
+    font-size: 1.35rem;
     color: #6c757d;
     background-color: #e9ecef;
     padding: 2px 6px;
@@ -137,14 +137,14 @@
 }
 
 .actionLabel {
-    font-size: 14px;
+    font-size: 1.35rem;
     line-height: 1.4;
     word-break: break-word;
     margin-bottom: 2px;
 }
 
 .actionType {
-    font-size: 11px;
+    font-size: 1.35rem;
     color: #6c757d;
     font-weight: 500;
     text-transform: none;
@@ -172,7 +172,7 @@
 
 // Flow ID Link Styles
 .flowIdLink {
-    font-size: 0.85rem;
+    font-size: 1rem;
     color: #3498db;
     cursor: pointer;
     text-decoration: underline;
@@ -203,7 +203,7 @@
 }
 
 .flowAudience {
-    font-size: 0.8rem;
+    font-size:1.35rem;
     color: #6c757d;
     font-style: italic;
 }
@@ -243,7 +243,7 @@
 
     h3 {
         margin: 0;
-        font-size: 1.2rem;
+        font-size: 1.35rem;
         color: #2c3e50;
     }
 }
@@ -390,9 +390,9 @@
 // Responsive adjustments
 @media (max-width: 768px) {
     .sidebar {
-        width: 280px;
-        min-width: 280px;
-        padding: 12px 8px;
+        width: 100%;
+        min-width: 0;
+        padding: 12px 0;
     }
     
     .nodeContent {

@@ -10,6 +10,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Profile from './pages/Profile';
 import UpdateProfile from './pages/UpdateProfile';
 import GuidanceTable from './pages/GuidanceTable/Index';
+import FacilitatorControlCenter from './pages/FacilitatorControlCenter';
 
 const App = () => {
   return (
@@ -50,6 +51,7 @@ const App = () => {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="flow-builder" element={<FlowBuilder />} />
           <Route path="guidance-table" element={<GuidanceTable />} />
+          <Route path="facilitator-control-center" element={<FacilitatorControlCenter />} />
           <Route path="tests/*" element={<Tests />} />
           <Route path="profile" element={<Profile />} />
           <Route path="update-profile" element={<UpdateProfile />} />

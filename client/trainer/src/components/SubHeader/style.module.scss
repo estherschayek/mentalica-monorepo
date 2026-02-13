@@ -5,22 +5,25 @@
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    height: 66px;
+    height: 100px;
+    
     background-color: $bright-secondary-color;
     padding: $spacing-md $spacing-xl;
-    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.15);
+    margin-bottom: 10px;
+    box-shadow: 0 2px 2px rgba(0, 0, 0, 0.15);
 
     .conversationName{
-        font-size: $font-size-sm;
-        font-weight: $font-weight-light;
+        font-size: 1.35rem;
+        color: rgb(90, 197, 243);
+        font-weight: bolder;
     }
     .conversationDetails{
-        font-size: $font-size-xs;
+        font-size: 1.2rem;
         font-weight: $font-weight-light;
         color: $gray-text;
     }
     .lastUpdated{
-        font-size: $font-size-xxs;
+        font-size:1rem;
         font-weight: $font-weight-light;
         color: $gray-text;
     }
@@ -101,7 +104,7 @@
 @media (max-width: $breakpoint-md) {
 
 .subHeader{
-    height: 100px;
+    height: 110px;
     justify-content: center;
     text-align: center;
     .navigation{

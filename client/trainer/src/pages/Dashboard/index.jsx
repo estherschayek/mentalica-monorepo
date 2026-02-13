@@ -34,6 +34,11 @@ const Dashboard = () => {
             <h3>{t('myProfile')}</h3>
             <p>{t('myProfileDesc')}</p>
           </Link>
+
+          <Link to="/facilitator-control-center" className={styles.navItem}>
+            <h3>{t('facilitatorControlCenter')}</h3>
+            <p>{t('facilitatorControlCenterDesc')}</p>
+          </Link>
           
           <Link to="/flow-builder" className={styles.navItem}>
             <h3>{t('flowBuilder')}</h3>

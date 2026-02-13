@@ -19,7 +19,9 @@ const BranchEditor = ({
     onCancelEditAction,
     onUpdateAction,
     onDeleteAction,
-    path
+    path,
+    isEditingBranch = false,
+    hasFlow = false
 }) => {
     // Create a ref for the scrolling container
     const scrollContainerRef = useRef(null);
@@ -54,17 +56,26 @@ const BranchEditor = ({
         }
     }, [selectedOption]);
 
+    const showNoSelectionMessage = !isEditingBranch;
+    const canAddActions = isEditingBranch || !hasFlow;
+    const noSelectionMessage = hasFlow
+        ? 'הנך צריך לבחור קטע בנתב שברצונך לערוך'
+        : 'הנך צריך להוסיף פעולה ראשונה בעריכת צומת ורק לאחר מכן בבחירת קטע בנתב תוכל לערוך קטע';
+
     return (
         <div className={styles.branchEditorContainer}>
-            {/* Fixed title at the top - outside scrollable area */}
-            {!isComplete && contextTitle && (
-                <h3 className={styles.fixedTitle}>
-                    {t('flowBranch')}: {contextTitle}
-                </h3>
-            )}
+        {/* Fixed title at the top - outside scrollable area */}
+        <h3 className={styles.fixedTitle}>
+            {contextTitle
+                ? `${t('flowBranch')}: ${contextTitle}`
+                : t('flowBranch')}
+        </h3>
+        {showNoSelectionMessage && (
+            <p className={styles.emptyState}>{noSelectionMessage}</p>
+        )}
 
             {/* New action accordion */}
-            {!isComplete && (
+            {!isComplete && canAddActions && (
                 <div className={styles.panel}>
                     <button
                         type="button"
@@ -98,35 +109,37 @@ const BranchEditor = ({
             )}
 
             {/* Action list accordion */}
-            <div className={styles.panel}>
-                <button
-                    type="button"
-                    className={styles.panelToggle}
-                    onClick={() => togglePanel('list')}
-                    aria-expanded={openPanel === 'list'}
-                >
-                    {`רשימת פעולות`}
-                    <span className={styles.panelChevron}>
-                        {openPanel === 'list' ? '▲' : '▼'}
-                    </span>
-                </button>
-                <div
-                    ref={scrollContainerRef}
-                    className={`${styles.panelContent} ${openPanel === 'list' ? styles.panelContentActive : styles.panelContentCollapsed}`}
-                >
-                    <div className={styles.actionListWrapper}>
-                        <ActionList
-                            actions={Array.isArray(actions) ? actions : Object.values(actions)}
-                            editingActionId={editingActionId}
-                            onStartEdit={onStartEditAction}
-                            onCancelEdit={onCancelEditAction}
-                            onUpdateAction={onUpdateAction}
-                            onDeleteAction={onDeleteAction}
-                            path={path}
-                        />
+            {!showNoSelectionMessage && (
+                <div className={styles.panel}>
+                    <button
+                        type="button"
+                        className={styles.panelToggle}
+                        onClick={() => togglePanel('list')}
+                        aria-expanded={openPanel === 'list'}
+                    >
+                        {`רשימת פעולות בקטע `}
+                        <span className={styles.panelChevron}>
+                            {openPanel === 'list' ? '▲' : '▼'}
+                        </span>
+                    </button>
+                    <div
+                        ref={scrollContainerRef}
+                        className={`${styles.panelContent} ${openPanel === 'list' ? styles.panelContentActive : styles.panelContentCollapsed}`}
+                    >
+                        <div className={styles.actionListWrapper}>
+                            <ActionList
+                                actions={Array.isArray(actions) ? actions : Object.values(actions)}
+                                editingActionId={editingActionId}
+                                onStartEdit={onStartEditAction}
+                                onCancelEdit={onCancelEditAction}
+                                onUpdateAction={onUpdateAction}
+                                onDeleteAction={onDeleteAction}
+                                path={path}
+                            />
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
         </div>
     );
 };

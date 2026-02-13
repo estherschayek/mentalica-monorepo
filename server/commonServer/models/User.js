@@ -40,7 +40,7 @@ const userSchema = new mongoose.Schema({
   // ✅ שדות נוספים לצ'אט (הוספות בלבד)
   nickname: { type: String, default: "" },                 // ✅ הוספה
   preferredLanguage: { type: String, default: "he" },      // ✅ הוספה (שפה נבחרת אחת)
-
+  userDeclaration:{ type: Boolean, default: false},
   // קיים אצלך - משאירים כדי לא לשבור
   gender: { type: String, enum: ["זכר", "נקבה", "אחר"], default: null },
   birthYear: { type: Number, default: null },
