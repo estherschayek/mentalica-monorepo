@@ -21,6 +21,9 @@ import LinkCard from "../../components/FlowChatPage/LinkCard"
 import LinkToExistingConversation from "../../components/FlowChatPage/LinkToExistingConversation"
 import MessageBubble from "../../components/FlowChatPage/MessageBubble"
 import UploadCard from "../../components/FlowChatPage/UploadCard"
+import profile from "../../assets/icons/profile.gif";
+import newChat from "../../assets/icons/newChat.gif";
+import history from "../../assets/icons/ChatHistory.gif";
 
 const API_ROOT = import.meta.env.VITE_CHATBOT_API_URL || "http://localhost:3004";
 
@@ -791,21 +794,21 @@ const FlowChatPage = ({userId,  gender, birthYear, clickProfile}) => {
               justifyContent: 'center'
             }}
           >
-            ☰
+            <img style={{ width: 20, height: 20 }} src={history} alt="history" />
           </button>
           <button
             className="cb-iconBtn"
             onClick={clickProfile}
             title="עריכת פרופיל"
           >
-            👤
+            <img style={{ width: 20, height: 20 }} src={profile} alt="profile" />
           </button>
           <button
             className="cb-iconBtn"
             onClick={() => window.location.reload()}
-            title="רענון"
+            title="שיחה חדשה"
           >
-            ↻
+            <img style={{ width: 20, height: 20 }} src={newChat} alt="newChat" />
           </button>
         </div>
       </header>

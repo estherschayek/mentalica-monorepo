@@ -18,9 +18,9 @@ export const flowBuilderTranslations = {
     moveToNextBranchMessage: 'עברת לשלב הבא בענף. המשך בבנייה או בחר ענף אחר.',
     
     // Navigation Sidebar
-    flowOverview: 'סקירת הנתב 🔹',
-    flowJoinction: 'עריכת צומת ✏️',
-    flowBranch: ' עריכת קטע 🌿',
+    flowOverview: 'סקירת הנתב ',
+    flowJoinction: 'עריכת צומת ',
+    flowBranch: ' עריכת קטע ',
     flowIsEmpty: 'הנתב ריק - הוסף פעולות כדי לראות אותן כאן',
     
     // Branch Editor
@@ -126,9 +126,9 @@ export const flowBuilderTranslations = {
     continueForAnswer: 'Continue for answer: "{{answerText}}"',
     
     // Navigation Sidebar
-    flowOverview: 'Flow Overview 🔹',
-    flowJoinction: 'Edit Junction ✏️',
-    flowBranch: 'Edit Branch 🌿',
+    flowOverview: 'Flow Overview ',
+    flowJoinction: 'Edit Junction ',
+    flowBranch: 'Edit Branch',
     flowIsEmpty: 'Flow is empty - add actions to see them here',
     
     // Branch Editor

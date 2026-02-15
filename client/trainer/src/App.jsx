@@ -6,11 +6,14 @@ import Tests from './pages/Test';
 import '@commonClient/styles/main.scss';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import TherapyDashboard from './pages/TherapyDashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 import Profile from './pages/Profile';
 import UpdateProfile from './pages/UpdateProfile';
 import GuidanceTable from './pages/GuidanceTable/Index';
 import FacilitatorControlCenter from './pages/FacilitatorControlCenter';
+import GroupRouterConfiguration from './pages/GroupRouterConfiguration';
+import LLMTherapysteDashboard from './pages/LLMTherapysteDashboard';
 
 const App = () => {
   return (
@@ -38,8 +41,8 @@ const App = () => {
         </Route> */} 
 
 
-           {/* עמודים מוגנים */}
-           <Route
+        {/* עמודים מוגנים */}
+        <Route
           path="/"
           element={
             <ProtectedRoute>
@@ -55,6 +58,9 @@ const App = () => {
           <Route path="tests/*" element={<Tests />} />
           <Route path="profile" element={<Profile />} />
           <Route path="update-profile" element={<UpdateProfile />} />
+          <Route path="therapy-dashboard" element={<TherapyDashboard />} />
+          <Route path="group-router-configuration" element={<GroupRouterConfiguration />} />
+          <Route path="llm-therapist-dashboard" element={<LLMTherapysteDashboard />} />
         </Route>
       </Routes>
     </Router>

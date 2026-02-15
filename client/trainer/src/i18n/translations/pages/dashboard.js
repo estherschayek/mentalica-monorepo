@@ -10,7 +10,14 @@ export const dashboardTranslations = {
     flowBuilderDesc: 'יצירה ועריכה של נתבי שיחה חדשים',
     guidanceTable: 'טבלאות עזר',
     guidanceTableDesc: 'ניהול טבלאות עזר',
+    therapyDashboard: 'בקרת מטפל',
+    therapyDashboardDesc: 'תצוגת בקרת מטפלים',
     logoutButton: 'יציאה מהמערכת',
+    groupRouterConfiguration: 'נתב קבוצה',
+    groupRouterConfigurationDesc: 'תצוגת נתב קבוצה',
+    llmTherapistDashboard: 'LLM לבקרת המטפל',
+    llmTherapistDashboardDesc: 'שאלות ותשובות ה LLM לבקרת המטפל',
+
   },
   en: {
     welcome: 'Welcome, {{name}}',
@@ -23,6 +30,12 @@ export const dashboardTranslations = {
     flowBuilderDesc: 'Create and edit new conversation flows',
     guidanceTable: 'Guidance Tables',
     guidanceTableDesc: 'Manage guidance tables',
+    therapyDashboard: 'Therapy Dashboard',
+    therapyDashboardDesc: 'A clinician-focused workspace view',
     logoutButton: 'Log out of the system',
+    groupRouterConfiguration: 'Group Router Configuration',
+    groupRouterConfigurationDesc: 'View the group router configuration',
+    llmTherapistDashboard: 'LLM Therapist Dashboard',
+    llmTherapistDashboardDesc: 'View the LLM therapist dashboard',
   }
 }; 

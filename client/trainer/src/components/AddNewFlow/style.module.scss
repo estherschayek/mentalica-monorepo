@@ -5,14 +5,26 @@
   font-size: $font-size-xl;
   text-align: center;
   font-weight: $font-weight-medium;
-  width: 400px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
 }
 
 .signupForm {
-  width: 400px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: $spacing-md;
+}
+
+.container {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 $spacing-md;
+  box-sizing: border-box;
 }
 
 .mainTitle {

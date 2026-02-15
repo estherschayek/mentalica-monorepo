@@ -12,12 +12,13 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
+   
 }
 
 .sidebarTitle {
     font-size: 1.35rem;
-    font-weight: 600;
-    color: #2c3e50;
+    font-weight: 800;
+    color:#0d416b;
     margin-bottom: 20px;
     padding-bottom: 8px;
     border-bottom: 2px solid #3498db;
@@ -409,6 +410,12 @@
         width: 95%;
         max-height: 90vh;
     }
+    .sidebarTitle{
+        display: none;
+    }
+}
+@media (max-width: 1050px) {
+
     .sidebarTitle{
         display: none;
     }
