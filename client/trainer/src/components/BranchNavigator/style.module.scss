@@ -11,8 +11,8 @@
 
 .sidebarTitle {
     font-size: 1.35rem;
-    font-weight: 600;
-    color: #2c3e50;
+    font-weight: 800;
+    color:#0d416b;
     margin: 0;
 }
 
@@ -236,6 +236,13 @@
         width: auto !important;
 
     }
+    .sidebarTitle{
+        display: none;
+    }
+}
+
+@media (max-width: 1050px) {
+
     .sidebarTitle{
         display: none;
     }

@@ -223,7 +223,7 @@
   }
 
   // Mobile - hidden by default, overlay when open
-  @media (max-width: 760px) {
+  @media (max-width: 1050px) {
     position: relative;
     top: auto;
     right: auto;
@@ -253,7 +253,7 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1050px) {
   .container {
     position: relative;
     align-items: stretch;
@@ -329,7 +329,7 @@
 
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1050px) {
   .completionMessage {
     margin: $spacing-md;
     padding: $spacing-lg;
@@ -398,6 +398,8 @@
   font-weight: 600;
   cursor: pointer;
   margin-bottom: 4px;
+  font-weight: 800;
+  color:#0d416b;
 }
 
 .accordionChevron {
@@ -412,7 +414,7 @@
   display: none;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1050px) {
   .accordionCollapsed {
     display: none;
     max-height: 0;
@@ -425,7 +427,7 @@
   }
 }
 
-@media (min-width: 761px) {
+@media (min-width: 1051px) {
   .accordionToggle {
     display: none;
   }

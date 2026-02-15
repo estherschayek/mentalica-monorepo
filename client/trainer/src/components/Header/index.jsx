@@ -4,6 +4,7 @@ import Button from '@commonClient/components/Button/Button';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import styles from './style.module.scss';
+import menuIcon from '../../assets/images/menu.gif';
 
 const Header = () => {
     const { t } = useTranslation();
@@ -57,7 +58,7 @@ const Header = () => {
                     aria-label="Toggle navigation"
                     aria-expanded={isMobileNavOpen}
                 >
-                    ☰
+                    <img src={menuIcon} alt="menu" />
                 </button>
             </div>
             <nav className={`${styles.navigation} ${isMobileNavOpen ? styles.navigationOpen : ''}`}>
@@ -83,13 +84,33 @@ const Header = () => {
                     {t('guidanceTable')}
                 </Link>
                 <Link
+                    to="/therapy-dashboard"
+                    className={styles.navLink}
+                    onClick={() => setIsMobileNavOpen(false)}
+                >
+                    {t('therapyDashboard')}
+                </Link>
+                <Link
                     to="/facilitator-control-center"
                     className={styles.navLink}
                     onClick={() => setIsMobileNavOpen(false)}
                 >
                     {t('facilitatorControlCenter')}
                 </Link>
-                
+                <Link
+                    to="/llm-therapist-dashboard"
+                    className={styles.navLink}
+                    onClick={() => setIsMobileNavOpen(false)}
+              >
+                    {t('llmTherapistDashboard')}
+                </Link>
+                <Link 
+                    to="/group-router-configuration"
+                    className={styles.navLink}
+                    onClick={() => setIsMobileNavOpen(false)}
+                >
+                    {t('groupRouterConfiguration')}
+                </Link>
             </nav>
         </header>
     );

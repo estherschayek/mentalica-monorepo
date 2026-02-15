@@ -29,7 +29,7 @@ const BranchEditor = ({
     const { t } = useTranslation();
     const [openPanel, setOpenPanel] = useState('list');
     const togglePanel = (key) => {
-        setOpenPanel((prev) => (prev === key ? null : key));
+        setOpenPanel(key);
     };
     console.log('🧩 branch actions:', actions);
 
@@ -61,6 +61,12 @@ const BranchEditor = ({
     const noSelectionMessage = hasFlow
         ? 'הנך צריך לבחור קטע בנתב שברצונך לערוך'
         : 'הנך צריך להוסיף פעולה ראשונה בעריכת צומת ורק לאחר מכן בבחירת קטע בנתב תוכל לערוך קטע';
+
+    useEffect(() => {
+        if (!canAddActions && openPanel === 'new') {
+            setOpenPanel('list');
+        }
+    }, [canAddActions, openPanel]);
 
     return (
         <div className={styles.branchEditorContainer}>

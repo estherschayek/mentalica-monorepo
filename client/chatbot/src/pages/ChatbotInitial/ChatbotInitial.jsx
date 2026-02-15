@@ -27,6 +27,7 @@ import SelectOrganization from "../../components/SelectOrganization/SelectOrgani
 import IntroKnownClient from "../../components/IntroKnownClient/IntroKnownClient";
 import FlowChatPage from "../FlowChatPage/FlowChatPage";
 import logo from "@commonClient/assets/logo.svg";
+import editProfile from "../../assets/icons/profile.gif";
 
 const LS_KEY = "mentalica_uuid";
 const getLocalUUID = () => localStorage.getItem(LS_KEY) || "";
@@ -1161,7 +1162,8 @@ export default function ChatbotInitial({ onComplete }) {
                     disabled={isLoading}
                     style={{ padding: "6px 10px", marginRight: 6 }}
                   >
-                    ⚙️ עריכת פרטים
+                    <img style={{ width: 40, height: 40 }} src={editProfile} alt="edit-profile" />
+                   
                   </button>
                 )}
               </div>
