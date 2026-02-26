@@ -194,7 +194,7 @@ exports.register = async (req, res) => {
     // Check if user already exists
      // 1) בדיקה אם המשתמש קיים
      console.log(`🟦 [${reqId}] Step 1: checking if user exists...`, email);
-    const userExists = await User.exists(req.body.email);
+    const userExists = await User.exists({ email });
     if (userExists) {
       console.warn(`🟨 [${reqId}] User already exists: ${email}`);
       return res.status(400).json({
