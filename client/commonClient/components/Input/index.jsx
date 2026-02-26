@@ -44,6 +44,10 @@ const Input = ({
   // };
   
   const handleChange = e => {
+    if (type === 'checkbox') {
+      onChange(name, e.target.checked);
+      return;
+    }
     onChange(name, e.target.value);
   };
 
